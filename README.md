@@ -1,46 +1,67 @@
-# Vite Boilerplate
+# DistriLux Order Portal — Web
 
-A scalable foundation for React single-page applications that consume external APIs. The repository enforces architectural boundaries while providing routing, server-state management, testing, CI, and production-ready static delivery.
+The web app of the DistriLux order portal. It runs in the browser and talks
+only to the portal API (`pta-squad-sofia-api`), never directly to the ERP.
 
-## Included
-
-- React 19 and Vite
-- React Router with home, route error, and not-found states
-- TanStack Query with conservative shared defaults
-- TypeScript strict mode
-- Tailwind CSS 4 through the official Vite plugin
-- ESLint architecture boundaries, kebab-case naming, and no barrel files
-- Zod-validated public environment variables and API contracts
-- Extensible Fetch API client with timeout, abort, auth hooks, and typed errors
-- Vitest, Testing Library, MSW, V8 coverage, Playwright, and axe
-- Prettier, Husky, lint-staged, and a basic GitHub Actions check
-- Static Docker delivery through an unprivileged Nginx image
-- Project initializer, feature generator, and removable example
+Today the home page shows whether the portal API is reachable ("API online"
+or "API fora do ar"). Business screens (login, orders) come in the next
+sprints.
 
 ## Requirements
 
 - Node.js 22.12 or later
 - pnpm 12 or later (enable it with `corepack enable`)
-- Docker for container validation
+- The portal API running locally (see "Run locally", step 2)
+- Docker, to run the API and for container validation
 
-## Start a project
+## Run locally
 
-After creating a repository from this template:
+1. **Install dependencies and create your environment file**
 
-```bash
-pnpm install --frozen-lockfile
-pnpm init:project --name "Operations Console"
-pnpm dev
-```
+   ```bash
+   pnpm install --frozen-lockfile
+   cp .env.example .env
+   ```
 
-The initializer changes package and application names, creates `.env.local`, removes the example feature, and refuses to run twice. Development is available at [http://localhost:5173](http://localhost:5173).
+   On Windows PowerShell, use `Copy-Item .env.example .env`. The default
+   `VITE_API_URL=http://localhost:3001` already points to the local API.
 
-To work on the boilerplate itself, skip `init:project` and copy the environment file manually:
+2. **Start the portal API**
 
-```bash
-cp .env.example .env.local
-pnpm dev
-```
+   In the `pta-squad-sofia-api` repository, follow its README. In short:
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+   Check it at [http://localhost:3001/health/live](http://localhost:3001/health/live).
+   It must answer `{"status":"ok"}`.
+
+3. **Start the web app**
+
+   ```bash
+   pnpm dev
+   ```
+
+   Open [http://localhost:5173](http://localhost:5173). The home page shows
+   "API online" when the API is reachable.
+
+4. **Run the tests**
+
+   ```bash
+   pnpm test
+   ```
+
+   Tests simulate the API with MSW, so they do not need the API running.
+
+## Troubleshooting
+
+| Symptom                                                | Fix                                                                                                                                                                                |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The home page shows "API fora do ar"                   | Check that the API is running (`docker ps`) and that `/health/live` answers. The API's `CORS_ORIGINS` must include `http://localhost:5173`.                                        |
+| `pnpm dev` fails because port 5173 is used             | Vite uses a fixed port. Stop the other process using it, then run `pnpm dev` again.                                                                                                |
+| `pnpm format:check` flags almost every file on Windows | Git converted line endings to CRLF. Run `git config core.autocrlf false`, `git config core.eol lf`, `git restore .`, and then `pnpm skills:sync`. Commit or stash your work first. |
+| Commands are slow or files are locked                  | Keep the repository outside OneDrive or other synced folders, for example in `C:\dev`.                                                                                             |
 
 ## Architecture
 
@@ -52,9 +73,13 @@ src/features  Independent business capabilities
 src/shared    Domain-independent infrastructure and primitives
 ```
 
-ESLint enforces the direction. Features cannot import other features, and shared code cannot import app or feature code. Import concrete modules directly instead of creating `index.ts` barrels.
+ESLint enforces the direction. Features cannot import other features, and
+shared code cannot import app or feature code. Import concrete modules
+directly instead of creating `index.ts` barrels.
 
-Read [docs/architecture.md](docs/architecture.md) for the rules and [docs/boilerplate-guide.md](docs/boilerplate-guide.md) for the complete Portuguese guide.
+Read [docs/architecture.md](docs/architecture.md) for the rules and
+[docs/boilerplate-guide.md](docs/boilerplate-guide.md) for the complete
+Portuguese guide.
 
 ## Environment
 
@@ -64,46 +89,51 @@ All frontend environment values are public and embedded during `vite build`:
 | --------------- | ----------------------- | ------------------------------ |
 | `VITE_APP_NAME` | `Vite Boilerplate`      | Browser title and display name |
 | `VITE_APP_URL`  | `http://localhost:5173` | Public application URL         |
-| `VITE_API_URL`  | `http://localhost:3001` | pta-api base URL (no path)     |
+| `VITE_API_URL`  | `http://localhost:3001` | Portal API base URL (no path)  |
 
-Never store secrets in `VITE_*` variables. Private keys, privileged credentials, HTTP-only cookie handling, and other protected behavior belong in the backend.
+Never store secrets in `VITE_*` variables. The ERP key lives only in the
+API's server environment (PRD RN-14).
 
 ## API and server state
 
-Create the browser adapter and pass it to feature fetchers:
+The app layer creates the API client once, in `src/app/api-client.ts`, and
+passes it to the features that need it:
 
 ```ts
 import { createBrowserApiClient } from "@/shared/lib/api/client";
 
-const apiClient = createBrowserApiClient({
-  getAuthHeaders: async () => ({ Authorization: "Bearer <token>" }),
-});
+export const apiClient = createBrowserApiClient();
 ```
 
-The core does not implement login, token storage, refresh, redirects, or toast notifications. Features validate external responses with Zod and may expose TanStack Query options while keeping the API client injectable.
+Features validate API responses with Zod and expose TanStack Query options
+while keeping the API client injectable. See
+`src/features/api-connectivity/` for an example.
 
 ## Commands
 
-| Command                           | Purpose                                                          |
-| --------------------------------- | ---------------------------------------------------------------- |
-| `pnpm dev`                        | Start Vite on port 5173                                          |
-| `pnpm build`                      | Type-check and create `dist`                                     |
-| `pnpm preview`                    | Preview `dist` on port 4173                                      |
-| `pnpm verify`                     | Type-check, lint, and test                                       |
-| `pnpm test:coverage`              | Run coverage gates                                               |
-| `pnpm test:e2e`                   | Run Chromium and axe against the production build                |
-| `pnpm gen:feature <name>`         | Generate a feature with API, query options, component, and tests |
-| `pnpm remove:example`             | Safely remove the marked example feature                         |
-| `pnpm init:project --name "Name"` | Customize a repository created from this template                |
-| `pnpm skills:sync`                | Regenerate the Claude Code mirror of the CITi agent skills       |
+| Command                   | Purpose                                                          |
+| ------------------------- | ---------------------------------------------------------------- |
+| `pnpm dev`                | Start Vite on port 5173                                          |
+| `pnpm build`              | Type-check and create `dist`                                     |
+| `pnpm preview`            | Preview `dist` on port 4173                                      |
+| `pnpm test`               | Run the unit tests                                               |
+| `pnpm verify`             | Type-check, lint, test, and validate specs and skills            |
+| `pnpm format:check`       | Check formatting with Prettier                                   |
+| `pnpm test:coverage`      | Run coverage gates                                               |
+| `pnpm test:e2e`           | Run Chromium and axe against the production build                |
+| `pnpm gen:feature <name>` | Generate a feature with API, query options, component, and tests |
+| `pnpm skills:sync`        | Regenerate the Claude Code mirror of the CITi agent skills       |
 
 ## Agent skills
 
-The CITi workflow skills live in `.agents/skills/citi-*`, which is their only authored copy. Codex reads that directory directly. Claude Code discovers skills only under `.claude/skills/`, so the repository generates a mirror there.
+The CITi workflow skills live in `.agents/skills/citi-*`, which is their only
+authored copy. Codex reads that directory directly. Claude Code discovers
+skills only under `.claude/skills/`, so the repository generates a mirror
+there.
 
-That mirror is generated output and is not committed. `pnpm install` and `pnpm install --frozen-lockfile` produce it through `prepare`, so **a clone where dependencies were never installed shows no CITi skills in Claude Code**. Run `pnpm install`, or `pnpm skills:sync` on its own, and they appear.
-
-Edit the skills in `.agents/skills/`, never in the mirror — `pnpm skills:check` fails when the two diverge.
+That mirror is generated output and is not committed. `pnpm install`
+produces it through `prepare`. Edit the skills in `.agents/skills/`, never in
+the mirror — `pnpm skills:check` fails when the two diverge.
 
 ## Static delivery and Docker
 
@@ -114,15 +144,10 @@ The production build is a static SPA. The included Nginx configuration:
 - caches hashed assets for one year;
 - exposes `/health.json` with caching disabled.
 
-`/health.json` only confirms that frontend files are being served. Backend and external dependency health must be monitored by their own services.
+`/health.json` only confirms that the web files are being served. The home
+page status checks the portal API itself.
 
 ```bash
-docker build -t vite-boilerplate .
-docker run --rm -p 3000:8080 vite-boilerplate
+docker build -t distrilux-web .
+docker run --rm -p 3000:8080 distrilux-web
 ```
-
-## Repository setup
-
-Rename the GitHub repository to `vite-boilerplate` after converting or creating it. Then enable template-repository mode and configure branch rules, required CI checks, CodeQL, dependency review, and valid CODEOWNERS for the organization when owner names are known.
-
-See [docs/future-improvements.md](docs/future-improvements.md) for intentionally deferred repository and product decisions.
