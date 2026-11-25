@@ -26,8 +26,8 @@
 
 ## 4. Refactor
 
-- [ ] 4.1 Improve names and structure without changing behavior, keeping all tests green
-- [ ] 4.2 Run `pnpm verify` (lint and typecheck)
+- [x] 4.1 Improve names and structure without changing behavior, keeping all tests green
+- [x] 4.2 Run `pnpm verify` (lint and typecheck)
 
 ## 5. Consolidation
 

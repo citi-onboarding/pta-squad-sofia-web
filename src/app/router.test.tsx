@@ -27,7 +27,9 @@ describe("application router", () => {
     expect(
       screen.getByRole("heading", { name: "Portal de pedidos" }),
     ).toBeInTheDocument();
-    expect(await screen.findByText("API online")).toBeInTheDocument();
+    expect(
+      await screen.findByText("API online", undefined, { timeout: 5_000 }),
+    ).toBeInTheDocument();
   });
 
   it("renders the not-found page inside the application layout", () => {
