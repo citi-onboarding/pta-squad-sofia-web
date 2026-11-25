@@ -36,6 +36,6 @@
 - [x] 5.3 Update `README.md` with the steps to run the project against the local API
 - [x] 5.4 Check manually with `pnpm dev` and the local API: status shown, no console errors, no CORS block
 - [x] 5.5 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`
-- [ ] 5.6 Run `openspec validate api-connectivity --strict`
-- [ ] 5.7 Write `docs/changes/api-connectivity.md` from `docs/templates/change.md` and confirm no ADR is needed
+- [x] 5.6 Run `openspec validate api-connectivity --strict`
+- [x] 5.7 Write `docs/changes/api-connectivity.md` from `docs/templates/change.md` and confirm no ADR is needed
 - [ ] 5.8 Open the pull request to `develop` with the repository template
