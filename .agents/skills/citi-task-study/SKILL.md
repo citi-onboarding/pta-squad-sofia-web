@@ -1,12 +1,12 @@
 ---
 name: citi-task-study
-description: Helps a person understand a task, in Brazilian Portuguese, before and after coding. Before coding it turns the task card into a plan with a summary, the rules involved, the two or three lines for the task record, and the test that proves each acceptance item. After coding it explains the change file by file with its decisions and risks, then asks questions one at a time and comments on the answers. Also helps a reviewer understand a teammate's pull request. Use when someone says "use a citi-task-study", "me explica essa task", "vou começar a task", "o que eu fiz nessa branch?", "me prepara pra review", "vou revisar o PR da colega", or "explain this task". Do not use it to review a change against the repository rules (use citi-review-change) or to write code (use citi-tdd-cycle).
+description: The skill was made to explain a task so you can do it, review it, or talk about it. Before coding, it turns the task card into a plan and the tests to write. After coding, it walks through what changed, why, and the risks, then offers a few questions at the end. Use when someone says "use a citi-task-study", "me explica essa task", "vou revisar o PR da colega", or "me prepara pra review". Not for checking repository rules (citi-review-change) or writing code (citi-tdd-cycle).
 allowed-tools: Read, Grep, Glob, Bash(git diff:*), Bash(git log:*), Bash(git status:*), Bash(git merge-base:*), Bash(git symbolic-ref:*), Bash(git rev-parse:*), Bash(git branch:*), Bash(ls:*)
 argument-hint: "[base-ref]"
 compatibility: Claude Code and Codex, run inside this repository with Git available. Reads files and Git history only.
 metadata:
   author: Luiz Fernando
-  version: 1.2.0
+  version: 1.0.0
 ---
 
 # Study a task
