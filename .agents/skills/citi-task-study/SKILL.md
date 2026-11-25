@@ -42,14 +42,20 @@ branch). Then look at `git diff <base>...HEAD` plus uncommitted changes:
   reviewer. If the message already says which (for example "para revisar"),
   use that; otherwise ask.
 
-**Reviewing needs the teammate's branch checked out.** If the person asks to
-review but the branch has no changes, or it is their own task's branch, stop
-and tell them to switch first, then call the skill again:
+**Check that the card and the branch are the same task** before explaining
+anything. Take the task code from the card (such as `A2`, `B0`, `D0`) and look
+for it, ignoring case, in the current branch name and in the active OpenSpec
+change. If the card has a code and neither place mentions it, or the person asks
+to review and the branch has no changes, stop. Say which task the card is and
+which branch is checked out, and tell them to switch first, then call the skill
+again:
 
 ```bash
 git fetch origin
-git switch <teammate-branch>
+git switch <branch-of-that-task>
 ```
+
+If the card has no code, skip this check and say so.
 
 Say which mode and which base you picked, and why. If it's unclear, ask.
 
@@ -181,6 +187,11 @@ Result: the reviewer understands the change well enough to approve it or ask
 for changes, and has the summary the review rule asks for.
 
 ## Troubleshooting
+
+**The card is one task and the branch is another.** Common when someone is on
+their own branch and pastes a teammate's card to review. Don't explain the
+branch's changes as if they were the card's task. Say both task names and ask
+them to switch to the right branch first.
 
 **The active OpenSpec change belongs to another task.** Common when a branch
 starts from another task's branch. Say so, don't use that change as the plan for
