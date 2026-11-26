@@ -90,6 +90,19 @@ The messages "API online", "API fora do ar", and "Verificando API..."
 are shown in Portuguese because the portal's users are Brazilian. Code,
 tests, and identifiers stay in English.
 
+### Resolve `fetch` when each request is sent
+
+The shared API client used to capture `globalThis.fetch` when it was
+created. The app-level client is created when its module loads, before MSW
+patches `fetch` in the test setup, so app-level tests reached the real
+network: they passed only when a local API was running and failed in CI. The
+client now calls `globalThis.fetch` at request time.
+
+- Rejected: creating the client lazily inside the home page. It fixes this
+  page only; every future app-level client would hit the same problem.
+- Rejected: longer test timeouts. They hid the real network call instead of
+  removing it.
+
 ### No ADR
 
 The change is local to the web repository and easy to revert, so it

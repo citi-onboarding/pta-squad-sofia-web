@@ -202,4 +202,21 @@ describe("createApiClient", () => {
       client.request("https://malicious.example/users", { schema: userSchema }),
     ).rejects.toThrow("relative URLs");
   });
+
+  it("uses the global fetch available at request time", async () => {
+    const client = createApiClient({ baseUrl: "https://api.example.com" });
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(Response.json({ id: "1", name: "Ada" }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    try {
+      await expect(
+        client.request("users/1", { schema: userSchema }),
+      ).resolves.toEqual({ id: "1", name: "Ada" });
+      expect(fetchMock).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

@@ -38,4 +38,11 @@
 - [x] 5.5 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`
 - [x] 5.6 Run `openspec validate api-connectivity --strict`
 - [x] 5.7 Write `docs/changes/api-connectivity.md` from `docs/templates/change.md` and confirm no ADR is needed
-- [ ] 5.8 Open the pull request to `develop` with the repository template
+- [x] 5.8 Open the pull request to `develop` with the repository template
+
+## 6. CI fix
+
+- [x] 6.1 Test: the API client uses the global `fetch` available at request time
+- [x] 6.2 Resolve `fetch` at request time in the shared API client
+- [x] 6.3 Restore the default wait in the router test
+- [ ] 6.4 Run `pnpm verify` with the local API stopped and confirm that CI passes
