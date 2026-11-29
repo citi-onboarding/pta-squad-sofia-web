@@ -477,7 +477,9 @@ Depth comes from **surface change**: the navy color field on the light backgroun
 
 - the orange circle (`accent`), large, bleeding off the top and right of the navy block;
 - a rectangular cut in the background color (`primary`) that cuts off the bottom of the circle;
-- ten thin lines (`on-primary-muted`) that come down from the top, turn 90°, and continue to the right over the circle and the cut. They are the grid lines turning into a path.
+- ten thin lines (`on-primary-muted`) that come down from the top, turn 90°, and continue to the right over the circle and the cut.
+
+The lines are DistriLux's wires and the circle is the light they carry: the Lux in the name and the same light as the bolt in the logo. The wires come down from several points, turn together, and leave in one direction, the way the portal takes orders that used to arrive scattered across WhatsApp, spreadsheets, and the ERP and runs them along a single path. The straight cut sets the system's order over that energy.
 
 The lines end above the "Portal de Pedidos" title; nothing passes behind the text. On mobile, the circle, the cut, and the three inner lines remain, smaller, in the top corner.
 
