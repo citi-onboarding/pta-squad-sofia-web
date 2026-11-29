@@ -27,7 +27,7 @@ colors:
     bad: "#B91C1C"
     bad-soft: "#FDECEC"
     info: "#1D4ED8"
-    info-soft: "#E6EEFD"
+    info-soft: "#EEF3FC"
     warn-ink: "#8A4B00"
     warn-dot: "#E8971A"
     neutral: "#475569"
