@@ -9,7 +9,7 @@ test("renders the home page without automatically detectable accessibility viola
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: /start with enforced architecture/i,
+      name: "Portal de pedidos",
     }),
   ).toBeVisible();
 

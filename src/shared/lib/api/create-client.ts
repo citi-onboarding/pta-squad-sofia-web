@@ -125,7 +125,8 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
   const baseUrl = new URL(
     config.baseUrl.endsWith("/") ? config.baseUrl : `${config.baseUrl}/`,
   );
-  const fetchImplementation = config.fetch ?? globalThis.fetch.bind(globalThis);
+  const fetchImplementation: typeof globalThis.fetch =
+    config.fetch ?? ((input, init) => globalThis.fetch(input, init));
 
   return {
     async request<TSchema extends z.ZodType>(

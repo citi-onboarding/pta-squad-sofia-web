@@ -9,7 +9,7 @@ describe("AppProviders", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: /start with enforced architecture/i,
+        name: "Portal de pedidos",
       }),
     ).toBeInTheDocument();
   });

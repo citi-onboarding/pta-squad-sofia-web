@@ -1,29 +1,41 @@
-import { render, screen } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
+import { createQueryClient } from "@/shared/lib/query/create-query-client";
+
 import { routes } from "./router";
 
-describe("application router", () => {
-  it("renders the home route", () => {
-    const router = createMemoryRouter(routes, { initialEntries: ["/"] });
+function renderRoute(path: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
 
-    render(<RouterProvider router={router} />);
+  render(
+    <QueryClientProvider client={createQueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+}
+
+describe("application router", () => {
+  it("renders the home page inside the application layout", async () => {
+    renderRoute("/");
 
     expect(
-      screen.getByRole("heading", {
-        name: /start with enforced architecture/i,
-      }),
+      within(screen.getByRole("banner")).getByText("DistriLux"),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Portal de pedidos" }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText("API online")).toBeInTheDocument();
   });
 
-  it("renders the not-found route", () => {
-    const router = createMemoryRouter(routes, {
-      initialEntries: ["/missing-route"],
-    });
+  it("renders the not-found page inside the application layout", () => {
+    renderRoute("/missing-route");
 
-    render(<RouterProvider router={router} />);
-
+    expect(
+      within(screen.getByRole("banner")).getByText("DistriLux"),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "Page not found" }),
     ).toBeInTheDocument();
