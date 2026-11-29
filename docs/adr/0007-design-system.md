@@ -31,6 +31,8 @@ The client's prototype has the features, but it is hard to use and has gaps. The
 4. **Status always as dot + word**, with the PRD's 11 names fixed on every screen, in six tones: neutral, in progress, ok, attention, error, and closed. Green only on Faturado, the end of the order.
 5. **Implementation:** on the web, the tokens become the Tailwind v4 theme the boilerplate already uses; in the app, the NativeWind theme. No third-party visual library. For accessible dialog, menu, and drawer behavior, an unstyled primitives library may come in, to be decided in T-TEC04.2.
 6. **Visual references:** the "DistriLux Design System" page (tokens, guide, and components with live previews) and the navigable prototype use the same CSS. A token change applies to both.
+7. The client lists navy for "menus". The portal sidebar is white, with the active item and the "Novo pedido" button in navy, and the app's tab bar is navy. People spend the day in lists and forms, so a white sidebar keeps their attention on the content while navy still marks where they are.
+8. The client lists orange for "main actions and alerts". Attention alerts use the cream derived from orange, with navy text, and the orange goes on the status dot. Orange text on a light background has 2.0:1 contrast, below the AA minimum, so in alerts the orange stays in the background and the dot.
 
 ## Consequences
 
@@ -44,11 +46,6 @@ The client's prototype has the features, but it is hard to use and has gaps. The
 
 - Own components take more implementation work than a ready-made library; T-TEC04.2 and T-TEC04.3 need time for it.
 - `DESIGN.md`, the design system page, and the code have to move together; whoever changes a token changes it in all three.
-
-### Points to confirm
-
-- **Menu color.** The client lists navy for "menus". The portal sidebar is white, with the active item and the "Novo pedido" button in navy; the mobile tab bar is already navy. Proposal: keep the sidebar white, which keeps the content in front. Confirm with the PM and, if needed, with the client during the visual proposal.
-- **Orange in alerts.** The client lists orange for "main actions and alerts". Attention alerts use the cream derived from orange with navy text, and orange appears in the status dot. This keeps AA contrast; confirm during the visual proposal.
 
 ## Alternatives considered
 

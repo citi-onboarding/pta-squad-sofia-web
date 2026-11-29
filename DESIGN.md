@@ -16,6 +16,7 @@ colors:
   fill: "#E9EDF2"
   fill-subtle: "#F1F4F8"
   rule: "#DCE3EB"
+  line: "#E3E8EF"
   field-border: "#D5DDE7"
   on-primary: "#FFFFFF"
   on-primary-muted: "#C9D4E3"
@@ -26,7 +27,7 @@ colors:
     bad: "#B91C1C"
     bad-soft: "#FDECEC"
     info: "#1D4ED8"
-    info-soft: "#EEF3FC"
+    info-soft: "#E6EEFD"
     warn-ink: "#8A4B00"
     warn-dot: "#E8971A"
     neutral: "#475569"
@@ -344,7 +345,7 @@ The palette is the client's: navy `#11243B`, orange `#F5A623`, graphite `#334155
 - **Navy (`primary`)** is the brand's voice: titles, numbers, rules that open sections, the strong secondary action button, and the color fields (blue blocks with the order total or available credit).
 - **Orange (`accent`)** is the highlight. It goes on the main action button and on shapes (a circle behind a number, a small square before a count, the selection bar of a row).
 - **Graphite (`ink`)** is body text. **`muted`** is supporting text: dates, codes, captions.
-- **Background (`background`)** is the page's light blue-gray. **`surface`** (white) is the sidebar, the fields, and anything that floats.
+- **Background (`background`)** is the page's light blue-gray. **`surface`** (white) is the sidebar, the fields, and anything that floats. **`line`** is the border of the sidebar and of icon tiles, and the track of progress bars and timelines; **`rule`** separates list rows.
 
 On work screens, color is sparing: names, selection, status indicators, and the relevant action. The rest is navy, graphite, and gray.
 
