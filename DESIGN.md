@@ -315,7 +315,7 @@ The direction comes from two sources, applied as rules.
 
 **From the restraint of good consumer products**, the behavior:
 
-1. **One highlight per screen.** Orange appears once: on the main action button. If two buttons compete for attention, one of them is wrong.
+1. **One highlight per screen.** Orange appears once: on the main action button. If two buttons compete for attention, one of them is wrong. The exception is a row action that repeats the same main action, like "Decidir" on each order waiting for the finance decision.
 2. **Space is structure.** The gap between sections (48px) separates better than any extra rule. Before adding a divider, try adding space.
 3. **Calm controls.** Pill buttons, fields with 12px corners, few icons and only when they help recognize something. Nothing blinks, bounces, or glows.
 4. **The number is the hero.** Available credit, order total, billing: large numbers in Inter 600 with tabular figures. The text around them is small and gray.
@@ -572,7 +572,7 @@ Each component has a single role. A new component is defined before it goes to a
 
 **Document preview.** In triage, the text that was read appears on a white sheet in `document` (monospace), as it came. An illegible photo appears blurred, to show why it could not be read.
 
-**Buttons.** `button-primary` (orange) is the screen's main action, only one. `button-navy` is a strong action that is not the main one (for example "Tentar de novo"). `button-secondary` (gray) is everything else. `button-danger` is red text with no background, for cancelling and rejecting; a destructive action always asks for confirmation.
+**Buttons.** `button-primary` (orange) is the screen's main action, only one (a list may repeat it on each row, as in "Decidir"). `button-navy` is a strong action that is not the main one (for example "Tentar de novo"). `button-secondary` (gray) is everything else. `button-danger` is red text with no background, for cancelling and rejecting; a destructive action always asks for confirmation.
 
 **Available credit.** The most important number for the sales rep. Shows the available amount in `figure`, with "Limite de crédito − títulos em aberto − pedidos em andamento" one click away, and the "Atualizado em" badge. While building an order it becomes a bar: the used part, the current order, and a mark at the limit. When the order goes over, the excess shows after the mark and the text says by how much.
 
@@ -589,6 +589,8 @@ Each component has a single role. A new component is defined before it goes to a
 **Filters.** Pills (`chip`) for filters that combine; a segmented control to switch between exclusive views (for example, the dashboard tabs).
 
 **Alerts.** Block with the tone's soft background, icon on the left, title in `body-strong`, and one sentence. When there is an action, the buttons sit inside the alert.
+
+**Messages.** Short feedback after an action, over the screen. Success: centered card with the `alert-ok` background, a check, and one sentence; it closes by itself after 2.6s and waits while the mouse moves over it. Failure: navy bar at the bottom that stays until the person closes it. Both have an X and close with Esc.
 
 **Empty state.** Thin rule on top, a short `title` saying what is missing, one sentence saying when something will appear and, when it makes sense, the action that resolves it ("Novo pedido"). No illustration. Proportional to the space: in a small section, one line is enough.
 
@@ -610,7 +612,7 @@ Each component has a single role. A new component is defined before it goes to a
 
 - Start each screen from the question it answers and make the answer larger than the rest.
 - Use space before using a rule, and a rule before using a box.
-- Keep orange on a single button per screen.
+- Keep orange on a single button per screen, except when the same main action repeats on each row of a list ("Decidir").
 - Show the "Atualizado em" badge next to every number that comes from the ERP.
 - Use the fixed status names and show each one as dot + word.
 - Keep the breakdown of a number one click away.
