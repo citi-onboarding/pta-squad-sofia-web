@@ -176,6 +176,8 @@ describe("sign-in page", () => {
 
   it.each([
     "//example.com",
+    "//",
+    "//[",
     "//example.com/pedidos",
     "/\\example.com",
     "/..//example.com",
