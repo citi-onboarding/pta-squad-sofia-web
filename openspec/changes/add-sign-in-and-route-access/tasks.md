@@ -12,7 +12,7 @@ Each cycle below has its own Red, Green, and Refactor, with a pause before each.
 - [x] 2.2 Cycle 1: API functions and errors without bodies
 - [x] 2.3 Cycle 2: session storage, sign-in, and attempts
 - [x] 2.4 Cycle 3: renewal, confirmed `401`, sign-out, and the hooked client
-- [ ] 2.5 Cycle 4: route map, menu items, and `RequireRole`
+- [x] 2.5 Cycle 4: route map, menu items, and `RequireRole`
 - [ ] 2.6 Cycle 5, after the decision on the pages: sign-in, no-access, and not-available pages, and the route map connected to `router.tsx`
 - [ ] 2.7 Cycle 6, after the decision on the pages: layout, menu, home, and reserved pages
 - [ ] 2.8 Cycle 7, after the pages: end-to-end tests and axe, with simulated answers parsed by the portal's Zod schemas and no fixed waits
@@ -22,7 +22,7 @@ Each cycle below has its own Red, Green, and Refactor, with a pause before each.
 - [x] 3.1 Cycle 1
 - [x] 3.2 Cycle 2
 - [x] 3.3 Cycle 3
-- [ ] 3.4 Cycle 4
+- [x] 3.4 Cycle 4
 - [ ] 3.5 Cycle 5: connect the route map and `RequireRole` to `router.tsx` together with the `/entrar` page
 - [ ] 3.6 Cycle 6
 - [ ] 3.7 Cycle 7: add the end-to-end job with the simulated API to `.github/workflows/ci.yml`, keeping the report and the screenshots when it fails
@@ -34,7 +34,7 @@ Each cycle below has its own Red, Green, and Refactor, with a pause before each.
 - [x] 4.1 Cycle 1
 - [x] 4.2 Cycle 2: nothing to change
 - [x] 4.3 Cycle 3: nothing to change
-- [ ] 4.4 Cycle 4
+- [x] 4.4 Cycle 4: nothing to change
 - [ ] 4.5 Cycles 5 to 7
 
 ## 5. Consolidation
