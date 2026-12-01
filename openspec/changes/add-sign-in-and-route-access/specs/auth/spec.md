@@ -46,6 +46,46 @@ without telling whether the email has an account.
 - **WHEN** a signed-in person opens `/entrar`
 - **THEN** the home of their role is shown
 
+#### Scenario: Password kept while the service is unavailable
+
+- **WHEN** sign-in fails for a reason other than refused credentials
+- **THEN** the email and the password stay in the fields
+
+#### Scenario: One sign-in at a time
+
+- **WHEN** the person submits again before the API answers
+- **THEN** the API is called once
+
+#### Scenario: New attempt
+
+- **WHEN** the person submits valid fields while a message is shown
+- **THEN** that message leaves the page until the result is known
+
+#### Scenario: Focus after an error
+
+- **WHEN** a field is not valid or the credentials are refused
+- **THEN** the focus goes to the first field to fix, or to the password when refused
+
+#### Scenario: Back button after signing in
+
+- **WHEN** a person signs in
+- **THEN** the sign-in page does not stay in the history
+
+#### Scenario: Requested page outside the portal
+
+- **WHEN** the page kept for after signing in is another site, such as `//example.com`, or the sign-in page
+- **THEN** the home is shown
+
+#### Scenario: Nothing typed in the URL
+
+- **WHEN** the form is submitted, even before the portal finishes loading
+- **THEN** the email and the password never go to the URL
+
+#### Scenario: Sign-in page while the session is restored
+
+- **WHEN** `/entrar` is reloaded with a stored session
+- **THEN** the form is shown only when the renewal is refused, and the home is shown when it is accepted
+
 ### Requirement: Too many attempts
 
 The portal SHALL count consecutive refusals of the same email in the tab and,
@@ -77,6 +117,11 @@ count, and the time of the fifth refusal.
 
 - **WHEN** exactly 15 minutes pass after the fifth refusal and the email is refused again
 - **THEN** the count is one
+
+#### Scenario: Message open for fifteen minutes
+
+- **WHEN** the too-many-attempts message is still shown 15 minutes after the fifth refusal
+- **THEN** the message leaves the page, without calling the API
 
 #### Scenario: Count after a reload
 
@@ -217,7 +262,7 @@ than 30 seconds left, and by a single renewal shared by every caller.
 #### Scenario: Reload while the service is unavailable
 
 - **WHEN** the page is reloaded and the renewal fails for a reason other than `401`
-- **THEN** the stored session is kept and "Tentar de novo" is offered
+- **THEN** the stored session is kept, and "Tentar de novo" and "Sair" are offered
 
 ### Requirement: Session end
 
@@ -282,6 +327,11 @@ the API call fails. The person SHALL reach the sign-in page.
 #### Scenario: Page not kept on sign-out
 
 - **WHEN** a person signs out from a page
+- **THEN** the next person to sign in is not taken to that page
+
+#### Scenario: Page not kept on sign-out after a failed restore
+
+- **WHEN** a reload could not renew the session and the person signs out
 - **THEN** the next person to sign in is not taken to that page
 
 #### Scenario: Sign-out during a renewal
@@ -374,6 +424,11 @@ allowed MUST see "Você não tem acesso a esta página" at the same address.
 
 - **WHEN** a role that is not allowed opens a route of the map whose screen does not exist
 - **THEN** "Você não tem acesso a esta página" is shown
+
+#### Scenario: Way back to the home
+
+- **WHEN** the no-access or the not-available page is shown
+- **THEN** "Voltar para a tela inicial" leads to the home
 
 #### Scenario: Role changed while on the page
 

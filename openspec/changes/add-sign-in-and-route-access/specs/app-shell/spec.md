@@ -21,6 +21,21 @@ sign-in page first, outside the layout, and the requested page after signing in.
 - **WHEN** a person without a session opens the portal
 - **THEN** the sign-in page is shown without the application layout
 
+#### Scenario: Layout not shown without a session
+
+- **WHEN** a page is reloaded and the session is being restored, or could not be
+- **THEN** the application layout is not shown
+
+#### Scenario: No access inside the layout
+
+- **WHEN** a role that is not allowed opens a route of the map
+- **THEN** the no-access page is shown inside the application layout
+
+#### Scenario: Development showcase
+
+- **WHEN** a person without a session opens `/design-system`
+- **THEN** the showcase is shown in development, and the sign-in page in production
+
 #### Scenario: Unknown route with a session
 
 - **WHEN** a signed-in person opens a route that does not exist

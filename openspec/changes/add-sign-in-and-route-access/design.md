@@ -89,6 +89,21 @@ query that needs it can still ask for it, but it would keep the session alive.
 The pages are built on the S2-01 components (pull request #8, branch
 `feat/s2-01-design-system`), and this branch is based on that one.
 
+The design system's test reads `DESIGN.md`, which only exists in pull request #7.
+Until #7 is merged, `tokens.test.ts` is the only accepted failure. Each cycle
+checks that it is the only one, and everything runs again after #7.
+
+### Sign-in page
+
+The fields are uncontrolled, so the password is in no React state, and the form
+declares `POST`, so a submission before the portal loads puts nothing in the URL.
+The kept page comes from the navigation state, checked with Zod: only a path of
+this portal is followed, because an address such as `//example.com` would lead to
+another site.
+
+A timer removes the too-many-attempts message when its 15 minutes end. It only
+changes the text: it calls nothing and does not touch the session.
+
 ### Counting attempts
 
 `distrilux.login-attempts`, in session storage, only chooses a message; the API
@@ -112,7 +127,8 @@ not exist yet already denies.
 Until the pages exist, the map and `RequireRole` are built and tested without
 being connected to `router.tsx`: connecting them earlier would lock everyone out
 of a portal without a sign-in page. Cycle 5 connects them together with the
-sign-in page. `ApiStatus` stays on the home.
+sign-in page: the application layout is inside a first protection, and each route
+has its own. `ApiStatus` stays on the home.
 
 ### End-to-end tests in CI
 
