@@ -1,6 +1,6 @@
 ---
 title: ADR-0007
-status: proposed
+status: accepted
 date: 2026-11-28
 owners: [Luiz Fernando]
 tags: [design-system, ui, accessibility, web, app]

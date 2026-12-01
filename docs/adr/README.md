@@ -23,7 +23,7 @@ Skip it for routine implementation details, formatting choices, or a local and r
 
 | Number                        | Title                                         | Status   | Superseded by |
 | ----------------------------- | --------------------------------------------- | -------- | ------------- |
-| [0007](0007-design-system.md) | Own design system with the DistriLux identity | Proposed | —             |
+| [0007](0007-design-system.md) | Own design system with the DistriLux identity | Accepted | —             |
 
 <!--
 Add one row per ADR, newest first.
