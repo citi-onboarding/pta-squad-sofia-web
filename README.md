@@ -109,6 +109,18 @@ Features validate API responses with Zod and expose TanStack Query options
 while keeping the API client injectable. See
 `src/features/api-connectivity/` for an example.
 
+## Design system
+
+Tokens are in `src/shared/styles/globals.css`, with the names of `DESIGN.md`;
+change both together. Shared components are in `src/shared/ui/`. In screens, use
+only the tokens, never a color or size code.
+
+Run `pnpm dev` and open
+[http://localhost:5173/design-system](http://localhost:5173/design-system) to see
+every piece and state. The page does not exist in the production build, so
+`pnpm test:e2e` starts two servers: the production build on port 4173 and Vite on
+port 4174 for the showcase.
+
 ## Commands
 
 | Command                   | Purpose                                                          |
@@ -120,7 +132,7 @@ while keeping the API client injectable. See
 | `pnpm verify`             | Type-check, lint, test, and validate specs and skills            |
 | `pnpm format:check`       | Check formatting with Prettier                                   |
 | `pnpm test:coverage`      | Run coverage gates                                               |
-| `pnpm test:e2e`           | Run Chromium and axe against the production build                |
+| `pnpm test:e2e`           | Run Chromium and axe (production build and showcase)             |
 | `pnpm gen:feature <name>` | Generate a feature with API, query options, component, and tests |
 | `pnpm skills:sync`        | Regenerate the Claude Code mirror of the CITi agent skills       |
 

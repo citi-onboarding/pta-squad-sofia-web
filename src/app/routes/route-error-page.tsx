@@ -14,11 +14,11 @@ export function RouteErrorPage() {
   }, [error]);
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col justify-center px-6 py-20">
-      <h1 className="text-4xl font-semibold text-zinc-950 dark:text-zinc-50">
+    <main className="mx-auto flex min-h-screen max-w-5xl flex-col justify-center px-6 py-20">
+      <h1 className="text-4xl font-semibold text-zinc-950">
         Something went wrong
       </h1>
-      <p className="mt-4 text-zinc-600 dark:text-zinc-400">{message}</p>
+      <p className="mt-4 text-zinc-600">{message}</p>
       <Link className="mt-8 font-medium text-blue-600" to="/">
         Return home
       </Link>

@@ -1,27 +1,154 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/manrope";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* The tokens of DESIGN.md, with the same names. Change both together. */
+@theme {
+  --color-primary: #11243b;
+  --color-primary-hover: #1b3352;
+  --color-accent: #f5a623;
+  --color-accent-hover: #e8971a;
+  --color-accent-soft: #fdebc8;
+  --color-accent-tint: #fff4e0;
+  --color-ink: #334155;
+  --color-muted: #5b6b80;
+  --color-background: #f5f7fa;
+  --color-surface: #ffffff;
+  --color-fill: #e9edf2;
+  --color-fill-subtle: #f1f4f8;
+  --color-rule: #dce3eb;
+  --color-line: #e3e8ef;
+  --color-field-border: #d5dde7;
+  --color-on-primary: #ffffff;
+  --color-on-primary-muted: #c9d4e3;
+  --color-on-primary-subtle: #9fb0c6;
+  --color-disabled-ink: #7a8799;
+  --color-document-ink: #1f2937;
+  --color-scrim: rgba(17, 36, 59, 0.4);
+  --color-status-neutral-dot: #94a3b8;
+  --color-status-neutral-ink: #475569;
+  --color-status-info-dot: #1d4ed8;
+  --color-status-info-ink: #1d4ed8;
+  --color-status-info-soft: #eef3fc;
+  --color-status-info-alert-ink: #1e3a8a;
+  --color-status-ok-dot: #15803d;
+  --color-status-ok-ink: #15803d;
+  --color-status-ok-soft: #e8f6ee;
+  --color-status-ok-alert-ink: #14532d;
+  --color-status-attention-dot: #e8971a;
+  --color-status-attention-ink: #8a4b00;
+  --color-status-error-dot: #b91c1c;
+  --color-status-error-ink: #b91c1c;
+  --color-status-error-soft: #fdecec;
+  --color-status-error-alert-ink: #7f1d1d;
+  --color-status-closed-dot: #cbd5e1;
+  --color-status-closed-ink: #5b6b80;
+
+  --font-display: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-document: ui-monospace, "SFMono-Regular", Consolas, monospace;
+
+  --text-display: 64px;
+  --text-display--line-height: 0.95;
+  --text-display--font-weight: 800;
+  --text-display--letter-spacing: -0.045em;
+  --text-display-mobile: 36px;
+  --text-display-mobile--line-height: 1;
+  --text-display-mobile--font-weight: 800;
+  --text-display-mobile--letter-spacing: -0.04em;
+  --text-title-page: 40px;
+  --text-title-page--line-height: 1;
+  --text-title-page--font-weight: 800;
+  --text-title-page--letter-spacing: -0.035em;
+  --text-figure-lg: 56px;
+  --text-figure-lg--line-height: 1;
+  --text-figure-lg--font-weight: 600;
+  --text-figure-lg--letter-spacing: -0.04em;
+  --text-figure: 44px;
+  --text-figure--line-height: 1;
+  --text-figure--font-weight: 600;
+  --text-figure--letter-spacing: -0.035em;
+  --text-title: 17px;
+  --text-title--line-height: 1.25;
+  --text-title--font-weight: 700;
+  --text-body: 15px;
+  --text-body--line-height: 1.5;
+  --text-body--font-weight: 400;
+  --text-body-strong: 15px;
+  --text-body-strong--line-height: 1.5;
+  --text-body-strong--font-weight: 600;
+  --text-label: 13px;
+  --text-label--line-height: 1.3;
+  --text-label--font-weight: 600;
+  --text-small: 13px;
+  --text-small--line-height: 1.45;
+  --text-small--font-weight: 400;
+  --text-eyebrow: 11px;
+  --text-eyebrow--line-height: 1.2;
+  --text-eyebrow--font-weight: 600;
+  --text-eyebrow--letter-spacing: 0.16em;
+  --text-search: 28px;
+  --text-search--line-height: 1.2;
+  --text-search--font-weight: 500;
+  --text-search--letter-spacing: -0.02em;
+  --text-tag: 12px;
+  --text-tag--line-height: 1.2;
+  --text-tag--font-weight: 600;
+  --text-document: 12.5px;
+  --text-document--line-height: 1.6;
+  --text-document--font-weight: 400;
+
+  --spacing: 4px;
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+  --spacing-2xl: 48px;
+  --spacing-3xl: 56px;
+  --spacing-4xl: 88px;
+  --spacing-gutter: 24px;
+  --spacing-page-x: 56px;
+  --spacing-page-x-mobile: 20px;
+  --spacing-content-max: 1280px;
+  --spacing-sidebar: 252px;
+
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 18px;
+  --radius-2xl: 28px;
+  --radius-pill: 999px;
+
+  --transition-duration-press: 80ms;
+  --ease-press: ease-out;
+  --transition-duration-quick: 120ms;
+  --ease-quick: ease-out;
+  --transition-duration-base: 180ms;
+  --ease-base: cubic-bezier(0.2, 0, 0, 1);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: Arial, Helvetica, sans-serif;
-  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-}
+@layer base {
+  body {
+    min-width: 320px;
+    min-height: 100vh;
+    background: var(--color-background);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
   }
 }
 
-body {
-  min-width: 320px;
-  min-height: 100vh;
-  background: var(--background);
-  color: var(--foreground);
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0s !important;
+    transition-duration: 0s !important;
+  }
 }

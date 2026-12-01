@@ -4,6 +4,7 @@ import { useState } from "react";
 import { RouterProvider } from "react-router-dom";
 
 import { createQueryClient } from "@/shared/lib/query/create-query-client";
+import { ToastProvider } from "@/shared/ui/toast";
 
 import { router } from "./router";
 
@@ -12,7 +13,9 @@ export function AppProviders() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <ToastProvider>
+        <RouterProvider router={router} />
+      </ToastProvider>
       {import.meta.env.DEV ? (
         <ReactQueryDevtools initialIsOpen={false} />
       ) : null}
