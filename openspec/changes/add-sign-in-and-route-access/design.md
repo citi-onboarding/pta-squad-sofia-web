@@ -77,6 +77,18 @@ The query client is created in `src/app`, outside the providers, so ending a
 session can cancel and clear it. Sign-out waits for a renewal in progress, calls
 the API, and clears everything even when the call fails.
 
+### No reading when the connection comes back
+
+`create-query-client.ts` sets `refetchOnReconnect: false`. TanStack Query reads
+old data again by default when the connection comes back, which happens without
+anyone there and would renew the session. The file is shared by every feature: a
+query that needs it can still ask for it, but it would keep the session alive.
+
+### Built on S2-01
+
+The pages are built on the S2-01 components (pull request #8, branch
+`feat/s2-01-design-system`), and this branch is based on that one.
+
 ### Counting attempts
 
 `distrilux.login-attempts`, in session storage, only chooses a message; the API
@@ -132,8 +144,10 @@ after the pages. The real integration is checked locally.
   progress fail, and the check after the `401` renews the session.
 - [Idle time is measured on sign-in and renewal] → The session can end up to
   about 15 minutes before 8 hours without calls.
-- [A screen that polls keeps the session alive] → The "Atualizado em" badge
-  (S2-01) reads its time only when a screen opens.
+- [A screen that polls keeps the session alive] → No screen polls. The "Atualizado
+  em" badge (S2-01) reads its time when a screen opens and when the window gets
+  the focus back. Coming back to the window is a person using the portal, so it
+  is real use and does not break the 8 hours.
 - [The fifth refusal may not be the API's] → Accepted; the message never reveals
   accounts.
 - [A hash of an email can be guessed by trying emails] → It stays in the tab and
@@ -143,5 +157,4 @@ after the pages. The real integration is checked locally.
 
 ## Open Questions
 
-- Pages and layout: on top of S2-01 or with plain HTML? (Sofia)
 - Sign-out and the badge on small screens. (Fernando)

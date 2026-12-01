@@ -13,9 +13,10 @@ Each cycle below has its own Red, Green, and Refactor, with a pause before each.
 - [x] 2.3 Cycle 2: session storage, sign-in, and attempts
 - [x] 2.4 Cycle 3: renewal, confirmed `401`, sign-out, and the hooked client
 - [x] 2.5 Cycle 4: route map, menu items, and `RequireRole`
-- [ ] 2.6 Cycle 5, after the decision on the pages: sign-in, no-access, and not-available pages, and the route map connected to `router.tsx`
-- [ ] 2.7 Cycle 6, after the decision on the pages: layout, menu, home, and reserved pages
+- [ ] 2.6 Cycle 5, on the S2-01 components: sign-in, no-access, and not-available pages, and the route map connected to `router.tsx`
+- [ ] 2.7 Cycle 6, on the S2-01 components: layout, menu, home, and reserved pages
 - [ ] 2.8 Cycle 7, after the pages: end-to-end tests and axe, with simulated answers parsed by the portal's Zod schemas and no fixed waits
+- [ ] 2.9 Shared query client: nothing is read again when the connection comes back (Red, Green, and proofs)
 
 ## 3. Green
 

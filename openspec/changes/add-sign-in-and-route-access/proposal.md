@@ -23,9 +23,9 @@ Out of scope: creating accounts, changing or recovering passwords, the opening
 animation (S2-X1), the screens of each area, the contents of Dashboard and
 Contracts, the mobile app, and periodic reading of the "Atualizado em" time.
 
-Waiting for a decision, not implemented until then: pages, layout, and menu
-(they depend on the S2-01 components), and where sign-out and the "Atualizado
-em" badge go on small screens.
+Pages, layout, and menu are built on the S2-01 components (pull request #8).
+Waiting for a decision, not implemented until then: where sign-out and the
+"Atualizado em" badge go on small screens.
 
 ## Capabilities
 

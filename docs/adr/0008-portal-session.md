@@ -26,6 +26,9 @@ session is kept, renewed, and ended.
   report.
 - The session is renewed only when a call or a reload needs it, never on a
   timer, and by one renewal shared by every caller. Screens must not poll.
+- Getting the window's focus back is real use, so a query may read again then. The
+  connection coming back is not: the query client never reads again because of it
+  (`refetchOnReconnect: false`).
 - Sign-in, renewal, logout, and the current-user check use a client without the
   session hooks, created only for the session. Every screen receives the one
   session-aware client.

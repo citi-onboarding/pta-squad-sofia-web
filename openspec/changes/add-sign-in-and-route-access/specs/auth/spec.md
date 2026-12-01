@@ -204,6 +204,11 @@ than 30 seconds left, and by a single renewal shared by every caller.
 - **WHEN** the portal stays open for 20 minutes without calls
 - **THEN** the session is not renewed
 
+#### Scenario: Connection back
+
+- **WHEN** the connection comes back while a page with old data is open
+- **THEN** the page does not call the API by itself, and the session is not renewed
+
 #### Scenario: Renewal unavailable
 
 - **WHEN** a renewal fails with `429`, `500`, no network, or an unexpected response
