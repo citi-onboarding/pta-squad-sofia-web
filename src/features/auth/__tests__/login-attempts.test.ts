@@ -119,6 +119,27 @@ describe("login attempts", () => {
     expect(await refuse(1)).toEqual(["refused"]);
   });
 
+  it("tells how long the message still lasts", async () => {
+    const { attempts, create, moveTo, refuse } = setUp();
+
+    expect(attempts.messageTimeLeft()).toBe(0);
+    await refuse(4);
+    expect(attempts.messageTimeLeft()).toBe(0);
+
+    await refuse(1);
+    expect(attempts.messageTimeLeft()).toBe(15 * MINUTE);
+
+    moveTo(14 * MINUTE);
+    await refuse(1);
+    expect(attempts.messageTimeLeft()).toBe(MINUTE);
+    expect(create().messageTimeLeft()).toBe(MINUTE);
+
+    moveTo(15 * MINUTE);
+    expect(attempts.messageTimeLeft()).toBe(0);
+    moveTo(20 * MINUTE);
+    expect(attempts.messageTimeLeft()).toBe(0);
+  });
+
   it("clears the count", async () => {
     const { attempts, refuse } = setUp();
     await refuse(2);

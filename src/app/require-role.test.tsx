@@ -393,6 +393,20 @@ describe("session end", () => {
     expect(signInState()).toEqual({ search: "", state: null });
   });
 
+  it("does not keep the page when signing out after a failed restore", async () => {
+    storeSession();
+    simulateApi("SELLER");
+    answerRenewal(() => HttpResponse.json({ status: 500 }, { status: 500 }));
+    const { session, show } = setUp({ entries: ["/clientes"] });
+    show();
+    await screen.findByRole("button", { name: "Try again" });
+
+    await act(() => session.signOut());
+
+    expect(await screen.findByText("Sign-in page")).toBeInTheDocument();
+    expect(signInState()).toEqual({ search: "", state: null });
+  });
+
   it("does not reopen the page with the back button after sign-out", async () => {
     simulateApi("SELLER");
     const { router, session, show, signIn } = setUp({
