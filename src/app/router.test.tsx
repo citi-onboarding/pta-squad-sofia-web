@@ -178,6 +178,8 @@ describe("sign-in page", () => {
     "//example.com",
     "//example.com/pedidos",
     "/\\example.com",
+    "/..//example.com",
+    "/	/example.com",
     "https://example.com",
     "javascript:alert(1)",
     "pedidos",
@@ -204,6 +206,12 @@ describe("sign-in page", () => {
 
     expect(await heading(HOME)).toBeInTheDocument();
     expect(at()).toBe("/");
+  });
+
+  it("still shows the expired message when the sign-in page is reloaded", async () => {
+    open({ pathname: "/entrar", state: { reason: "expired" } });
+
+    expect(await screen.findByText(EXPIRED)).toBeInTheDocument();
   });
 
   it("ignores a navigation state it does not know", async () => {
