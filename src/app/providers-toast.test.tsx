@@ -20,8 +20,8 @@ function ScreenWithMessage() {
   );
 }
 
-vi.mock("./routes/home-page", () => ({
-  HomePage: () => <ScreenWithMessage />,
+vi.mock("./routes/role-home-page", () => ({
+  RoleHomePage: () => <ScreenWithMessage />,
 }));
 
 describe("AppProviders", () => {

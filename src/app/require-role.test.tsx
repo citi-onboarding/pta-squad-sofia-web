@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { StrictMode } from "react";
+import { StrictMode, useState } from "react";
 import {
   createMemoryRouter,
   RouterProvider,
@@ -16,6 +16,7 @@ import { createPortalSession } from "./portal-session";
 import { RequireRole } from "./require-role";
 import { EVERY_ROLE, routeAccess } from "./route-access";
 import type { RouteAccess } from "./route-access";
+import { useSessionUser } from "./session-user";
 
 const API_URL = "http://localhost:3001";
 const EXPIRED = {
@@ -84,6 +85,19 @@ function SignInProbe() {
   );
 }
 
+let mounts = 0;
+
+function PageProbe({ text }: { text: string }) {
+  const { name, role } = useSessionUser();
+  const [mount] = useState(() => (mounts += 1));
+  return (
+    <>
+      <p>{text}</p>
+      <p>{`${name}, ${role}, mount ${mount}`}</p>
+    </>
+  );
+}
+
 // What the sign-in page received, and the whole address it was given.
 function signInState() {
   return JSON.parse(screen.getByRole("status").textContent) as unknown;
@@ -113,7 +127,7 @@ function setUp({
       noAccess={<p>No access page</p>}
       notAvailable={<p>Not available page</p>}
     >
-      <p>{text}</p>
+      <PageProbe text={text} />
     </RequireRole>
   );
   const router = createMemoryRouter(
@@ -161,6 +175,7 @@ const COMBINATIONS = routeAccess.flatMap((route) =>
 
 beforeEach(() => {
   window.sessionStorage.clear();
+  mounts = 0;
 });
 
 describe("route protection", () => {
@@ -277,6 +292,36 @@ describe("route protection", () => {
 
     expect(screen.getByText("No access page")).toBeInTheDocument();
   });
+});
+
+describe("signed-in person", () => {
+  it.each([
+    ["SALES_MANAGER", "SELLER", "starts again", 2],
+    ["SELLER", "SELLER", "stays as it was", 1],
+  ] as const)(
+    "reaches the page, which after %s becomes %s %s",
+    async (before, after, _result, mount) => {
+      simulateApi(before);
+      const { expire, session, show, signIn } = setUp({
+        entries: ["/clientes"],
+      });
+      await signIn();
+      show();
+      expect(
+        screen.getByText(`Fictitious Person, ${before}, mount 1`),
+      ).toBeInTheDocument();
+
+      answerRenewal(() => HttpResponse.json(issued(after, EXPIRED.renewal)));
+      expire();
+      await act(async () => {
+        await session.getAuthHeaders();
+      });
+
+      expect(
+        screen.getByText(`Fictitious Person, ${after}, mount ${mount}`),
+      ).toBeInTheDocument();
+    },
+  );
 });
 
 describe("reload", () => {

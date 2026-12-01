@@ -76,14 +76,14 @@ type Entry = string | { pathname: string; state: unknown };
 function open(...entries: Entry[]) {
   let current = new Date("2026-12-01T12:00:00.000Z");
   const queryClient = createQueryClient();
-  const { session } = createPortalSession({
+  const { session, apiClient } = createPortalSession({
     baseUrl: API_URL,
     queryClient,
     storage: window.sessionStorage,
     now: () => current,
     digest: (data) => webcrypto.subtle.digest("SHA-256", data),
   });
-  const router = createMemoryRouter(createRoutes(session), {
+  const router = createMemoryRouter(createRoutes({ session, apiClient }), {
     initialEntries: entries,
   });
   render(
@@ -96,6 +96,7 @@ function open(...entries: Entry[]) {
   return {
     router,
     session,
+    queryClient,
     at() {
       const { pathname, search, hash } = router.state.location;
       return `${pathname}${search}${hash}`;
@@ -313,6 +314,8 @@ describe("protected pages", () => {
       const screens: Record<string, string> = {
         "/": HOME,
         "/sem-acesso": NO_ACCESS,
+        "/painel": "Painel",
+        "/contratos": "Contratos",
       };
       const address = concrete(path);
 
@@ -477,6 +480,42 @@ describe("session end", () => {
     expect(at()).toBe("/clientes/C0001");
   });
 
+  it.each(["the sidebar", "the account"])(
+    "signs out from %s, erasing everything",
+    async (place) => {
+      const { at, queryClient, router } = await openAs("SELLER", "/pedidos");
+      queryClient.setQueryData(["orders"], ["order of the person"]);
+      const bodies: unknown[] = [];
+      server.use(
+        http.post(`${API_URL}/api/v1/auth/logout`, async ({ request }) => {
+          bodies.push(await request.json());
+          return new HttpResponse(null, { status: 204 });
+        }),
+      );
+
+      if (place === "the account") {
+        await userEvent.click(
+          screen.getByRole("button", { name: "Conta de Fictitious Person" }),
+        );
+      }
+      const area =
+        place === "the account"
+          ? await screen.findByRole("dialog")
+          : screen.getByRole("complementary");
+      await userEvent.click(within(area).getByRole("button", { name: "Sair" }));
+
+      expect(await heading("Entrar")).toBeInTheDocument();
+      expect(bodies).toEqual([{ refreshToken: "refresh-token" }]);
+      expect(window.sessionStorage).toHaveLength(0);
+      expect(queryClient.getQueryCache().getAll()).toEqual([]);
+      expect(screen.queryByText(EXPIRED)).not.toBeInTheDocument();
+      expect(screen.queryByText("Fictitious Person")).not.toBeInTheDocument();
+      expect(at()).toBe("/entrar");
+      await act(() => router.navigate(-1));
+      expect(await heading("Entrar")).toBeInTheDocument();
+    },
+  );
+
   it("denies the next person who has no access to the kept page", async () => {
     const { expire } = await openAs("FINANCE", "/painel");
     await expire();
@@ -500,4 +539,41 @@ describe("session end", () => {
     expect(await heading(HOME)).toBeInTheDocument();
     expect(at()).toBe("/");
   });
+});
+
+describe("home and reserved pages", () => {
+  it.each<[Role, string, string]>([
+    ["SELLER", "Vendedor", "Consulte clientes e acompanhe os seus pedidos."],
+    [
+      "SALES_MANAGER",
+      "Gerente comercial",
+      "Consulte clientes e acompanhe pedidos, o painel e os contratos.",
+    ],
+    ["FINANCE", "Financeiro", "Consulte clientes e decida as aprovações."],
+    [
+      "ADMIN",
+      "Administrador",
+      "O portal ainda não tem telas para o seu perfil.",
+    ],
+  ])(
+    "the home of %s has its profile and sentence",
+    async (role, label, text) => {
+      await openAs(role, "/");
+
+      const home = within(screen.getByRole("main"));
+      expect(home.getByRole("heading", { name: HOME })).toBeInTheDocument();
+      expect(home.getByText(label)).toBeInTheDocument();
+      expect(home.getByText(text)).toBeInTheDocument();
+      expect(await home.findByText("API online")).toBeInTheDocument();
+    },
+  );
+
+  it.each(["/painel", "/contratos"])(
+    "%s says that its contents are not available yet",
+    async (path) => {
+      await openAs("SALES_MANAGER", path);
+
+      expect(screen.getByText(`${NOT_AVAILABLE}.`)).toBeInTheDocument();
+    },
+  );
 });
