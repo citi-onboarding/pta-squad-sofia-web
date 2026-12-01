@@ -47,6 +47,9 @@ session, which also covers a computer clock behind the server's.
 - Rejected: ending on any `401`. A late answer to the previous token, or to the
   previous person's call, would sign out a valid session.
 
+A renewal that answers another role erases the cached queries first: what was
+read with the previous role may be outside what the new one can see (RN-08).
+
 Each session has its own identity: a renewal or check that finishes after its
 session ended changes nothing.
 
@@ -104,6 +107,20 @@ sign-in page. `ApiStatus` stays on the home.
 CI runs the end-to-end tests in this pull request, with the API simulated in the
 browser, so they need no backend or secret. The job is added with the tests,
 after the pages. The real integration is checked locally.
+
+- Every simulated answer is parsed, strictly, with the Zod schemas the portal
+  uses for the real one, so an invented or missing field fails the test. Error
+  answers follow the API's Problem Details.
+- Before the pull request, the same tests also run against the real API,
+  locally, with Docker, and the result is recorded. The preview origin is
+  allowed by an environment variable of that run, not by editing `.env`. The
+  real API accepts 10 sign-ins per minute per address, so the tests are grouped
+  within that limit.
+- The job is proved able to fail: a visible text is broken on purpose, the
+  failure is recorded, and the text is restored.
+- Tests wait for what appears on the page, never for a fixed time.
+- When the job fails, it keeps the Playwright report and the screenshots as
+  artifacts. The simulated data is fictitious, so they hold no real data.
 
 ## Risks / Trade-offs
 

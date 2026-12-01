@@ -15,7 +15,7 @@ Each cycle below has its own Red, Green, and Refactor, with a pause before each.
 - [ ] 2.5 Cycle 4: route map, menu items, and `RequireRole`
 - [ ] 2.6 Cycle 5, after the decision on the pages: sign-in, no-access, and not-available pages, and the route map connected to `router.tsx`
 - [ ] 2.7 Cycle 6, after the decision on the pages: layout, menu, home, and reserved pages
-- [ ] 2.8 Cycle 7, after the pages: end-to-end tests with a simulated API and axe
+- [ ] 2.8 Cycle 7, after the pages: end-to-end tests and axe, with simulated answers parsed by the portal's Zod schemas and no fixed waits
 
 ## 3. Green
 
@@ -25,7 +25,9 @@ Each cycle below has its own Red, Green, and Refactor, with a pause before each.
 - [ ] 3.4 Cycle 4
 - [ ] 3.5 Cycle 5: connect the route map and `RequireRole` to `router.tsx` together with the `/entrar` page
 - [ ] 3.6 Cycle 6
-- [ ] 3.7 Cycle 7: add the end-to-end job with the simulated API to `.github/workflows/ci.yml`
+- [ ] 3.7 Cycle 7: add the end-to-end job with the simulated API to `.github/workflows/ci.yml`, keeping the report and the screenshots when it fails
+- [ ] 3.8 Cycle 7: break a visible text, record that the job's tests fail, and restore it
+- [ ] 3.9 Cycle 7: run the end-to-end tests against the real API, locally, and record the result
 
 ## 4. Refactor
 

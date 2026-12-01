@@ -179,6 +179,26 @@ than 30 seconds left, and by a single renewal shared by every caller.
 - **WHEN** three calls need a renewal at the same time
 - **THEN** the session is renewed once and the three calls carry the new token
 
+#### Scenario: Clock ahead of the server's
+
+- **WHEN** the computer's clock makes every new token look expired
+- **THEN** each call renews the session at most once and uses the renewed token
+
+#### Scenario: Person changed in the renewal
+
+- **WHEN** a renewal answers another role for the person
+- **THEN** the cached queries are erased before the new role is used
+
+#### Scenario: Same role in the renewal
+
+- **WHEN** a renewal answers the same role for the person
+- **THEN** the cached queries are kept
+
+#### Scenario: Renewal with blocked storage
+
+- **WHEN** the browser does not allow session storage and the access token expires
+- **THEN** the session is renewed from memory
+
 #### Scenario: No timer
 
 - **WHEN** the portal stays open for 20 minutes without calls
@@ -228,6 +248,11 @@ the page the person was on without personal data in the URL.
 - **WHEN** a call answers `401` and the current-user route, or the renewal after it, fails for another reason
 - **THEN** the session is kept
 
+#### Scenario: Unexpected answer to the check
+
+- **WHEN** the current-user route answers in an unexpected format
+- **THEN** the session is kept and the failed call's error carries nothing from that answer
+
 #### Scenario: Several refused calls
 
 - **WHEN** several calls answer `401` at the same time
@@ -253,6 +278,31 @@ the API call fails. The person SHALL reach the sign-in page.
 
 - **WHEN** a person signs out while a renewal is in progress
 - **THEN** the session is revoked with the renewed refresh token and stays erased
+
+#### Scenario: Renewal refused during sign-out
+
+- **WHEN** a renewal in progress is refused while the person signs out
+- **THEN** the session is erased and the sign-in page has no expired-session message
+
+#### Scenario: Calls during sign-out
+
+- **WHEN** a page calls the API while the person signs out
+- **THEN** the call carries no token and nothing is renewed
+
+#### Scenario: Sign-out twice
+
+- **WHEN** the person asks to sign out twice
+- **THEN** the API is called once
+
+#### Scenario: Sign-out after a failed restore
+
+- **WHEN** a reload could not renew the session and the person signs out
+- **THEN** the stored session is revoked and erased
+
+#### Scenario: Sign-in over another session
+
+- **WHEN** a person signs in where another session was kept
+- **THEN** the cached queries are erased before the new person is shown
 
 #### Scenario: Sign-out fails in the API
 
