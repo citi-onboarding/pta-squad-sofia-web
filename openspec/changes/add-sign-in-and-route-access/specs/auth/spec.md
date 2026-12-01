@@ -274,6 +274,11 @@ the API call fails. The person SHALL reach the sign-in page.
 - **WHEN** a person signs out
 - **THEN** the API receives the refresh token, the session and the cached queries are erased, and the sign-in page is shown without the expired-session message
 
+#### Scenario: Page not kept on sign-out
+
+- **WHEN** a person signs out from a page
+- **THEN** the next person to sign in is not taken to that page
+
 #### Scenario: Sign-out during a renewal
 
 - **WHEN** a person signs out while a renewal is in progress
@@ -359,6 +364,21 @@ allowed MUST see "Você não tem acesso a esta página" at the same address.
 
 - **WHEN** an allowed role opens a route of the map whose screen does not exist
 - **THEN** "Esta página ainda não está disponível" is shown
+
+#### Scenario: Wrong role on a route without a screen
+
+- **WHEN** a role that is not allowed opens a route of the map whose screen does not exist
+- **THEN** "Você não tem acesso a esta página" is shown
+
+#### Scenario: Role changed while on the page
+
+- **WHEN** a renewal answers a role that may not open the current page
+- **THEN** "Você não tem acesso a esta página" is shown at once
+
+#### Scenario: Whole address kept
+
+- **WHEN** a person without a session opens an address with a search and a hash
+- **THEN** the whole address is kept for after signing in, outside the URL of the sign-in page
 
 #### Scenario: Session being restored
 
