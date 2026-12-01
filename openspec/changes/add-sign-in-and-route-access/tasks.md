@@ -29,7 +29,7 @@ Each cycle below has its own Red, Green, and Refactor, with a pause before each.
 
 ## 4. Refactor
 
-- [ ] 4.1 Cycle 1
+- [x] 4.1 Cycle 1
 - [ ] 4.2 Cycle 2
 - [ ] 4.3 Cycle 3
 - [ ] 4.4 Cycle 4
