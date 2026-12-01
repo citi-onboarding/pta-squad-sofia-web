@@ -69,6 +69,8 @@ session is kept, renewed, and ended.
 - A refused call costs one extra request to `/me`, and a renewal when it is
   refused too.
 - The simulated API in CI does not notice a change in the real one.
+- Where the browser blocks `sessionStorage`, a reload asks to sign in again and
+  refusals are not counted.
 
 ## Alternatives considered
 

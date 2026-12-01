@@ -81,6 +81,12 @@ is what locks. Only a `401` counts. The button stays active, a refusal keeps the
 message, and another email restarts the count. SHA-256 only exists in secure
 contexts; without it nothing is counted or stored.
 
+### Blocked session storage
+
+Session storage can be missing or throw, because of privacy settings. The
+session then lives only in memory and refusals are not counted, instead of
+keeping the person out.
+
 ### Route map
 
 `src/app/route-access.ts` has, for each route, its path, its roles, its menu

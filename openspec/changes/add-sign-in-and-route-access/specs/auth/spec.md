@@ -28,7 +28,7 @@ without telling whether the email has an account.
 
 #### Scenario: Service unavailable
 
-- **WHEN** sign-in fails with `429`, `500`, or no network
+- **WHEN** sign-in fails with `400`, `429`, `500`, no network, or an unexpected response
 - **THEN** "Não foi possível entrar agora. Tente de novo em instantes." is shown and no attempt is counted
 
 #### Scenario: Invalid email
@@ -73,6 +73,21 @@ count, and the time of the fifth refusal.
 - **WHEN** 15 minutes pass after the fifth refusal and the email is refused again
 - **THEN** "E-mail ou senha incorretos" is shown and the count is one
 
+#### Scenario: Exactly fifteen minutes
+
+- **WHEN** exactly 15 minutes pass after the fifth refusal and the email is refused again
+- **THEN** the count is one
+
+#### Scenario: Count after a reload
+
+- **WHEN** the page is reloaded after four refusals and the same email is refused again
+- **THEN** the too-many-attempts message is shown
+
+#### Scenario: Corrupted count
+
+- **WHEN** the stored count is malformed and an email is refused
+- **THEN** the stored count is ignored and the count is one
+
 #### Scenario: Another email
 
 - **WHEN** a different email is refused
@@ -112,6 +127,16 @@ SHALL be kept only in the tab's session storage, under `distrilux.session`.
 
 - **WHEN** the stored session is malformed or its expiry has passed
 - **THEN** it is removed and the person is treated as signed out
+
+#### Scenario: Stored token the API would never accept
+
+- **WHEN** the stored refresh token is empty or longer than 512 characters
+- **THEN** the stored session is removed and the person is treated as signed out
+
+#### Scenario: Session storage blocked
+
+- **WHEN** the browser does not allow session storage
+- **THEN** the person can sign in, the session lasts until the page is reloaded, and refusals are not counted
 
 #### Scenario: Reload
 
