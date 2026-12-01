@@ -36,7 +36,8 @@ Each cycle below has its own Red, Green, and Refactor, with a pause before each.
 - [x] 4.2 Cycle 2: nothing to change
 - [x] 4.3 Cycle 3: nothing to change
 - [x] 4.4 Cycle 4: nothing to change
-- [ ] 4.5 Cycles 5 to 7
+- [x] 4.5 Cycle 5
+- [ ] 4.6 Cycles 6 and 7
 
 ## 5. Consolidation
 

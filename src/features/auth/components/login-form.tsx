@@ -9,10 +9,8 @@ import { TextField } from "@/shared/ui/text-field";
 import type { Session, SignInResult } from "../session/session";
 
 const credentialsSchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .pipe(z.email({ error: "Digite um e-mail válido." })),
+  // The browser already removes the spaces around an email field.
+  email: z.email({ error: "Digite um e-mail válido." }),
   password: z.string().min(1, { error: "Digite a sua senha." }),
 });
 
