@@ -158,7 +158,7 @@ motion:
     timingFunction: cubic-bezier(0.2, 0, 0, 1)
   toast-duration: 2600ms
 focus:
-  outline: "2px solid #11243B"
+  outline: "2px solid {colors.primary}"
   offset: 2px
 focus-ring: 0 0 0 4px rgba(17, 36, 59, 0.12)
 shadow:
