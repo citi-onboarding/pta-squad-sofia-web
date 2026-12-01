@@ -196,6 +196,8 @@ describe("route protection", () => {
 
       expect(screen.getByText("Sign-in page")).toBeInTheDocument();
       expect(router.state.location.pathname).toBe("/entrar");
+      // The page does not stay behind sign-in in the history.
+      expect(router.state.historyAction).toBe("REPLACE");
       expect(signInState()).toEqual({
         search: "",
         state: { from: concrete(path) },
@@ -338,16 +340,21 @@ describe("reload", () => {
   it("does not try again by itself", async () => {
     storeSession();
     let calls = 0;
+    // A second attempt would stay unanswered, and the button would be gone.
     answerRenewal(() => {
       calls += 1;
-      return HttpResponse.json({ status: 500 }, { status: 500 });
+      return calls === 1
+        ? HttpResponse.json({ status: 500 }, { status: 500 })
+        : new Promise<Response>(() => undefined);
     });
-    const { show } = setUp({ entries: ["/clientes"] });
+    const { session, show } = setUp({ entries: ["/clientes"] });
 
-    const { rerender } = show();
-    await screen.findByRole("button", { name: "Try again" });
-    rerender(<p>Another tree</p>);
+    show();
 
+    expect(
+      await screen.findByRole("button", { name: "Try again" }),
+    ).toBeInTheDocument();
+    expect(session.getSnapshot()).toEqual({ status: "restore-failed" });
     expect(calls).toBe(1);
   });
 });
