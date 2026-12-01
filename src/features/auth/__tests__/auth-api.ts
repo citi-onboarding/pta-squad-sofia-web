@@ -83,6 +83,27 @@ export function contentsOf(value: unknown, seen = new Set<unknown>()): string {
     .join("\n");
 }
 
+function blocked(): never {
+  throw new DOMException("Storage is blocked.", "SecurityError");
+}
+
+// A browser that does not allow session storage: missing, or present and
+// refusing every access.
+export const BLOCKED_STORAGES: [string, Storage | undefined][] = [
+  ["is missing", undefined],
+  [
+    "refuses every access",
+    {
+      length: 0,
+      clear: blocked,
+      getItem: blocked,
+      key: blocked,
+      removeItem: blocked,
+      setItem: blocked,
+    },
+  ],
+];
+
 // Unexpected successful responses that still carry both tokens.
 export const UNEXPECTED_SESSIONS: [string, unknown][] = [
   ["an unknown role", { ...SESSION, user: { ...USER, role: "OWNER" } }],
