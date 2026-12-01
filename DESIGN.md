@@ -21,18 +21,28 @@ colors:
   on-primary: "#FFFFFF"
   on-primary-muted: "#C9D4E3"
   on-primary-subtle: "#9FB0C6"
+  disabled-ink: "#7A8799"
+  document-ink: "#1F2937"
+  scrim: "rgba(17, 36, 59, 0.4)"
   status:
-    ok: "#15803D"
-    ok-soft: "#E8F6EE"
-    bad: "#B91C1C"
-    bad-soft: "#FDECEC"
-    info: "#1D4ED8"
-    info-soft: "#EEF3FC"
-    warn-ink: "#8A4B00"
-    warn-dot: "#E8971A"
-    neutral: "#475569"
     neutral-dot: "#94A3B8"
-    off-dot: "#CBD5E1"
+    neutral-ink: "#475569"
+    info-dot: "#1D4ED8"
+    info-ink: "#1D4ED8"
+    info-soft: "#EEF3FC"
+    info-alert-ink: "#1E3A8A"
+    ok-dot: "#15803D"
+    ok-ink: "#15803D"
+    ok-soft: "#E8F6EE"
+    ok-alert-ink: "#14532D"
+    attention-dot: "#E8971A"
+    attention-ink: "#8A4B00"
+    error-dot: "#B91C1C"
+    error-ink: "#B91C1C"
+    error-soft: "#FDECEC"
+    error-alert-ink: "#7F1D1D"
+    closed-dot: "#CBD5E1"
+    closed-ink: "#5B6B80"
 typography:
   display:
     fontFamily: Manrope
@@ -97,6 +107,7 @@ typography:
     fontWeight: 600
     lineHeight: 1.2
     letterSpacing: 0.16em
+    textTransform: uppercase
   search:
     fontFamily: Inter
     fontSize: 28px
@@ -145,6 +156,17 @@ motion:
   base:
     duration: 180ms
     timingFunction: cubic-bezier(0.2, 0, 0, 1)
+  toast-duration: 2600ms
+focus:
+  outline: "2px solid #11243B"
+  offset: 2px
+focus-ring: 0 0 0 4px rgba(17, 36, 59, 0.12)
+shadow:
+  float: 0 1px 2px rgba(17, 36, 59, 0.06), 0 24px 48px -16px rgba(17, 36, 59, 0.25)
+breakpoints:
+  tablet: 760px
+  desktop-sm: 1024px
+  desktop: 1200px
 components:
   button-primary:
     backgroundColor: "{colors.accent}"
@@ -175,8 +197,8 @@ components:
     height: 44px
     padding: 0 20px
   button-danger:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.status.bad}"
+    backgroundColor: transparent
+    textColor: "{colors.status.error-ink}"
     typography: "{typography.body-strong}"
     rounded: "{rounded.pill}"
     height: 44px
@@ -213,15 +235,47 @@ components:
     rounded: "{rounded.lg}"
     padding: 16px 18px
   alert-bad:
-    backgroundColor: "{colors.status.bad-soft}"
-    textColor: "#7F1D1D"
+    backgroundColor: "{colors.status.error-soft}"
+    textColor: "{colors.status.error-alert-ink}"
     rounded: "{rounded.lg}"
     padding: 16px 18px
   alert-ok:
     backgroundColor: "{colors.status.ok-soft}"
-    textColor: "#14532D"
+    textColor: "{colors.status.ok-alert-ink}"
     rounded: "{rounded.lg}"
     padding: 16px 18px
+  alert-info:
+    backgroundColor: "{colors.status.info-soft}"
+    textColor: "{colors.status.info-alert-ink}"
+    rounded: "{rounded.lg}"
+    padding: 16px 18px
+  status-badge:
+    typography: "{typography.label}"
+    dotSize: 8px
+    gap: "{spacing.sm}"
+  empty-state:
+    textColor: "{colors.muted}"
+    borderTop: "1px solid {colors.rule}"
+    padding: 24px 0
+  skeleton:
+    backgroundColor: "{colors.fill-subtle}"
+    rounded: "{rounded.sm}"
+  section:
+    textColor: "{colors.primary}"
+    typography: "{typography.title}"
+    borderTop: "2px solid {colors.primary}"
+  last-sync-badge:
+    textColor: "{colors.muted}"
+    typography: "{typography.small}"
+  toast-success:
+    backgroundColor: "{colors.status.ok-soft}"
+    textColor: "{colors.primary}"
+    borderColor: "{colors.status.ok-dot}"
+    rounded: "{rounded.xl}"
+  toast-failure:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+    rounded: "{rounded.xl}"
   color-field:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.on-primary}"
@@ -244,7 +298,7 @@ components:
     height: 42px
   button-primary-disabled:
     backgroundColor: "{colors.fill}"
-    textColor: "#7A8799"
+    textColor: "{colors.disabled-ink}"
     typography: "{typography.body-strong}"
     rounded: "{rounded.pill}"
     height: 44px
@@ -271,7 +325,7 @@ components:
     padding: 4px 10px
   document-preview:
     backgroundColor: "{colors.surface}"
-    textColor: "#1F2937"
+    textColor: "{colors.document-ink}"
     typography: "{typography.document}"
     rounded: "{rounded.lg}"
     padding: 26px
@@ -381,6 +435,8 @@ The 11 order statuses always use these names and these tones, on every screen:
 | Aprovado                 | info      |
 | Recusado pelo financeiro | error     |
 | Cancelado                | closed    |
+
+A status outside this list appears with its raw name, in the neutral tone, and the error is recorded.
 
 Green only on Faturado, the end of the order. Aprovado is blue because the order still goes to the ERP and the approval can expire.
 
@@ -530,7 +586,7 @@ Interface text is part of the design. It follows the way the people who use the 
 - **No catchphrases.** Nothing like "Tudo pronto!", "Vamos lá", "Seu assistente inteligente", "Mágica". AI is named by what it does: "a leitura do documento".
 - **Names are fixed.** The 11 order statuses, "Limite disponível", "Faturamento" and "Pedidos" (never swapped), "Atualizado em". The same name on every screen.
 - **Gender-neutral** system messages.
-- **"Atualizado em" badge.** Every number that comes from the ERP carries the date and time of the last copy next to it, in gray `small`: "Atualizado em 19/11/2026, 14:32".
+- **"Atualizado em" badge.** Every number that comes from the ERP carries the date and time of the last copy next to it, in gray `small`: "Atualizado em 19/11/2026, 14:32". The time is always shown in Recife time. Without a time, it shows "Atualizado em: sem informação".
 - **ERP not responding.** The alert says: "Não foi possível atualizar agora. Mostrando dados de [data e hora]". The screen keeps working with the latest data.
 - **Password rules.** When creating or changing a password, the rules are visible before the person makes a mistake and are checked off as they are met: 10 characters or more, upper- and lowercase letters, at least one number, and one special character.
 - **Provisional values stay out of the layout.** Deadlines and limits that still depend on the client (approval valid for 3 business days, contract notice 30 days ahead, 5 attempts and a 15-minute lockout, maximum file size) come from configuration and enter the text as variables. Changing a number must never require touching a screen.
