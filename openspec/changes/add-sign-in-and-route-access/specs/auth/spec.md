@@ -324,6 +324,11 @@ the API call fails. The person SHALL reach the sign-in page.
 - **WHEN** a person signs out
 - **THEN** the API receives the refresh token, the session and the cached queries are erased, and the sign-in page is shown without the expired-session message
 
+#### Scenario: Sign-out from the layout
+
+- **WHEN** the person presses "Sair" in the sidebar or in the account
+- **THEN** everything in "Sign-out" happens
+
 #### Scenario: Page not kept on sign-out
 
 - **WHEN** a person signs out from a page
@@ -434,6 +439,21 @@ allowed MUST see "Você não tem acesso a esta página" at the same address.
 
 - **WHEN** a renewal answers a role that may not open the current page
 - **THEN** "Você não tem acesso a esta página" is shown at once
+
+#### Scenario: Open page when the role changes
+
+- **WHEN** a renewal answers another role that may also open the current page
+- **THEN** the page starts again, and nothing read with the previous role stays on it
+
+#### Scenario: Open page when the role is the same
+
+- **WHEN** a renewal answers the same role
+- **THEN** the page keeps what the person was doing
+
+#### Scenario: Who is signed in
+
+- **WHEN** a page needs to know who is signed in
+- **THEN** it receives the person from the app, without another call to the API
 
 #### Scenario: Whole address kept
 

@@ -150,6 +150,21 @@ after the pages. The real integration is checked locally.
 - When the job fails, it keeps the Playwright report and the screenshots as
   artifacts. The simulated data is fictitious, so they hold no real data.
 
+### Layout
+
+`RequireRole` gives the signed-in person to the pages through a context, and
+starts them again when the role changes: an open page keeps showing what it read
+even after the cache is erased. The sidebar, the top strip, and the tab bar are
+all in the document, and CSS shows the ones of the width, at 760px. The layout
+reads the badge once for both places. "Novo pedido" is in the middle of the tab
+bar, as in `DESIGN.md`, or it would not be reachable below 760px. The logo is
+text: the repository has no image of it yet.
+
+Where the prototype contradicts the task, the task wins. These stay out: the
+attempts left, "Conta bloqueada", the unlock time, and the disabled button. "Show
+password", "Esqueci minha senha", and changing the password are not in the task.
+The image of the logo comes later. Both notes go in the pull request.
+
 ## Risks / Trade-offs
 
 - [A duplicated or reopened tab copies session storage] → Accepted; the copies
@@ -173,4 +188,4 @@ after the pages. The real integration is checked locally.
 
 ## Open Questions
 
-- Sign-out and the badge on small screens. (Fernando)
+None.

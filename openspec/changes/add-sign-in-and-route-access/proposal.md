@@ -24,8 +24,8 @@ animation (S2-X1), the screens of each area, the contents of Dashboard and
 Contracts, the mobile app, and periodic reading of the "Atualizado em" time.
 
 Pages, layout, and menu are built on the S2-01 components (pull request #8).
-Waiting for a decision, not implemented until then: where sign-out and the
-"Atualizado em" badge go on small screens.
+On small screens, sign-out is in the account button and the "Atualizado em"
+badge is in the top strip.
 
 ## Capabilities
 
