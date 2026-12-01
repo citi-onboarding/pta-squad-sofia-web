@@ -50,6 +50,14 @@ session, which also covers a computer clock behind the server's.
 Each session has its own identity: a renewal or check that finishes after its
 session ended changes nothing.
 
+### Feature folders without the generator
+
+The task asks for `pnpm gen:feature auth`. The feature keeps the folders the
+generator creates (`api/`, `types/`, `components/`, `__tests__/`, and `queries/`
+if one is needed), plus `session/`, but its files are written by hand. The
+generator refuses an existing folder, so it would have to run before the Red
+tests, and everything it writes is an example to delete.
+
 ### Sign-in without a mutation cache
 
 The form calls the session directly. A TanStack Query mutation would keep the

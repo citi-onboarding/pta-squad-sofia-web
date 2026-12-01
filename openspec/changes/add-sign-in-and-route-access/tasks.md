@@ -9,7 +9,7 @@ Each cycle below has its own Red, Green, and Refactor, with a pause before each.
 ## 2. Red
 
 - [ ] 2.1 Developer writes the tests of each cycle before its production code
-- [ ] 2.2 Cycle 1: API functions and errors without bodies
+- [x] 2.2 Cycle 1: API functions and errors without bodies
 - [ ] 2.3 Cycle 2: session storage, sign-in, and attempts
 - [ ] 2.4 Cycle 3: renewal, confirmed `401`, sign-out, and the hooked client
 - [ ] 2.5 Cycle 4: route map, menu items, and `RequireRole`
@@ -19,7 +19,7 @@ Each cycle below has its own Red, Green, and Refactor, with a pause before each.
 
 ## 3. Green
 
-- [ ] 3.1 Cycle 1
+- [x] 3.1 Cycle 1
 - [ ] 3.2 Cycle 2
 - [ ] 3.3 Cycle 3
 - [ ] 3.4 Cycle 4
