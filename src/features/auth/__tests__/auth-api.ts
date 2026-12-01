@@ -24,7 +24,7 @@ export function createTestClient() {
   return createApiClient({ baseUrl: API_URL });
 }
 
-type RecordedCall = {
+export type RecordedCall = {
   url: string;
   authorization: string | null;
   body: unknown;
@@ -34,7 +34,7 @@ type RecordedCall = {
 export function simulateRoute(
   method: "get" | "post",
   path: string,
-  respond: () => Response,
+  respond: () => Response | Promise<Response>,
 ) {
   const calls: RecordedCall[] = [];
   server.use(

@@ -35,6 +35,7 @@ function createWith(storage: Storage | undefined) {
     storage,
     now: () => new Date("2026-12-01T12:00:00.000Z"),
     digest: (data) => webcrypto.subtle.digest("SHA-256", data),
+    clearData: vi.fn(),
   });
 }
 
