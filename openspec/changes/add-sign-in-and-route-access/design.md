@@ -1,0 +1,116 @@
+## Context
+
+The API client (C0) calls `getAuthHeaders` before every request and
+`onUnauthorized` after every `401`, the sign-in's included. Its errors carry the
+response body, and the error reporter prints them. Every renewal replaces both
+tokens, so a call sent with the previous access token can arrive after the
+change and be refused. The API refuses renewals after 8 idle hours.
+
+Features cannot import each other or the app layer. The S2-01 components and
+`DESIGN.md` are not on `develop`.
+
+## Goals / Non-Goals
+
+**Goals:** a session no timer keeps alive; tokens out of storage, URLs, and
+reports; one place that says who opens what.
+
+**Non-Goals:** changing the API, coordinating tabs, and the screens of other
+tasks.
+
+## Decisions
+
+### Session object, composed by the app
+
+`features/auth/session/` creates the session from injected parts: an API client
+without hooks, storage, clock, and what to do when it ends. `src/app` creates the
+single instance, its hook-free client, and the hooked `apiClient` every screen
+receives. The access token and the user live in the instance; `distrilux.session`
+holds only the refresh token and its expiry, validated with Zod when read.
+
+- Rejected: a feature that creates its own client. It breaks injection.
+- Rejected: `localStorage` or a cookie created by the portal. They outlive the
+  tab or travel by themselves.
+
+### One renewal, on demand
+
+`getAuthHeaders` waits for the shared renewal when less than 30 seconds are left.
+The renewal does not depend on the caller's cancellation. A `401` ends the
+session; any other failure reaches the caller and keeps it.
+
+### A 401 is confirmed before ending the session
+
+`onUnauthorized` asks `/me` with the current token through the hook-free client,
+renewing first when needed, and one check serves every refused call. When `/me`
+answers `401`, it tries one renewal. Only a `401` from a renewal ends the
+session, which also covers a computer clock behind the server's.
+
+- Rejected: ending on any `401`. A late answer to the previous token, or to the
+  previous person's call, would sign out a valid session.
+
+Each session has its own identity: a renewal or check that finishes after its
+session ended changes nothing.
+
+### Sign-in without a mutation cache
+
+The form calls the session directly. A TanStack Query mutation would keep the
+password and the tokens in its cache, visible in the development tools.
+
+### Errors without bodies
+
+Sign-in and renewal replace a contract error with one that has no body, no
+issues, and no cause.
+
+### Sign-out and the query cache
+
+The query client is created in `src/app`, outside the providers, so ending a
+session can cancel and clear it. Sign-out waits for a renewal in progress, calls
+the API, and clears everything even when the call fails.
+
+### Counting attempts
+
+`distrilux.login-attempts`, in session storage, only chooses a message; the API
+is what locks. Only a `401` counts. The button stays active, a refusal keeps the
+message, and another email restarts the count. SHA-256 only exists in secure
+contexts; without it nothing is counted or stored.
+
+### Route map
+
+`src/app/route-access.ts` has, for each route, its path, its roles, its menu
+label when it has one, and whether its screen is ready. `RequireRole` and the
+menu read it. The role is checked before the missing screen, so a page that does
+not exist yet already denies.
+
+Until the pages exist, the map and `RequireRole` are built and tested without
+being connected to `router.tsx`: connecting them earlier would lock everyone out
+of a portal without a sign-in page. Cycle 5 connects them together with the
+sign-in page. `ApiStatus` stays on the home.
+
+### End-to-end tests in CI
+
+CI runs the end-to-end tests in this pull request, with the API simulated in the
+browser, so they need no backend or secret. The job is added with the tests,
+after the pages. The real integration is checked locally.
+
+## Risks / Trade-offs
+
+- [A duplicated or reopened tab copies session storage] → Accepted; the copies
+  share a refresh token and can sign each other out.
+- [A reload or a timeout during a renewal loses the new tokens] → Accepted; the
+  person signs in again.
+- [A clock far behind the server's keeps an expired token in use] → The calls in
+  progress fail, and the check after the `401` renews the session.
+- [Idle time is measured on sign-in and renewal] → The session can end up to
+  about 15 minutes before 8 hours without calls.
+- [A screen that polls keeps the session alive] → The "Atualizado em" badge
+  (S2-01) reads its time only when a screen opens.
+- [The fifth refusal may not be the API's] → Accepted; the message never reveals
+  accounts.
+- [A hash of an email can be guessed by trying emails] → It stays in the tab and
+  is erased on success; nothing else is kept.
+- [`api-connectivity` is not archived] → The `app-shell` delta only adds a
+  requirement, so neither archive depends on the other.
+
+## Open Questions
+
+- Pages and layout: on top of S2-01 or with plain HTML? (Sofia)
+- Sign-out and the badge on small screens. (Fernando)

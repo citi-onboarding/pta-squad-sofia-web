@@ -1,0 +1,44 @@
+## 1. SDD
+
+- [x] 1.1 Review the proposal, specs, and design with the developer
+- [x] 1.2 Write ADR-0008
+- [x] 1.3 Run `openspec validate add-sign-in-and-route-access --strict`
+
+Each cycle below has its own Red, Green, and Refactor, with a pause before each.
+
+## 2. Red
+
+- [ ] 2.1 Developer writes the tests of each cycle before its production code
+- [ ] 2.2 Cycle 1: API functions and errors without bodies
+- [ ] 2.3 Cycle 2: session storage, sign-in, and attempts
+- [ ] 2.4 Cycle 3: renewal, confirmed `401`, sign-out, and the hooked client
+- [ ] 2.5 Cycle 4: route map, menu items, and `RequireRole`
+- [ ] 2.6 Cycle 5, after the decision on the pages: sign-in, no-access, and not-available pages, and the route map connected to `router.tsx`
+- [ ] 2.7 Cycle 6, after the decision on the pages: layout, menu, home, and reserved pages
+- [ ] 2.8 Cycle 7, after the pages: end-to-end tests with a simulated API and axe
+
+## 3. Green
+
+- [ ] 3.1 Cycle 1
+- [ ] 3.2 Cycle 2
+- [ ] 3.3 Cycle 3
+- [ ] 3.4 Cycle 4
+- [ ] 3.5 Cycle 5: connect the route map and `RequireRole` to `router.tsx` together with the `/entrar` page
+- [ ] 3.6 Cycle 6
+- [ ] 3.7 Cycle 7: add the end-to-end job with the simulated API to `.github/workflows/ci.yml`
+
+## 4. Refactor
+
+- [ ] 4.1 Cycle 1
+- [ ] 4.2 Cycle 2
+- [ ] 4.3 Cycle 3
+- [ ] 4.4 Cycle 4
+- [ ] 4.5 Cycles 5 to 7
+
+## 5. Consolidation
+
+- [ ] 5.1 Write "Como registrar uma rota nova" in the README
+- [ ] 5.2 Run `pnpm typecheck`, `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, `pnpm test:e2e`, and strict OpenSpec validation
+- [ ] 5.3 Check the real integration locally
+- [ ] 5.4 Write `docs/changes/add-sign-in-and-route-access.md` and confirm the ADR
+- [ ] 5.5 Prepare the pull request with `[task:S2-02]`
