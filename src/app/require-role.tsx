@@ -33,8 +33,8 @@ export function RequireRole({
   const { status } = snapshot;
 
   // Tells who signed out here from who arrived without a session.
-  const [wasSignedIn, setWasSignedIn] = useState(false);
-  if (status === "signed-in" && !wasSignedIn) setWasSignedIn(true);
+  const [hadSession, setHadSession] = useState(false);
+  if (status !== "signed-out" && !hadSession) setHadSession(true);
 
   useEffect(() => {
     if (status === "restoring") void session.restore();
@@ -50,7 +50,7 @@ export function RequireRole({
     case "signed-out": {
       const { reason } = snapshot;
       // After signing out, the next person must not be taken to this page.
-      const keepsPage = reason === "expired" || !wasSignedIn;
+      const keepsPage = reason === "expired" || !hadSession;
       const from = `${pathname}${search}${hash}`;
       return (
         <Navigate

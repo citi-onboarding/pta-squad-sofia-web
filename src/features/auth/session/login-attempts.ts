@@ -48,14 +48,21 @@ export function createLoginAttempts({
     }
   }
 
+  function timeLeft({ fifthRefusalAt }: StoredAttempts) {
+    if (fifthRefusalAt === null) return null;
+    const end = parseAbsolute(fifthRefusalAt) + MESSAGE_DURATION_MS;
+    return Math.max(end - now().getTime(), 0);
+  }
+
+  function messageTimeLeft(): number {
+    const stored = read();
+    return (stored && timeLeft(stored)) ?? 0;
+  }
+
   function countOf(emailHash: string): StoredAttempts {
     const stored = read();
-    const expired =
-      stored?.fifthRefusalAt != null &&
-      now().getTime() - parseAbsolute(stored.fifthRefusalAt) >=
-        MESSAGE_DURATION_MS;
 
-    return stored && stored.emailHash === emailHash && !expired
+    return stored && stored.emailHash === emailHash && timeLeft(stored) !== 0
       ? stored
       : { emailHash, count: 0, fifthRefusalAt: null };
   }
@@ -96,5 +103,5 @@ export function createLoginAttempts({
     }
   }
 
-  return { recordRefusal, clear };
+  return { recordRefusal, messageTimeLeft, clear };
 }

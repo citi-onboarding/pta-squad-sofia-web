@@ -1,6 +1,7 @@
 import type { UserRole } from "@/features/auth/types/session";
 
 export const SIGN_IN_PATH = "/entrar";
+export const HOME_PATH = "/";
 
 export const EVERY_ROLE: readonly UserRole[] = [
   "SELLER",
@@ -26,8 +27,8 @@ export type MenuItem = { path: string; label: string };
 
 // The only place that says who opens what: the protection and the menu read it.
 export const routeAccess: readonly RouteAccess[] = [
-  { path: "/", roles: EVERY_ROLE, ready: false },
-  { path: "/sem-acesso", roles: EVERY_ROLE, ready: false },
+  { path: HOME_PATH, roles: EVERY_ROLE, ready: true },
+  { path: "/sem-acesso", roles: EVERY_ROLE, ready: true },
   {
     path: "/clientes",
     roles: CUSTOMERS,
