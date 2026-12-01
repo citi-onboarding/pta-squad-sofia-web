@@ -1,7 +1,6 @@
-import { matchPath } from "react-router-dom";
 import { z } from "zod";
 
-import { HOME_PATH, SIGN_IN_PATH } from "./route-access";
+import { HOME_PATH } from "./route-access";
 
 const PORTAL = "http://portal.invalid";
 
@@ -17,11 +16,11 @@ export function readSignInState(state: unknown) {
 
 // Only pages of this portal: "//example.com" would lead to another site.
 export function returnPage(from: string | undefined): string {
-  if (!from?.startsWith("/")) return HOME_PATH;
+  if (!from?.startsWith("/") || !URL.canParse(from, PORTAL)) {
+    return HOME_PATH;
+  }
 
   const { origin, pathname, search, hash } = new URL(from, PORTAL);
   const isPortalPage = origin === PORTAL && !pathname.startsWith("//");
-  return isPortalPage && !matchPath(SIGN_IN_PATH, pathname)
-    ? `${pathname}${search}${hash}`
-    : HOME_PATH;
+  return isPortalPage ? `${pathname}${search}${hash}` : HOME_PATH;
 }
