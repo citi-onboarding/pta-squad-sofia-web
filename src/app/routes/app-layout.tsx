@@ -1,12 +1,136 @@
-import { Outlet } from "react-router-dom";
+import { Link, matchPath, Outlet, useLocation } from "react-router-dom";
 
-export function AppLayout() {
+import type { ApiClient } from "@/shared/lib/api/create-client";
+import { useLastSync } from "@/shared/lib/sync-status/use-last-sync";
+import { Button } from "@/shared/ui/button";
+import { LastSyncBadge } from "@/shared/ui/last-sync-badge";
+
+import { ROLE_LABELS } from "../role-label";
+import { menuFor, newOrderFor, routeAccess } from "../route-access";
+import type { MenuItem, RouteAccess } from "../route-access";
+import { useSessionUser } from "../session-user";
+import { AccountMenu } from "./account-menu";
+import { MenuIcon } from "./menu-icon";
+
+type AppLayoutProps = {
+  apiClient: ApiClient;
+  onSignOut: () => void;
+  routes?: readonly RouteAccess[];
+};
+
+const FOCUS =
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+
+export function AppLayout({
+  apiClient,
+  onSignOut,
+  routes = routeAccess,
+}: AppLayoutProps) {
+  const user = useSessionUser();
+  const { pathname } = useLocation();
+  const lastSyncAt = useLastSync(apiClient);
+
+  const name = user.name.trim();
+  const role = ROLE_LABELS[user.role];
+  const items = menuFor(user.role, routes);
+  const newOrder = newOrderFor(user.role, routes);
+
+  const middle = Math.ceil(items.length / 2);
+  const tabs = newOrder
+    ? [...items.slice(0, middle), newOrder, ...items.slice(middle)]
+    : items;
+
+  // A page belongs to the most specific item: the new order is not in "Meus
+  // pedidos".
+  const currentPath = [...items, ...(newOrder ? [newOrder] : [])]
+    .map(({ path }) => path)
+    .filter((path) => matchPath({ path, end: false }, pathname))
+    .sort((a, b) => b.length - a.length)[0];
+  const current = ({ path }: MenuItem) =>
+    path === currentPath ? "page" : undefined;
+
+  const badge =
+    lastSyncAt === undefined ? null : <LastSyncBadge lastSyncAt={lastSyncAt} />;
+
+  // Everything is in the document; the width decides what is shown.
   return (
-    <div className="min-h-screen">
-      <header className="border-b border-rule px-6 py-4">
-        <p className="text-lg font-semibold text-primary">DistriLux</p>
+    <div className="min-h-screen min-[760px]:flex">
+      <header className="sticky top-0 z-20 flex min-h-15 items-center gap-sm border-b border-line bg-surface px-page-x-mobile min-[760px]:hidden">
+        <p className="font-display text-title text-primary">DistriLux</p>
+        <div className="min-w-0 flex-1 text-right">{badge}</div>
+        <AccountMenu name={name} role={role} onSignOut={onSignOut} />
       </header>
-      <Outlet />
+
+      <aside
+        aria-label="Barra lateral"
+        className="sticky top-0 hidden h-screen w-sidebar shrink-0 flex-col gap-lg overflow-y-auto border-r border-line bg-surface p-5 pt-7 min-[760px]:flex"
+      >
+        <p className="px-xs font-display text-title text-primary">DistriLux</p>
+        {newOrder ? (
+          <Link
+            to={newOrder.path}
+            aria-current={current(newOrder)}
+            className={`inline-flex min-h-11 items-center justify-center gap-sm rounded-pill bg-primary px-5 text-body-strong text-on-primary hover:bg-primary-hover ${FOCUS}`}
+          >
+            <MenuIcon path={newOrder.path} />
+            {newOrder.label}
+          </Link>
+        ) : null}
+        {items.length > 0 ? (
+          <nav aria-label="Menu" className="flex flex-col gap-xs">
+            {items.map((item) => (
+              <Link
+                key={item.path}
+                to={item.path}
+                aria-current={current(item)}
+                className={`flex min-h-10.5 items-center gap-3 rounded-md px-3 text-body text-ink hover:bg-fill-subtle hover:text-primary aria-[current=page]:bg-fill-subtle aria-[current=page]:text-body-strong aria-[current=page]:text-primary ${FOCUS}`}
+              >
+                <MenuIcon path={item.path} />
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+        ) : null}
+        <div className="mt-auto flex flex-col gap-md border-t border-line pt-md">
+          {badge}
+          <div className="min-w-0 wrap-anywhere">
+            <p className="text-body-strong text-primary">{name}</p>
+            <p className="text-small text-muted">{role}</p>
+          </div>
+          <Button onClick={onSignOut}>Sair</Button>
+        </div>
+      </aside>
+
+      <div className="min-w-0 flex-1 pb-20 min-[760px]:pb-0">
+        <Outlet />
+      </div>
+
+      {tabs.length > 0 ? (
+        <nav
+          aria-label="Abas"
+          className="fixed inset-x-0 bottom-0 z-20 flex bg-primary px-xs py-sm min-[760px]:hidden"
+        >
+          {tabs.map((item) => (
+            <Link
+              key={item.path}
+              to={item.path}
+              aria-current={current(item)}
+              className="group flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-xs text-center text-small text-on-primary-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-on-primary aria-[current=page]:text-on-primary"
+            >
+              <span
+                className={
+                  item === newOrder
+                    ? "rounded-pill bg-surface p-xs text-primary"
+                    : "p-xs group-aria-[current=page]:text-accent"
+                }
+              >
+                <MenuIcon path={item.path} />
+              </span>
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+      ) : null}
     </div>
   );
 }

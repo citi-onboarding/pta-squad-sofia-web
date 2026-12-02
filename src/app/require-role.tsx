@@ -6,6 +6,7 @@ import type { Session } from "@/features/auth/session/session";
 
 import { SIGN_IN_PATH } from "./route-access";
 import type { RouteAccess } from "./route-access";
+import { SessionUserContext } from "./session-user";
 
 type RequireRoleProps = {
   session: Session;
@@ -63,6 +64,12 @@ export function RequireRole({
 
     case "signed-in":
       if (!route.roles.includes(snapshot.user.role)) return noAccess;
-      return route.ready ? children : notAvailable;
+      if (!route.ready) return notAvailable;
+      // An open page would keep showing what it read with the previous role.
+      return (
+        <SessionUserContext key={snapshot.user.role} value={snapshot.user}>
+          {children}
+        </SessionUserContext>
+      );
   }
 }

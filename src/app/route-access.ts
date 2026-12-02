@@ -56,8 +56,8 @@ export const routeAccess: readonly RouteAccess[] = [
     menu: { label: "Aprovações", as: "item" },
   },
   // Dashboard and Contracts enter the menu in Sprint 3.
-  { path: "/painel", roles: ["SALES_MANAGER", "FINANCE"], ready: false },
-  { path: "/contratos", roles: ["SALES_MANAGER"], ready: false },
+  { path: "/painel", roles: ["SALES_MANAGER", "FINANCE"], ready: true },
+  { path: "/contratos", roles: ["SALES_MANAGER"], ready: true },
 ];
 
 function offered(
