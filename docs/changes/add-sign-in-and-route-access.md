@@ -100,32 +100,33 @@ Decisions not in the specification:
 
 ## Validations executed
 
-Run locally, one process at a time, on 2026-12-01, before the rebase on the new
-version of pull request #8.
+Run locally, one process at a time, on 2026-12-01, after the rebase on the
+updated pull request #8 (`174cfb5`), which already has `DESIGN.md` from #7.
 
 - `pnpm format:check` → "All matched files use Prettier code style!"
-- `pnpm typecheck` (`tsc --noEmit`) and `pnpm lint` → no errors.
-- `pnpm test` → 613 passed; `src/shared/styles/tokens.test.ts` (S2-01) failed
-  because `DESIGN.md` was not on this branch yet. It was the only failure.
-- `pnpm exec vitest run --coverage --exclude src/shared/styles/tokens.test.ts`
-  → 47 files, 613 tests passed; all files 98.38% statements, 96.93% branches,
-  97.26% functions, 99.06% lines; thresholds met.
-- `openspec validate --all --strict` → 4 passed, 0 failed.
+- `pnpm verify` → typecheck and lint without errors; 48 test files, 1020 tests
+  passed, `tokens.test.ts` of S2-01 included; OpenSpec 4 passed, 0 failed;
+  skills check passed.
+- `pnpm test:coverage` → 1020 tests passed; all files 98.41% statements, 97.01%
+  branches, 97.3% functions, 99.08% lines; thresholds met.
 - `pnpm build` → built.
-- `pnpm test:e2e` → 91 passed. With `CI=true`, as in the job: 90 passed and 1
-  flaky test in `e2e/design-system.spec.ts` (S2-01), which passed on retry.
-- Job proved able to fail: with the title "Você não tem acesso a esta página"
-  changed, `CI=true pnpm test:e2e` exited with 1, 3 tests failed, and the report
-  and 9 screenshots were written. The title was restored.
-- Real API, local: `e2e/real-api.spec.ts` → 6 passed, as reported by the
-  developer who ran it (the password never went through the assistant).
+- `pnpm test:e2e` → 107 passed; 6 skipped, the real-API file, which runs only on
+  request.
+- Before the rebase, the job was proved able to fail: with the title "Você não
+  tem acesso a esta página" changed, `CI=true pnpm test:e2e` exited with 1, 3
+  tests failed, and the report and 9 screenshots were written. The title was
+  restored. In that run, `e2e/design-system.spec.ts` (S2-01) failed once and
+  passed on retry; it did not fail after the rebase.
+- Real API, local, before the rebase: `e2e/real-api.spec.ts` → 6 passed, as
+  reported by the developer who ran it (the password never went through the
+  assistant).
 - Break proofs: each cycle changed the code on purpose, one behavior at a time,
   and checked that a test failed: 52 changes in cycle 4, 51 in cycle 5, and 21 in
   cycle 6. The ones that passed unnoticed led to two stronger tests in cycle 4,
   one new test in cycle 5, and two pieces of code removed in cycle 5, because
-  removing them changed nothing. The e2e tests failed for a broken text, an access token
-  stored in the browser, a renewal by a timer, and a sign-out that does not call
-  the API.
+  removing them changed nothing. The e2e tests failed for a broken text, an
+  access token stored in the browser, a renewal by a timer, and a sign-out that
+  does not call the API.
 
 ## Related artifacts
 
@@ -180,8 +181,12 @@ and the seed password stays in the developer's terminal:
 
 ## Implementation notes
 
-- This branch is based on `feat/s2-01-design-system` (pull request #8). #7
-  (`DESIGN.md`) is already on `develop`, and #8 will be updated with it.
+- This branch is based on `feat/s2-01-design-system` (pull request #8), which
+  is already updated with `develop` and `DESIGN.md` (#7).
+- The design system keeps only its own breakpoints (`tablet` 760px,
+  `desktop-sm` 1024px, `desktop` 1200px), and its test forbids loose values.
+  After the rebase, the pages moved to those breakpoints and to the
+  `shadow-float` token.
 - Who decided: Sofia approved the end-to-end job in CI in this pull request;
   stacking this branch on S2-01 (#8) was announced to the team.
 - The logo is text; the image comes later.
@@ -200,9 +205,6 @@ and the seed password stays in the developer's terminal:
 
 ## Pending
 
-- Rebase on the new version of pull request #8, once its author updates it with
-  `develop`.
-- Run every validation again after that rebase and update the numbers above.
-- Screenshots of the sign-in page, the no-access page, the sidebar, and the top
-  strip with the tab bar at 390px.
 - The result of the `e2e` job on GitHub, after the push.
+- If #8 is merged with squash, rebase this branch with `--onto develop` before
+  this pull request is merged.
