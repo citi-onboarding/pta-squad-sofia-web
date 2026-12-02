@@ -1,0 +1,352 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+
+import { PASSWORD, PEOPLE, simulateApi } from "./support/simulated-api";
+
+const REFUSED = "E-mail ou senha incorretos";
+const TOO_MANY = "Muitas tentativas. Aguarde 15 minutos e tente de novo.";
+const EXPIRED = "Sua sessão expirou. Entre de novo para continuar.";
+const NO_ACCESS = "Você não tem acesso a esta página";
+const NOT_AVAILABLE = "Esta página ainda não está disponível";
+type Role = keyof typeof PEOPLE;
+
+async function signIn(page: Page, role: Role | null, password = PASSWORD) {
+  const email = role ? PEOPLE[role].email : "nobody@example.com";
+  await page.getByLabel("E-mail").fill(email);
+  await page.getByLabel("Senha").fill(password);
+  await page.getByRole("button", { name: "Entrar" }).click();
+}
+
+async function open(page: Page, role: Role, path = "/") {
+  const api = await simulateApi(page);
+  await page.goto(path);
+  await signIn(page, role);
+  await expect(page.getByRole("button", { name: "Sair" })).toBeVisible();
+  return api;
+}
+
+async function expectNoViolations(page: Page) {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(violations).toEqual([]);
+}
+
+const heading = (page: Page, name: string) =>
+  page.getByRole("heading", { level: 1, name });
+
+test.describe("sign in", () => {
+  test("takes the seller to the seller's home", async ({ page }) => {
+    await open(page, "SELLER");
+
+    await expect(heading(page, "Portal de pedidos")).toBeVisible();
+    await expect(page.getByRole("main").getByText("Vendedor")).toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test("returns to the address that was asked", async ({ page }) => {
+    await open(page, "SELLER", "/pedidos?status=aberto#lista");
+
+    await expect(heading(page, NOT_AVAILABLE)).toBeVisible();
+    await expect(page).toHaveURL(/\/pedidos\?status=aberto#lista$/);
+  });
+
+  test("never leaves the portal for an address such as //example.com", async ({
+    page,
+    baseURL,
+  }) => {
+    await simulateApi(page);
+    await page.goto(`${baseURL}//example.com`);
+    await signIn(page, "SELLER");
+
+    await expect(heading(page, "Portal de pedidos")).toBeVisible();
+    expect(new URL(page.url()).origin).toBe(baseURL);
+  });
+
+  test("tells wrong credentials apart from nothing, erasing only the password", async ({
+    page,
+  }) => {
+    await simulateApi(page);
+    await page.goto("/entrar");
+
+    await signIn(page, "SELLER", "wrong");
+
+    await expect(page.getByRole("alert")).toHaveText(REFUSED);
+    await expect(page.getByLabel("Senha")).toHaveValue("");
+    await expect(page.getByLabel("E-mail")).toHaveValue(PEOPLE.SELLER.email);
+    await expect(page.getByLabel("Senha")).toBeFocused();
+  });
+
+  test("shows the too-many-attempts message from the fifth refusal", async ({
+    page,
+  }) => {
+    const api = await simulateApi(page);
+    await page.goto("/entrar");
+
+    for (let refusal = 1; refusal <= 4; refusal += 1) {
+      await signIn(page, "SELLER", "wrong");
+      await expect(page.getByRole("alert")).toHaveText(REFUSED);
+      await expect(page.getByRole("button", { name: "Entrar" })).toBeEnabled();
+    }
+    await signIn(page, "SELLER", "wrong");
+
+    await expect(page.getByRole("alert")).toHaveText(TOO_MANY);
+    expect(api.of("/api/v1/auth/login")).toHaveLength(5);
+    await expectNoViolations(page);
+  });
+
+  test("signs in with the keyboard alone", async ({ page }) => {
+    await simulateApi(page);
+    await page.goto("/entrar");
+
+    await expect(page.getByLabel("E-mail")).toBeFocused();
+    await page.keyboard.type(PEOPLE.FINANCE.email);
+    await page.keyboard.press("Tab");
+    await page.keyboard.type(PASSWORD);
+    await page.keyboard.press("Enter");
+
+    await expect(heading(page, "Portal de pedidos")).toBeVisible();
+  });
+
+  test("has no automatically detectable violations", async ({ page }) => {
+    await simulateApi(page);
+    await page.goto("/entrar");
+    await expect(heading(page, "Entrar")).toBeVisible();
+    await expectNoViolations(page);
+
+    await page.getByRole("button", { name: "Entrar" }).click();
+    await expect(page.getByLabel("E-mail")).toBeFocused();
+    await expectNoViolations(page);
+  });
+});
+
+test.describe("session", () => {
+  test("keeps the tokens where the card says", async ({ page, context }) => {
+    await open(page, "SELLER");
+
+    const stored = await page.evaluate(() => ({
+      session: { ...window.sessionStorage },
+      local: { ...window.localStorage },
+      cookie: document.cookie,
+    }));
+    expect(Object.keys(stored.session)).toEqual(["distrilux.session"]);
+    expect(JSON.stringify(stored)).not.toContain("access-");
+    expect(stored.session["distrilux.session"]).toContain("refresh-1");
+    expect(stored.local).toEqual({});
+    expect(stored.cookie).toBe("");
+    expect(await context.cookies()).toEqual([]);
+    expect(page.url()).not.toContain("refresh-");
+  });
+
+  test("sends the access token on the calls of the pages", async ({ page }) => {
+    const api = await open(page, "SELLER");
+
+    await expect(page.getByText("API online")).toBeVisible();
+    expect(api.of("/health/live").at(-1)?.authorization).toBe(
+      "Bearer access-1",
+    );
+    expect(api.of("/api/v1/erp-sync/status").at(-1)?.authorization).toBe(
+      "Bearer access-1",
+    );
+  });
+
+  test("never renews by a timer", async ({ page }) => {
+    await page.clock.install();
+    const api = await open(page, "SELLER");
+    await expect(page.getByText("API online")).toBeVisible();
+
+    await page.clock.runFor("20:00");
+
+    expect(api.of("/api/v1/auth/refresh")).toEqual([]);
+  });
+
+  test("ends on a refused renewal and returns to the page after signing in", async ({
+    page,
+  }) => {
+    const api = await simulateApi(page);
+    // Every page call now needs a renewal first.
+    api.accessTokenLifetime = 10 * 1000;
+    api.refresh = 401;
+    await page.goto("/clientes");
+    await signIn(page, "SELLER");
+
+    await expect(page.getByText(EXPIRED)).toBeVisible();
+    await expect(page).toHaveURL(/\/entrar$/);
+    expect(await page.evaluate(() => window.sessionStorage.length)).toBe(0);
+    await expectNoViolations(page);
+
+    api.accessTokenLifetime = 15 * 60 * 1000;
+    await signIn(page, "SELLER");
+    await expect(heading(page, NOT_AVAILABLE)).toBeVisible();
+    await expect(page).toHaveURL(/\/clientes$/);
+  });
+
+  test("stays on the same page after a reload", async ({ page }) => {
+    const api = await open(page, "SALES_MANAGER", "/painel");
+
+    await page.reload();
+
+    await expect(heading(page, "Painel")).toBeVisible();
+    await expect(page).toHaveURL(/\/painel$/);
+    expect(api.of("/api/v1/auth/refresh")).toHaveLength(1);
+  });
+
+  test("offers to try again when the service is unavailable on a reload", async ({
+    page,
+  }) => {
+    const api = await open(page, "SELLER");
+    api.refresh = 500;
+
+    await page.reload();
+    await expect(
+      page.getByRole("button", { name: "Tentar de novo" }),
+    ).toBeVisible();
+    api.refresh = "session";
+    await page.getByRole("button", { name: "Tentar de novo" }).click();
+
+    await expect(heading(page, "Portal de pedidos")).toBeVisible();
+  });
+
+  test("asks a new tab to sign in", async ({ page, context }) => {
+    await open(page, "SELLER");
+
+    const other = await context.newPage();
+    await simulateApi(other);
+    await other.goto("/");
+
+    await expect(heading(other, "Entrar")).toBeVisible();
+    await expect(other).toHaveURL(/\/entrar$/);
+  });
+});
+
+test.describe("access by role", () => {
+  for (const path of ["/painel", "/contratos"]) {
+    test(`denies the seller ${path} at the same address`, async ({ page }) => {
+      await open(page, "SELLER", path);
+
+      await expect(heading(page, NO_ACCESS)).toBeVisible();
+      await expect(page).toHaveURL(new RegExp(`${path}$`));
+      await expectNoViolations(page);
+
+      await page
+        .getByRole("link", { name: "Voltar para a tela inicial" })
+        .click();
+      await expect(heading(page, "Portal de pedidos")).toBeVisible();
+    });
+  }
+
+  test("denies finance the new order, which is not in its menu", async ({
+    page,
+  }) => {
+    await open(page, "FINANCE", "/pedidos/novo");
+
+    await expect(heading(page, NO_ACCESS)).toBeVisible();
+    await expect(page.getByText("Novo pedido")).toHaveCount(0);
+  });
+
+  for (const role of Object.keys(PEOPLE) as Role[]) {
+    test(`shows ${role} its name and profile, and no menu item yet`, async ({
+      page,
+    }) => {
+      await open(page, role);
+
+      const sidebar = page.getByRole("complementary");
+      await expect(sidebar.getByText(PEOPLE[role].name)).toBeVisible();
+      await expect(sidebar.getByRole("link")).toHaveCount(0);
+      await expect(sidebar.getByText(/^Atualizado em /)).toBeVisible();
+    });
+  }
+});
+
+test.describe("layout width", () => {
+  test("has the sidebar from 760px", async ({ page }) => {
+    await page.setViewportSize({ width: 760, height: 800 });
+    await open(page, "SELLER");
+
+    await expect(page.getByRole("complementary")).toBeVisible();
+    await expect(page.getByRole("banner")).toBeHidden();
+  });
+
+  test("has the top strip below 760px, without scrolling sideways", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 759, height: 800 });
+    await simulateApi(page);
+    await page.goto("/");
+    await signIn(page, "SELLER");
+
+    const strip = page.getByRole("banner");
+    await expect(strip).toBeVisible();
+    await expect(page.getByRole("complementary")).toBeHidden();
+    await expect(strip.getByText(/^Atualizado em /)).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    const account = strip.getByRole("button", {
+      name: "Conta de Patrícia Lins",
+    });
+    await expect(account).toHaveText("P");
+    expect((await account.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+    await expectNoViolations(page);
+  });
+
+  test("opens the account with the keyboard and signs out from it", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const api = await simulateApi(page);
+    await page.goto("/");
+    await signIn(page, "FINANCE");
+    const account = page.getByRole("button", { name: /^Conta de / });
+
+    await account.focus();
+    await page.keyboard.press("Enter");
+    const panel = page.getByRole("dialog");
+    await expect(panel.getByText("Sérgio Alves")).toBeVisible();
+    await expect(panel.getByText("Financeiro")).toBeVisible();
+    await expectNoViolations(page);
+    await page.keyboard.press("Escape");
+    await expect(panel).toBeHidden();
+    await expect(account).toBeFocused();
+
+    await account.click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Sair" })
+      .click();
+
+    await expect(heading(page, "Entrar")).toBeVisible();
+    expect(api.of("/api/v1/auth/logout")).toHaveLength(1);
+  });
+});
+
+test.describe("sign out", () => {
+  test("revokes the session, erases it, and the back button does not reopen the page", async ({
+    page,
+  }) => {
+    const api = await open(page, "SELLER", "/pedidos");
+    // A page of the portal before the one where the person signs out.
+    await page
+      .getByRole("link", { name: "Voltar para a tela inicial" })
+      .click();
+    await expect(heading(page, "Portal de pedidos")).toBeVisible();
+
+    await page.getByRole("button", { name: "Sair" }).click();
+
+    await expect(heading(page, "Entrar")).toBeVisible();
+    await expect(page.getByText(EXPIRED)).toHaveCount(0);
+    expect(api.of("/api/v1/auth/logout").map((call) => call.body)).toEqual([
+      { refreshToken: "refresh-1" },
+    ]);
+    expect(await page.evaluate(() => window.sessionStorage.length)).toBe(0);
+
+    await page.goBack();
+    await expect(heading(page, "Entrar")).toBeVisible();
+    await expect(page).toHaveURL(/\/entrar$/);
+    await expect(heading(page, NOT_AVAILABLE)).toHaveCount(0);
+  });
+});

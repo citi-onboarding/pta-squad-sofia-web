@@ -38,7 +38,7 @@ test("reports static asset health", async ({ request }) => {
   });
 });
 
-test("does not offer the showcase in the production build", async ({
+test("leads the showcase address to sign-in in the production build", async ({
   page,
 }) => {
   await page.goto("/design-system");
