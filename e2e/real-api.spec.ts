@@ -39,7 +39,7 @@ test("refuses an email without an account with the generic message", async ({
 
   await signIn(page, "nobody@distrilux.test", "Wrong#Pass1");
 
-  await expect(page.getByRole("alert")).toHaveText(
+  await expect(page.getByRole("status")).toHaveText(
     "E-mail ou senha incorretos",
   );
 });

@@ -56,6 +56,7 @@ describe("LoginForm", () => {
 
     expect(signIn.mock.calls).toEqual([[{ email: EMAIL, password: PASSWORD }]]);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
   it("works with the keyboard alone, from the email", async () => {
@@ -75,19 +76,20 @@ describe("LoginForm", () => {
     expect(button()).toHaveFocus();
   });
 
-  it.each<[SignInResult, string]>([
-    ["refused", REFUSED],
-    ["too-many-attempts", TOO_MANY],
+  // A wrong password asks for attention; what blocks the person is an error.
+  it.each<[SignInResult, string, "status" | "alert"]>([
+    ["refused", REFUSED, "status"],
+    ["too-many-attempts", TOO_MANY, "alert"],
   ])(
-    "on %s shows only the message, erases the password, and keeps the email",
-    async (result, message) => {
+    "on %s shows only %j as a %s, erases the password, and keeps the email",
+    async (result, message, role) => {
       const { signIn } = setUp();
       signIn.mockResolvedValue(result);
       fill();
 
       await submit();
 
-      expect(screen.getByRole("alert").textContent).toBe(message);
+      expect(screen.getByRole(role).textContent).toBe(message);
       expect(password()).toHaveValue("");
       expect(email()).toHaveValue(EMAIL);
       expect(password()).toHaveFocus();
@@ -203,13 +205,13 @@ describe("LoginForm", () => {
     signIn.mockResolvedValueOnce("refused");
     fill();
     await submit();
-    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toBeInTheDocument();
     signIn.mockReturnValue(new Promise(() => undefined));
     fill();
 
     await submit();
 
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(screen.queryByText(REFUSED)).not.toBeInTheDocument();
   });
 
@@ -256,6 +258,12 @@ describe("LoginForm", () => {
     act(() => vi.advanceTimersByTime(60 * MINUTE));
 
     expect(screen.getByText(REFUSED)).toBeInTheDocument();
+  });
+
+  it("shows an example of the email", () => {
+    setUp();
+
+    expect(email()).toHaveAttribute("placeholder", "nome@distrilux.com.br");
   });
 
   it("never sends what was typed in the URL", () => {

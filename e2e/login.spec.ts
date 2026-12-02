@@ -72,7 +72,7 @@ test.describe("sign in", () => {
 
     await signIn(page, "SELLER", "wrong");
 
-    await expect(page.getByRole("alert")).toHaveText(REFUSED);
+    await expect(page.getByRole("status")).toHaveText(REFUSED);
     await expect(page.getByLabel("Senha")).toHaveValue("");
     await expect(page.getByLabel("E-mail")).toHaveValue(PEOPLE.SELLER.email);
     await expect(page.getByLabel("Senha")).toBeFocused();
@@ -86,7 +86,7 @@ test.describe("sign in", () => {
 
     for (let refusal = 1; refusal <= 4; refusal += 1) {
       await signIn(page, "SELLER", "wrong");
-      await expect(page.getByRole("alert")).toHaveText(REFUSED);
+      await expect(page.getByRole("status")).toHaveText(REFUSED);
       await expect(page.getByRole("button", { name: "Entrar" })).toBeEnabled();
     }
     await signIn(page, "SELLER", "wrong");

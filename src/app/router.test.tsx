@@ -233,7 +233,7 @@ describe("sign-in page", () => {
 
     for (let refusal = 1; refusal <= 4; refusal += 1) {
       await submit();
-      expect((await screen.findByRole("alert")).textContent).toBe(REFUSED);
+      expect((await screen.findByRole("status")).textContent).toBe(REFUSED);
       expect(session.tooManyAttemptsTimeLeft()).toBe(0);
     }
     await submit();
@@ -247,7 +247,7 @@ describe("sign-in page", () => {
     const { at } = open("/entrar");
     for (let refusal = 1; refusal <= 5; refusal += 1) {
       await submit();
-      await screen.findByRole("alert");
+      await screen.findByText(refusal < 5 ? REFUSED : TOO_MANY);
     }
     expect(screen.getByText(TOO_MANY)).toBeInTheDocument();
 
@@ -348,6 +348,30 @@ describe("protected pages", () => {
 
     expect(await heading(HOME)).toBeInTheDocument();
     expect(at()).toBe("/");
+  });
+
+  it.each<[Role, string]>([
+    ["SELLER", "vendedor"],
+    ["SALES_MANAGER", "gerente comercial"],
+    ["FINANCE", "financeiro"],
+    ["ADMIN", "administrador"],
+  ])("tells %s which profile it entered with", async (role, label) => {
+    await openAs(role, role === "FINANCE" ? "/contratos" : "/aprovacoes");
+
+    const page = within(screen.getByRole("main"));
+    expect(await page.findByText("Acesso")).toBeInTheDocument();
+    expect(
+      page.getByText(
+        `Ela é de outro perfil. Você entrou como ${label}. Para pedir acesso, fale com a TI.`,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("labels the page that is not available yet", async () => {
+    await openAs("SELLER", "/pedidos");
+
+    const page = within(screen.getByRole("main"));
+    expect(await page.findByText("Em breve")).toBeInTheDocument();
   });
 
   it("shows the not-found page inside the layout only after signing in", async () => {

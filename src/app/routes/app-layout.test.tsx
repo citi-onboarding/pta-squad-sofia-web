@@ -150,6 +150,7 @@ describe("who is signed in", () => {
 
     expect(sidebar().getByText("Patrícia Lins")).toBeInTheDocument();
     expect(sidebar().getByText(label)).toBeInTheDocument();
+    expect(sidebar().getByText("P")).toBeInTheDocument();
   });
 
   it("signs out from the sidebar", async () => {
