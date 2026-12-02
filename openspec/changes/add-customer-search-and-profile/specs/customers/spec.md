@@ -1,0 +1,192 @@
+## Purpose
+
+Lets sellers, sales managers, and finance find a customer and read the
+customer's profile, available credit, and overdue receivables before starting
+an order, which only an active customer may have.
+
+## ADDED Requirements
+
+### Requirement: Search suggestions
+
+The search SHALL request customers only when the text has at least 2
+characters, 300 ms after the last change, with one request per pause. It SHALL
+show each suggestion with the legal name, code, CNPJ, city and state, and
+status, and SHALL let people move through the suggestions with the arrow keys,
+choose one with Enter, and close the list with Escape. Choosing a suggestion
+SHALL open that customer's profile.
+
+#### Scenario: Suggestions after a pause
+
+- **WHEN** a person types `mara` and stops typing for 300 ms
+- **THEN** Construtora Maracatu appears among the suggestions
+
+#### Scenario: Fewer than 2 characters
+
+- **WHEN** a person types one character and waits 300 ms
+- **THEN** no request is made and no suggestion appears
+
+#### Scenario: One request per pause
+
+- **WHEN** a person types `maracatu` quickly and then pauses
+- **THEN** exactly one search request is made, for `maracatu`
+
+#### Scenario: Keyboard only
+
+- **WHEN** suggestions are shown and the person presses ArrowDown and Enter
+- **THEN** the profile of the highlighted customer opens
+
+#### Scenario: Escape closes the list
+
+- **WHEN** suggestions are shown and the person presses Escape
+- **THEN** the suggestion list closes
+
+### Requirement: Search outcomes
+
+When the search returns no customer, the screen SHALL show "Nenhum cliente
+encontrado na sua carteira" to a seller and "Nenhum cliente encontrado" to a
+sales manager or finance user. When the request fails, the screen SHALL show
+"Não foi possível buscar agora. Tente de novo." with a "Tentar de novo" button
+that repeats the search. The search screen SHALL show the "Atualizado em"
+badge.
+
+#### Scenario: Empty result for a seller
+
+- **WHEN** a seller's search returns no customer
+- **THEN** the screen shows "Nenhum cliente encontrado na sua carteira"
+
+#### Scenario: Empty result for a sales manager
+
+- **WHEN** a sales manager's search returns no customer
+- **THEN** the screen shows "Nenhum cliente encontrado"
+
+#### Scenario: Failed search
+
+- **WHEN** the search request answers `503`
+- **THEN** the screen shows "Não foi possível buscar agora. Tente de novo." and "Tentar de novo"
+
+#### Scenario: Retry
+
+- **WHEN** the search failed and the person activates "Tentar de novo" while the API answers again
+- **THEN** the suggestions appear
+
+#### Scenario: Last sync badge on the search
+
+- **WHEN** the search screen opens and the last synchronization is known
+- **THEN** the screen shows "Atualizado em" with that date and time in Recife
+
+### Requirement: Customer profile header
+
+The profile SHALL show the legal name as the page title and the code, CNPJ,
+city and state, segment, and seller. The seller SHALL be shown by name, or by
+code when the API sends no name. The customer status SHALL be shown as a word
+with a color: "Ativo", "Bloqueado", or "Inativo". The profile SHALL show the
+"Atualizado em" badge.
+
+#### Scenario: Header data
+
+- **WHEN** the profile of Construtora Maracatu opens
+- **THEN** the screen shows its code, CNPJ, "Recife/PE", segment, the seller's name, and the status "Ativo"
+
+#### Scenario: Seller without a name
+
+- **WHEN** the API sends the seller with code `V11` and no name
+- **THEN** the screen shows `V11` as the seller
+
+#### Scenario: Last sync badge on the profile
+
+- **WHEN** the profile opens and the last synchronization is known
+- **THEN** the screen shows "Atualizado em" with that date and time in Recife
+
+### Requirement: Available credit
+
+The profile SHALL show the available credit returned by the API in reais in
+the color field, without computing it (RN-01). A negative available credit
+SHALL show the minus sign and a red "Acima do limite" tag below the color
+field, keeping the color field navy so its text keeps WCAG AA contrast.
+
+#### Scenario: Available credit
+
+- **WHEN** the API returns an available credit of 2,200,000 cents
+- **THEN** the color field shows "R$ 22.000,00"
+
+#### Scenario: Negative available credit
+
+- **WHEN** the API returns an available credit of -150,000 cents
+- **THEN** the color field shows "-R$ 1.500,00" and the "Acima do limite" tag appears
+
+#### Scenario: Positive credit has no warning
+
+- **WHEN** the API returns a positive available credit
+- **THEN** the "Acima do limite" tag does not appear
+
+### Requirement: Overdue receivables
+
+The profile SHALL list the overdue receivables the API returns, in the API's
+order, with number and installment, amount in reais aligned to the right, due
+date as `dd/mm/aaaa`, source, and days overdue. Without overdue receivables,
+the profile SHALL show "Nenhum título vencido".
+
+#### Scenario: Overdue receivable
+
+- **WHEN** the API returns receivable 4471, installment 2/3, of 300,000 cents, due on 2026-11-20, 11 days overdue
+- **THEN** the screen shows "4471", "2/3", "R$ 3.000,00", "20/11/2026", and "11 dias"
+
+#### Scenario: No overdue receivables
+
+- **WHEN** the API returns no overdue receivable
+- **THEN** the screen shows "Nenhum título vencido"
+
+### Requirement: New order
+
+The "Novo pedido" button SHALL start a new order for an active customer (RN-02),
+leading to `/pedidos/novo?cliente=<code>`. For a blocked or inactive customer,
+the profile SHALL show an attention notice ("Cliente bloqueado no ERP. Novos
+pedidos estão suspensos." or "Cliente inativo no ERP. Novos pedidos estão
+suspensos.") and the button SHALL be disabled with the reason next to it. A
+finance user SHALL NOT see the button.
+
+#### Scenario: Active customer
+
+- **WHEN** a seller opens an active customer's profile and activates "Novo pedido"
+- **THEN** a new order starts for that customer code
+
+#### Scenario: Blocked customer
+
+- **WHEN** a seller opens a blocked customer's profile
+- **THEN** the screen shows "Cliente bloqueado no ERP. Novos pedidos estão suspensos." and "Novo pedido" is disabled with the reason, and activating it starts nothing
+
+#### Scenario: Inactive customer
+
+- **WHEN** a seller opens an inactive customer's profile
+- **THEN** the screen shows "Cliente inativo no ERP. Novos pedidos estão suspensos." and "Novo pedido" is disabled with the reason
+
+#### Scenario: Finance
+
+- **WHEN** a finance user opens an active customer's profile
+- **THEN** the "Novo pedido" button is not shown
+
+### Requirement: Profile not found
+
+When the API answers `404`, the profile SHALL show "Cliente não encontrado"
+with a link back to the search, the same for any reason the API had.
+
+#### Scenario: Not found
+
+- **WHEN** the profile request answers `404`
+- **THEN** the screen shows "Cliente não encontrado" and a link to `/clientes`
+
+### Requirement: Money and calendar dates
+
+Integer cents SHALL be shown in reais with the Brazilian format and the minus
+sign before the currency, and calendar dates from the API (`YYYY-MM-DD`) SHALL
+be shown as `dd/mm/aaaa` without any time zone shift.
+
+#### Scenario: Reais
+
+- **WHEN** the amounts are 2,200,000, 0, and -150,000 cents
+- **THEN** they are shown as "R$ 22.000,00", "R$ 0,00", and "-R$ 1.500,00"
+
+#### Scenario: Calendar date
+
+- **WHEN** the date is `2026-11-20`
+- **THEN** it is shown as "20/11/2026" in any time zone
