@@ -147,6 +147,11 @@ describe("sign-in page", () => {
     const { at } = open("/");
 
     expect(await heading("Entrar")).toBeInTheDocument();
+    // The white logo, on the navy block.
+    expect(screen.getByRole("img", { name: "DistriLux" })).toHaveAttribute(
+      "src",
+      expect.stringContaining("logo-on-dark"),
+    );
     expect(at()).toBe("/entrar");
     expect(screen.queryByRole("banner")).not.toBeInTheDocument();
     expect(screen.queryByText(EXPIRED)).not.toBeInTheDocument();
@@ -159,7 +164,9 @@ describe("sign-in page", () => {
 
       expect(await heading(HOME)).toBeInTheDocument();
       expect(
-        within(screen.getByRole("banner")).getByText("DistriLux"),
+        within(screen.getByRole("banner")).getByRole("img", {
+          name: "DistriLux",
+        }),
       ).toBeInTheDocument();
       expect(at()).toBe("/");
       // The sign-in page does not stay behind the home in the history.

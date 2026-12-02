@@ -172,7 +172,12 @@ describe("top strip", () => {
     (name, initial) => {
       setUp({ name });
 
-      expect(strip().getByText("DistriLux")).toBeInTheDocument();
+      for (const area of [strip(), sidebar()]) {
+        expect(area.getByRole("img", { name: "DistriLux" })).toHaveAttribute(
+          "src",
+          expect.stringContaining("logo-on-light"),
+        );
+      }
       expect(account()).toHaveTextContent(new RegExp(`^${initial}$`));
       expect(account()).toHaveAccessibleName(`Conta de ${name.trim()}`);
     },
