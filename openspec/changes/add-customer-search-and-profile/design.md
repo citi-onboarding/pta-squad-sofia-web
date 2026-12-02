@@ -72,10 +72,34 @@ The search schema is strict on the fields it shows. The profile schema reads
 only the fields this change shows, so the spreadsheet fields the API will add
 after the PM answers do not break it.
 
+### Decisions made during implementation
+
+- **Search failures do not retry silently.** The search query sets
+  `retry: false`: the person is typing, and the notice already offers
+  "Tentar de novo", which refetches, reopens the list, and returns the focus to
+  the field. The profile keeps one retry, except for a `404`.
+- **Label kept while the list is open.** Base UI asks for a native `<label>`
+  with `Combobox.Input`, and hides the rest of the page from assistive
+  technology while the list is open, label included. The input also points to
+  the label with `aria-labelledby`, so its name survives.
+- **Short reason next to a disabled "Novo pedido".** The attention notice
+  carries the card's sentence ("Cliente bloqueado no ERP. Novos pedidos estão
+  suspensos."); the reason next to the button is short ("Cliente bloqueado no
+  ERP"), so the same sentence is not read twice.
+- **Any status other than ATIVO blocks a new order** (RN-02), shown as
+  received with a neutral tone.
+- **The 404 link is a router `Link` to `/clientes`.** It is a link, not an
+  action, so it stays a link; the actions keep the callbacks.
+- **A failure other than `404`** on the profile shows "Não foi possível abrir
+  a ficha agora. Tente de novo." with "Tentar de novo".
+
 ## Risks / Trade-offs
 
 - [Debounce tests are flaky with real time] → fake timers with
-  `userEvent.setup({ advanceTimers })`.
+  `shouldAdvanceTime` and `userEvent.setup({ advanceTimers })`. Testing
+  Library only advances its own `setTimeout(0)` under Jest, so a frozen clock
+  hangs `userEvent` in Vitest. "Not yet" checks advance the clock exactly;
+  "arrived" checks wait with `findBy` and `waitFor`.
 - [The pages wait for S2-02] → the feature is complete and tested first; the
   route rows and the end-to-end tests are the last commit, after #9.
 - [Credit lines missing until the PM answers] → the color field is shown alone;
