@@ -97,7 +97,10 @@ function TableRow<Row>({ row, columns, onRowClick }: TableRowProps<Row>) {
 
         if (index > 0) {
           return (
-            <td key={column.key} className={`text-body text-ink ${className}`}>
+            <td
+              key={column.key}
+              className={`${column.align === "right" ? "text-body-strong text-primary" : "text-body text-ink"} ${className}`}
+            >
               {column.render(row)}
             </td>
           );

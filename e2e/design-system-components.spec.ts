@@ -171,6 +171,9 @@ test("table: header rule, row rule, and main column", async ({ page }) => {
   await expect(row.getByRole("rowheader")).toHaveCSS("font-weight", "600");
   await expect(row.getByRole("rowheader")).toHaveCSS("color", NAVY);
   await expect(row.getByRole("cell").last()).toHaveCSS("text-align", "right");
+  // DESIGN.md: numbers are navy and use weight 600.
+  await expect(row.getByRole("cell").last()).toHaveCSS("font-weight", "600");
+  await expect(row.getByRole("cell").last()).toHaveCSS("color", NAVY);
   await expect(row.getByRole("cell").last()).toHaveCSS(
     "border-bottom-color",
     "rgb(220, 227, 235)",
