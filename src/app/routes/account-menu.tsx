@@ -23,7 +23,7 @@ export function AccountMenu({ name, role, onSignOut }: AccountMenuProps) {
           sideOffset={8}
           className="z-30 max-w-[calc(100vw-40px)]"
         >
-          <Popover.Popup className="flex flex-col gap-md rounded-xl bg-surface p-md shadow-[0_1px_2px_rgb(17_36_59/0.12),0_24px_48px_-16px_rgb(17_36_59/0.25)]">
+          <Popover.Popup className="flex flex-col gap-md rounded-xl bg-surface p-md shadow-float">
             <div className="min-w-40 wrap-anywhere">
               <Popover.Title className="text-body-strong text-primary">
                 {name}
