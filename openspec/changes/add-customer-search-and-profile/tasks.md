@@ -5,9 +5,9 @@
 
 ## 2. Formatters
 
-- [ ] 2.1 Red: developer writes the tests for `formatCents` and `formatCalendarDate`; run them and confirm they fail
-- [ ] 2.2 Green: add `src/shared/lib/money.ts` and `formatCalendarDate` in `datetime.ts`
-- [ ] 2.3 Refactor if needed
+- [x] 2.1 Red: developer writes the tests for `formatCents` and `formatCalendarDate`; run them and confirm they fail
+- [x] 2.2 Green: add `src/shared/lib/money.ts` and `formatCalendarDate` in `datetime.ts`
+- [x] 2.3 Refactor if needed
 
 ## 3. Calls and queries
 
