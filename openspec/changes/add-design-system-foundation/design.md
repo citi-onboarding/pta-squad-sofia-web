@@ -148,6 +148,8 @@ Added around it, because the card and the specs ask for it:
   to the field.
 - A message never grows beyond the screen: its root scrolls and can be focused.
 - One message at a time: the open one is removed before the new one is added.
+- With an error message open, the first Esc closes the message, even with a
+  dialog or drawer on top. The S2-09 drawer must take this into account.
 - The region is called "Mensagens"; the default name is in English.
 - The close button is never hidden from screen readers. By default, Base UI hides
   it until hover or focus.

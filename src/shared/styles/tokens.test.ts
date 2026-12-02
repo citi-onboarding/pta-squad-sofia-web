@@ -171,6 +171,10 @@ describe("design tokens", () => {
     expect(theme.get("--shadow-focus-ring")).toBe(normalize(value));
   });
 
+  it("has only the colors of DESIGN.md", () => {
+    expect(css).toMatch(/--color-\*:\s*initial;/);
+  });
+
   it.each(tokensOf("breakpoints"))("has the screen width %s", (name, value) => {
     expect(theme.get(`--breakpoint-${name}`)).toBe(normalize(value));
   });

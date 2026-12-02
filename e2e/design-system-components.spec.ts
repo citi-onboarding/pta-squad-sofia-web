@@ -356,8 +356,10 @@ for (const width of [320, 390]) {
         if (value.getClientRects().length !== 1) {
           found.push(`${name}: more than one line`);
         }
-        if (text.right > box.right || text.left < box.left) {
-          found.push(`${name}: outside the block`);
+        const padding = Number.parseFloat(getComputedStyle(block).paddingRight);
+
+        if (text.right > box.right - padding || text.left < box.left) {
+          found.push(`${name}: into the padding of the block`);
         }
         if (text.right > round.left && text.top < round.bottom) {
           found.push(`${name}: under the circle`);

@@ -9,7 +9,7 @@ export type ColorFieldProps = {
 export function ColorField({ label, value, children }: ColorFieldProps) {
   return (
     <div className="@container">
-      <div className="relative overflow-hidden rounded-xl bg-primary p-xl wrap-anywhere text-on-primary">
+      <div className="relative overflow-hidden rounded-xl bg-primary p-lg wrap-anywhere text-on-primary @xs:p-xl">
         <span
           aria-hidden="true"
           className="absolute -top-8 -right-8 size-16 rounded-pill bg-accent @xs:-top-10 @xs:-right-10 @xs:size-24 @2xl:-top-14 @2xl:-right-14 @2xl:size-40"

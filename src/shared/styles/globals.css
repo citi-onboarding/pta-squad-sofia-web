@@ -4,6 +4,7 @@
 
 /* The tokens of DESIGN.md, with the same names. Change both together. */
 @theme {
+  --color-*: initial;
   --color-primary: #11243b;
   --color-primary-hover: #1b3352;
   --color-accent: #f5a623;
