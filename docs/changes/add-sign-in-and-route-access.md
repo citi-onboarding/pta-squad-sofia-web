@@ -52,15 +52,22 @@ Decisions not in the specification:
 
 - Without a session, any page leads to `/entrar`, and to the page asked for
   after sign-in. A signed-in person who opens `/entrar` goes home.
-- Wrong credentials and a locked account show the same "E-mail ou senha
-  incorretos". From the fifth refusal of the same email in the tab, the page shows
-  "Muitas tentativas. Aguarde 15 minutos e tente de novo." for 15 minutes. Only a
-  SHA-256 hash of the email is stored.
-- An unavailable service shows "Não foi possível entrar agora. Tente de novo em
-  instantes." and keeps what was typed.
+- Each message is a box with an icon, a title, and a sentence when there is
+  one. Wrong credentials and a locked account show the same "E-mail ou senha
+  incorretos.", in the attention tone. From the fifth refusal of the same email
+  in the tab, the page shows "Muitas tentativas." and "Aguarde 15 minutos e tente
+  de novo." in the error tone, with a clock, for 15 minutes, and the button stays
+  active. Only a SHA-256 hash of the email is stored.
+- An unavailable service shows "Não foi possível entrar agora." and "Tente de
+  novo em instantes." and keeps what was typed.
 - After 8 idle hours, the API refuses the renewal, and the person sees "Sua
-  sessão expirou. Entre de novo para continuar." and returns to the same page
-  after sign-in.
+  sessão expirou" and "Entre de novo para continuar." in the information tone,
+  with a clock, and returns to the same page after sign-in.
+- A "Mostrar" button inside the password field shows the password, with the
+  mouse or the keyboard, and "Ocultar" hides it again.
+- The sign-in page has the client's logo and the still drawing of the opening
+  composition (`DESIGN.md`) on the navy block; the sidebar and the top strip have
+  the logo for light backgrounds.
 - A reload keeps the person on the same page. A new tab asks to sign in.
 - A role outside the map sees "Você não tem acesso a esta página" at the same
   address. A route without a screen yet shows "Esta página ainda não está
@@ -88,7 +95,9 @@ Decisions not in the specification:
 - **Shared files:** `create-query-client.ts` (`refetchOnReconnect: false`),
   `src/shared/testing/msw/handlers.ts` (an answer for the badge), and
   `src/app/providers-toast.test.tsx` from S2-01, which now signs in first and
-  mocks the new home page, because the home requires a session.
+  mocks the new home page, because the home requires a session. Two S2-01
+  components gained an option: `Alert` an `icon` (and it marks its tone), and
+  `TextField` an `action` inside the field.
 - **API:** no change here. The idle limit is in the API change
   `add-session-idle-timeout`. The badge calls `GET /api/v1/erp-sync/status`; while
   the API has no such route, it shows "Atualizado em: sem informação".
@@ -101,17 +110,17 @@ Decisions not in the specification:
 
 ## Validations executed
 
-Run locally, one process at a time, on 2026-12-01, after the rebase on the
-updated pull request #8 (`174cfb5`), which already has `DESIGN.md` from #7.
+Run locally, one process at a time, on 2026-12-02, after the rebase on
+`develop` (`f310e3b`), which already has #8 (S2-01) and #7 (`DESIGN.md`).
 
 - `pnpm format:check` → "All matched files use Prettier code style!"
-- `pnpm verify` → typecheck and lint without errors; 48 test files, 1020 tests
-  passed, `tokens.test.ts` of S2-01 included (1030 after the prototype adjustments); OpenSpec 4 passed, 0 failed;
+- `pnpm verify` → typecheck and lint without errors; 48 test files, 1043 tests
+  passed, `tokens.test.ts` of S2-01 included; OpenSpec 4 passed, 0 failed;
   skills check passed.
-- `pnpm test:coverage` → 1030 tests passed; all files 98.41% statements, 97.03%
-  branches, 97.32% functions, 99.08% lines; thresholds met.
+- `pnpm test:coverage` → 1043 tests passed; all files 98.44% statements, 97.13%
+  branches, 97.4% functions, 99.1% lines; thresholds met.
 - `pnpm build` → built.
-- `pnpm test:e2e` → 107 passed; 6 skipped, the real-API file, which runs only on
+- `pnpm test:e2e` → 108 passed; 6 skipped, the real-API file, which runs only on
   request.
 - Before the rebase, the job was proved able to fail: with the title "Você não
   tem acesso a esta página" changed, `CI=true pnpm test:e2e` exited with 1, 3
@@ -184,19 +193,21 @@ and the seed password stays in the developer's terminal:
 
 ## Implementation notes
 
-- This branch is based on `feat/s2-01-design-system` (pull request #8), which
-  is already updated with `develop` and `DESIGN.md` (#7).
+- #8 (S2-01) was merged into `develop` with squash (`f310e3b`), and this branch
+  was rebased on `develop` with `--onto`, carrying only its own commits.
 - The design system keeps only its own breakpoints (`tablet` 760px,
   `desktop-sm` 1024px, `desktop` 1200px), and its test forbids loose values.
   After the rebase, the pages moved to those breakpoints and to the
   `shadow-float` token.
 - Who decided: Sofia approved the end-to-end job in CI in this pull request;
   stacking this branch on S2-01 (#8) was announced to the team.
-- The logo is text; the image comes later.
-- Where the prototype contradicts the task, the task wins. The attempts left,
-  "Conta bloqueada", the unlock time, and the disabled button stay out. "Show
-  password", "Esqueci minha senha", and changing the password are not in the
-  task.
+- The logo files come from the prototype: `src/app/assets/logo-on-dark.png`
+  and `logo-on-light.png`. The client asked for the logo on the sign-in page, in
+  the portal header, and in the app (answers of 2026-11-25).
+- Not included, and why: "Esqueci minha senha", "Primeiro acesso", and "Crie sua
+  senha", because the API does not have them yet; and "Restam N tentativas",
+  "Conta bloqueada", the unlock time, and a disabled button, because the task
+  forbids them (they would tell which emails have an account).
 - Known limits (ADR-0008): a duplicated tab shares the refresh token; a reload
   during a renewal can lose it, and the person signs in again; the idle time is
   measured on sign-in and renewal, so a session can end up to about 15 minutes
@@ -208,10 +219,9 @@ and the seed password stays in the developer's terminal:
 
 ## Pending
 
-- Prototype adjustments left for after this pull request: a "Mostrar" and
-  "Ocultar" password button; a "Você saiu do portal" notice after signing out;
-  "Sair" as an icon button next to the name in the sidebar; the account on mobile
-  as a panel from the bottom; and the home with the name, the date, and the title
-  "Início".
-- If #8 is merged with squash, rebase this branch with `--onto develop` before
-  this pull request is merged.
+- Prototype adjustments left for after this pull request: a "Você saiu do
+  portal" notice after signing out; "Sair" as an icon button next to the name in
+  the sidebar; the account on mobile as a panel from the bottom; and the home
+  with the name, the date, and the title "Início".
+- Run `e2e/real-api.spec.ts` again: the title of the wrong-password message
+  changed after the last run.
