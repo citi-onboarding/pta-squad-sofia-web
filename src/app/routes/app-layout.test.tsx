@@ -231,7 +231,7 @@ describe("top strip", () => {
 });
 
 describe("last synchronization", () => {
-  it("is read once and shown in the sidebar and in the top strip", async () => {
+  it("is read once and shown in the sidebar and right below the top strip", async () => {
     const calls = vi.fn();
     server.use(
       http.get(`${API_URL}/api/v1/erp-sync/status`, () => {
@@ -245,7 +245,11 @@ describe("last synchronization", () => {
     const text = /^Atualizado em 01\/12\/2026, 07:50$/;
 
     expect(await sidebar().findByText(text)).toBeInTheDocument();
-    expect(strip().getByText(text)).toBeInTheDocument();
+    expect(strip().queryByText(text)).not.toBeInTheDocument();
+    expect(screen.getByRole("banner").nextElementSibling).toHaveTextContent(
+      text,
+    );
+    expect(screen.getAllByText(text)).toHaveLength(2);
     expect(calls).toHaveBeenCalledTimes(1);
   });
 

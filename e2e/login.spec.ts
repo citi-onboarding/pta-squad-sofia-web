@@ -293,7 +293,7 @@ test.describe("layout width", () => {
     await expect(page.getByRole("banner")).toBeHidden();
   });
 
-  test("has the top strip below 760px, without scrolling sideways", async ({
+  test("has the top strip below 760px, the badge in one line under it, and no sideways scroll", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 759, height: 800 });
@@ -304,8 +304,17 @@ test.describe("layout width", () => {
     const strip = page.getByRole("banner");
     await expect(strip).toBeVisible();
     await expect(page.getByRole("complementary")).toBeHidden();
-    await expect(strip.getByText(/^Atualizado em /)).toBeVisible();
+    await expect(strip.getByText(/^Atualizado em /)).toHaveCount(0);
     await page.setViewportSize({ width: 390, height: 844 });
+    const badge = page.getByText(/^Atualizado em /).locator("visible=true");
+    await expect(badge).toHaveCount(1);
+    const stripBox = await strip.boundingBox();
+    const badgeBox = await badge.boundingBox();
+    expect(badgeBox?.y).toBeGreaterThanOrEqual(
+      (stripBox?.y ?? 0) + (stripBox?.height ?? 0),
+    );
+    // One line of small text.
+    expect(badgeBox?.height).toBeLessThan(24);
     const account = strip.getByRole("button", {
       name: "Conta de Patrícia Lins",
     });
