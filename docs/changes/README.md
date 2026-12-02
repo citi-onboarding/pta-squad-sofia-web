@@ -28,8 +28,9 @@ to date as the change evolves.
 
 ## Index
 
-| Change ID | Title | Status | Related ADRs |
-| --------- | ----- | ------ | ------------ |
+| Change ID                                                       | Title                    | Status      | Related ADRs |
+| --------------------------------------------------------------- | ------------------------ | ----------- | ------------ |
+| [add-design-system-foundation](add-design-system-foundation.md) | Design system in the web | in-progress | ADR-0007     |
 
 <!--
 Add one row per change doc.

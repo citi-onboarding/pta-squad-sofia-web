@@ -1,0 +1,204 @@
+import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
+
+import { EmptyState } from "./empty-state";
+import type { EmptyStateProps } from "./empty-state";
+import { Skeleton } from "./skeleton";
+
+export type DataTableColumn<Row> = {
+  key: string;
+  header: string;
+  render: (row: Row) => ReactNode;
+  align?: "left" | "right";
+  secondary?: boolean;
+};
+
+export type DataTableProps<Row> = {
+  caption: string;
+  columns: DataTableColumn<Row>[];
+  rows: Row[];
+  getRowKey: (row: Row) => string;
+  emptyState: EmptyStateProps;
+  loading?: boolean;
+  onRowClick?: (row: Row) => void;
+};
+
+const MAX_ROWS = 50;
+const LOADING_ROWS = ["1", "2", "3", "4", "5"];
+const CONTROLS =
+  'a, button, input, select, textarea, label, summary, [tabindex], [contenteditable="true"], [role="button"], [role="link"]';
+
+const TEXT_CLASSES = {
+  // A value never breaks inside the number.
+  value: "text-right tabular-nums whitespace-nowrap",
+  // The main column takes the squeeze down to 96px; below that, the table
+  // scrolls sideways in its own area.
+  main: "text-left min-w-24 wrap-anywhere",
+  // Other words break only when one alone is wider than the cell.
+  other: "text-left wrap-break-word",
+} as const;
+
+function columnClasses<Row>(
+  { align, secondary }: DataTableColumn<Row>,
+  index: number,
+) {
+  // The main column holds the keyboard access to the row, so it never hides.
+  const isMain = index === 0;
+  const kind = align === "right" ? "value" : isMain ? "main" : "other";
+  const hidden = secondary && !isMain ? "max-desktop-sm:hidden" : "";
+
+  return `${TEXT_CLASSES[kind]} ${hidden}`;
+}
+
+// A second click of a double click, or Enter held down, chooses nothing new.
+function isRepeatedClick(event: MouseEvent) {
+  return event.detail > 1;
+}
+
+function ignoreHeldKey(event: KeyboardEvent) {
+  if (event.repeat) {
+    event.preventDefault();
+  }
+}
+
+type TableRowProps<Row> = Pick<
+  DataTableProps<Row>,
+  "columns" | "onRowClick"
+> & {
+  row: Row;
+};
+
+function TableRow<Row>({ row, columns, onRowClick }: TableRowProps<Row>) {
+  function open(event: MouseEvent) {
+    if (!isRepeatedClick(event)) {
+      onRowClick?.(row);
+    }
+  }
+
+  function openFromRow(event: MouseEvent<HTMLTableRowElement>) {
+    const isControl = (event.target as Element).closest(CONTROLS) !== null;
+    const isSelectingText = window.getSelection()?.toString() !== "";
+
+    if (!isControl && !isSelectingText) {
+      open(event);
+    }
+  }
+
+  return (
+    <tr
+      className={
+        onRowClick
+          ? "cursor-pointer transition duration-quick ease-quick hover:bg-fill-subtle"
+          : undefined
+      }
+      onClick={onRowClick ? openFromRow : undefined}
+    >
+      {columns.map((column, index) => {
+        const className = `border-b border-rule py-md pr-md align-top last:pr-0 ${columnClasses(column, index)}`;
+
+        if (index > 0) {
+          return (
+            <td
+              key={column.key}
+              className={`${column.align === "right" ? "text-body-strong text-primary" : "text-body text-ink"} ${className}`}
+            >
+              {column.render(row)}
+            </td>
+          );
+        }
+
+        return (
+          <th
+            key={column.key}
+            scope="row"
+            className={`text-body-strong text-primary ${className}`}
+          >
+            {onRowClick ? (
+              // The button is the keyboard focus of the row and fills its cell.
+              <button
+                type="button"
+                className="-my-md w-full cursor-pointer py-md text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+                onKeyDown={ignoreHeldKey}
+                onClick={open}
+              >
+                {column.render(row)}
+              </button>
+            ) : (
+              column.render(row)
+            )}
+          </th>
+        );
+      })}
+    </tr>
+  );
+}
+
+export function DataTable<Row>({
+  caption,
+  columns,
+  rows,
+  getRowKey,
+  emptyState,
+  loading = false,
+  onRowClick,
+}: DataTableProps<Row>) {
+  if (!loading && rows.length === 0) {
+    return <EmptyState {...emptyState} />;
+  }
+
+  return (
+    <>
+      <div className="overflow-x-auto">
+        <table
+          className="w-full border-collapse"
+          aria-busy={loading || undefined}
+        >
+          <caption className="sr-only">{caption}</caption>
+          <thead>
+            <tr>
+              {columns.map((column, index) => (
+                <th
+                  key={column.key}
+                  scope="col"
+                  className={`border-b-2 border-primary pr-md pb-2.5 text-eyebrow text-muted last:pr-0 ${columnClasses(column, index)}`}
+                >
+                  {column.header}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {loading
+              ? LOADING_ROWS.map((row) => (
+                  <tr key={row}>
+                    {columns.map((column, index) => (
+                      <td
+                        key={column.key}
+                        className={`border-b border-rule py-md pr-md last:pr-0 ${columnClasses(column, index)}`}
+                      >
+                        <Skeleton />
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              : rows
+                  .slice(0, MAX_ROWS)
+                  .map((row) => (
+                    <TableRow
+                      key={getRowKey(row)}
+                      row={row}
+                      columns={columns}
+                      onRowClick={onRowClick}
+                    />
+                  ))}
+          </tbody>
+        </table>
+      </div>
+      {!loading && rows.length > MAX_ROWS ? (
+        <p className="mt-md text-small text-muted">
+          Mostrando {MAX_ROWS} de {rows.length}. Refine a busca para ver os
+          demais.
+        </p>
+      ) : null}
+    </>
+  );
+}

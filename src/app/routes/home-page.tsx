@@ -4,8 +4,8 @@ import { apiClient } from "@/app/api-client";
 
 export function HomePage() {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col px-6 py-20 sm:px-10">
-      <h1 className="text-4xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+    <main className="mx-auto flex w-full max-w-5xl flex-col px-6 py-20 tablet:px-10">
+      <h1 className="text-4xl font-semibold tracking-tight text-primary">
         Portal de pedidos
       </h1>
       <div className="mt-6">

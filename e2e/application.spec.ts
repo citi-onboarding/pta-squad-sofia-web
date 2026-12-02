@@ -39,3 +39,36 @@ test("reports static asset health", async ({ request }) => {
     scope: "static-assets",
   });
 });
+
+test("does not offer the showcase in the production build", async ({
+  page,
+}) => {
+  await page.goto("/design-system");
+
+  await expect(
+    page.getByRole("heading", { name: "Page not found" }),
+  ).toBeVisible();
+});
+
+for (const path of ["/", "/missing-route"]) {
+  test(`keeps ${path} light, readable, and wide when the system prefers dark`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+
+    await expect(page.locator("body")).toHaveCSS(
+      "background-color",
+      "rgb(245, 247, 250)",
+    );
+
+    const accessibility = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    expect(accessibility.violations).toEqual([]);
+
+    const main = await page.locator("main").boundingBox();
+    expect(main?.width).toBeGreaterThan(500);
+  });
+}
