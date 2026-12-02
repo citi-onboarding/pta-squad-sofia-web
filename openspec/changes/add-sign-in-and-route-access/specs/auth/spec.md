@@ -24,12 +24,12 @@ without telling whether the email has an account.
 #### Scenario: Wrong credentials
 
 - **WHEN** the API refuses the credentials with `401`
-- **THEN** "E-mail ou senha incorretos" is shown, the password is erased, and the email stays
+- **THEN** "E-mail ou senha incorretos." is shown, the password is erased, and the email stays
 
 #### Scenario: Service unavailable
 
 - **WHEN** sign-in fails with `400`, `429`, `500`, no network, or an unexpected response
-- **THEN** "Não foi possível entrar agora. Tente de novo em instantes." is shown and no attempt is counted
+- **THEN** "Não foi possível entrar agora." with "Tente de novo em instantes." is shown and no attempt is counted
 
 #### Scenario: Invalid email
 
@@ -86,10 +86,20 @@ without telling whether the email has an account.
 - **WHEN** `/entrar` is reloaded with a stored session
 - **THEN** the form is shown only when the renewal is refused, and the home is shown when it is accepted
 
+#### Scenario: Messages of the sign-in page
+
+- **WHEN** the sign-in page shows a message
+- **THEN** it is a box with an icon, a title, and a sentence when there is one: the expired session in the information tone with a clock; wrong credentials in the attention tone, with nothing about attempts; too many attempts in the error tone with a clock, no time, and the button still active; an unavailable service in the error tone
+
+#### Scenario: Show the password
+
+- **WHEN** the person presses "Mostrar" inside the password field, with the mouse or the keyboard
+- **THEN** the password is shown and the button says "Ocultar"; pressing it again hides it, and neither sends the form
+
 ### Requirement: Too many attempts
 
 The portal SHALL count consecutive refusals of the same email in the tab and,
-from the fifth, show "Muitas tentativas. Aguarde 15 minutos e tente de novo."
+from the fifth, show "Muitas tentativas." with "Aguarde 15 minutos e tente de novo."
 for 15 minutes. It MUST store only a SHA-256 hash of the normalized email, the
 count, and the time of the fifth refusal.
 
@@ -111,7 +121,7 @@ count, and the time of the fifth refusal.
 #### Scenario: Fifteen minutes clear the count
 
 - **WHEN** 15 minutes pass after the fifth refusal and the email is refused again
-- **THEN** "E-mail ou senha incorretos" is shown and the count is one
+- **THEN** "E-mail ou senha incorretos." is shown and the count is one
 
 #### Scenario: Exactly fifteen minutes
 
@@ -270,7 +280,7 @@ A renewal refused with `401` SHALL end the session. A `401` on any other call
 SHALL end it only when the current-user route also refuses the current token
 and a renewal is then refused too.
 Ending a session MUST erase the session and every cached query, and lead to the
-sign-in page with "Sua sessão expirou. Entre de novo para continuar.", keeping
+sign-in page with "Sua sessão expirou" and "Entre de novo para continuar.", keeping
 the page the person was on without personal data in the URL.
 
 #### Scenario: Renewal refused

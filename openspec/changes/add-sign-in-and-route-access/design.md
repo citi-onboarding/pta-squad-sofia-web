@@ -104,6 +104,12 @@ another site.
 A timer removes the too-many-attempts message when its 15 minutes end. It only
 changes the text: it calls nothing and does not touch the session.
 
+The sign-in page follows the prototype: a box with an icon, a title, and a
+sentence for each message, a "Mostrar" button inside the password field, and the
+still drawing of the opening composition (`DESIGN.md`) in the navy block, whose
+animation belongs to S2-X1. Two shared components gained an option for it: an
+icon for `Alert` and an action inside `TextField`.
+
 ### Counting attempts
 
 `distrilux.login-attempts`, in session storage, only chooses a message; the API
