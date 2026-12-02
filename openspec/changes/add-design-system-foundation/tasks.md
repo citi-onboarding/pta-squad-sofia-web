@@ -73,9 +73,17 @@ reason. Each new component enters the showcase in the same section.
 - [x] 9.2 Green: complete the showcase and fix what axe, the keyboard, and 390px show
 - [x] 9.3 Refactor with the tests green
 
+- [x] 9.4 Red: shadow, focus ring, screen widths, message duration, and eyebrow of `DESIGN.md`
+- [x] 9.5 Green: the tokens above and the pieces that use them
+- [x] 9.6 Refactor with the tests green
+
+- [x] 9.7 Red: the seven points of the third hardening (table, color field, disabled field, long text)
+- [x] 9.8 Green: the seven points
+- [x] 9.9 Refactor with the tests green
+
 ## 10. Consolidation
 
-- [ ] 10.1 Compare the showcase with the prototype on desktop and at 390px, and take screenshots side by side
+- [x] 10.1 Compare the showcase with the prototype on desktop and at 390px, and take screenshots side by side
 - [x] 10.2 Confirm that no color or size code is outside `globals.css`
 - [x] 10.3 Update `README.md` with the showcase and the two end-to-end servers
 - [ ] 10.4 Run `pnpm format:check`, `pnpm verify` (typecheck, lint, tests, specs, skills), `pnpm test:coverage`, `pnpm build`, `pnpm test:datetime-timezones`, and `pnpm test:e2e`

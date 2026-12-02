@@ -2,7 +2,7 @@ import { Toast } from "@base-ui/react/toast";
 import { useEffect, useMemo, useRef } from "react";
 import type { ReactNode } from "react";
 
-import { ToastContext } from "./use-toast";
+import { TOAST_DURATION_MS, ToastContext } from "./use-toast";
 
 type ToastProviderProps = {
   children: ReactNode;
@@ -12,7 +12,6 @@ type Kind = "success" | "failure";
 
 type Message = Toast.Root.ToastObject<{ kind: Kind }>;
 
-const SUCCESS_DURATION_MS = 2_600;
 const NO_TIME_LIMIT = 0;
 
 const KIND_STYLES = {
@@ -109,7 +108,7 @@ function ToastMessage({ message }: { message: Message }) {
       <Toast.Root
         toast={message}
         swipeDirection={[]}
-        className="pointer-events-auto max-h-full overflow-y-auto rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        className="pointer-events-auto max-h-full overflow-y-auto rounded-xl shadow-float focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
         <Toast.Content
           className={`flex items-center gap-md rounded-xl py-sm pr-sm pl-lg ${styles.card}`}
@@ -148,7 +147,7 @@ function ToastMessages({ children }: ToastProviderProps) {
       add({
         title: text,
         data: { kind },
-        timeout: kind === "success" ? SUCCESS_DURATION_MS : NO_TIME_LIMIT,
+        timeout: kind === "success" ? TOAST_DURATION_MS : NO_TIME_LIMIT,
       });
     }
 

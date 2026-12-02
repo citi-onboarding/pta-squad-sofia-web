@@ -9,8 +9,8 @@ export type PageHeaderProps = {
 };
 
 const TITLE_CLASSES = {
-  entry: "text-display-mobile md:text-display",
-  work: "text-display-mobile md:text-title-page",
+  entry: "text-display-mobile tablet:text-display",
+  work: "text-display-mobile tablet:text-title-page",
 } as const;
 
 export function PageHeader({
@@ -23,9 +23,7 @@ export function PageHeader({
   return (
     <div className="flex flex-wrap items-end justify-between gap-lg">
       <div className="flex min-w-0 flex-col gap-sm wrap-anywhere">
-        {eyebrow ? (
-          <p className="text-eyebrow text-muted uppercase">{eyebrow}</p>
-        ) : null}
+        {eyebrow ? <p className="text-eyebrow text-muted">{eyebrow}</p> : null}
         <h1 className={`text-primary ${TITLE_CLASSES[variant]}`}>{title}</h1>
         {description ? (
           <p className="max-w-prose text-body text-muted">{description}</p>

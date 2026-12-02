@@ -54,4 +54,8 @@ See "Design system" in `README.md`.
 
 - The spacing tokens change Tailwind widths such as `max-w-2xl`; a test forbids
   them.
+- Screen widths are only `tablet` (760px), `desktop-sm` (1024px), and `desktop`
+  (1200px). Tailwind's `sm:`, `md:`, `lg:`, and `xl:` no longer exist and would do
+  nothing, so a test forbids them.
+- Secondary table columns hide below 1024px, following `DESIGN.md`.
 - Drawers and dialogs must respect an Esc already used by a message.

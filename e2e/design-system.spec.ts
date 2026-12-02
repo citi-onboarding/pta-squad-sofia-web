@@ -54,14 +54,17 @@ test("uses Manrope for titles and Inter for the rest, without other servers", as
     /^"Inter Variable"/,
   );
 
-  const loaded = await page.evaluate(() =>
-    [...document.fonts]
-      .filter((font) => font.status === "loaded")
-      .map((font) => font.family.replaceAll('"', "")),
-  );
-  expect(loaded).toEqual(
-    expect.arrayContaining(["Manrope Variable", "Inter Variable"]),
-  );
+  // The browser asks for a font only after it lays out text that uses it, so
+  // the list is read until both arrive.
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        [...document.fonts]
+          .filter((font) => font.status === "loaded")
+          .map((font) => font.family.replaceAll('"', "")),
+      ),
+    )
+    .toEqual(expect.arrayContaining(["Manrope Variable", "Inter Variable"]));
   expect(otherServers).toEqual([]);
 });
 

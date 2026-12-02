@@ -63,11 +63,11 @@ export function Button({
           [describedBy, reason && reasonId].filter(Boolean).join(" ") ||
           undefined
         }
-        className={`inline-flex items-center justify-center gap-sm rounded-pill text-body-strong transition duration-press ease-press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${SIZE_CLASSES[size]} ${colors} ${press} ${className}`}
+        className={`inline-flex max-w-full items-center justify-center gap-sm rounded-pill text-body-strong wrap-anywhere transition duration-press ease-press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${SIZE_CLASSES[size]} ${colors} ${press} ${className}`}
         onClick={handleClick}
       />
       {reason ? (
-        <span id={reasonId} className="text-small text-muted">
+        <span id={reasonId} className="text-small wrap-anywhere text-muted">
           {reason}
         </span>
       ) : null}

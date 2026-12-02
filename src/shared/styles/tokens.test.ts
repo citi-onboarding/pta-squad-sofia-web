@@ -2,6 +2,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { TOAST_DURATION_MS } from "@/shared/ui/use-toast";
+
 const design = readFileSync("DESIGN.md", "utf8").replaceAll("\r\n", "\n");
 const css = readFileSync("src/shared/styles/globals.css", "utf8");
 
@@ -71,12 +73,18 @@ const sourceFiles = readdirSync("src", { recursive: true, encoding: "utf8" })
   });
 
 describe("design tokens", () => {
-  it.each(["colors", "typography", "spacing", "rounded", "motion"])(
-    "reads the section %s of DESIGN.md",
-    (section) => {
-      expect(tokensOf(section)).not.toEqual([]);
-    },
-  );
+  it.each([
+    "colors",
+    "typography",
+    "spacing",
+    "rounded",
+    "motion",
+    "focus-ring",
+    "shadow",
+    "breakpoints",
+  ])("reads the section %s of DESIGN.md", (section) => {
+    expect(tokensOf(section)).not.toEqual([]);
+  });
 
   it.each(tokensOf("colors"))("has the color %s", (name, value) => {
     expect(theme.get(`--color-${name}`)).toBe(normalize(value));
@@ -145,6 +153,53 @@ describe("design tokens", () => {
       motion[`${name}-duration`],
     );
     expect(theme.get(`--ease-${name}`)).toBe(motion[`${name}-timingFunction`]);
+  });
+
+  it("uses the message duration of DESIGN.md", () => {
+    const motion = Object.fromEntries(tokensOf("motion"));
+
+    expect(`${TOAST_DURATION_MS}ms`).toBe(motion["toast-duration"]);
+  });
+
+  it.each(tokensOf("shadow"))("has the shadow %s", (name, value) => {
+    expect(theme.get(`--shadow-${name}`)).toBe(normalize(value));
+  });
+
+  it("has the focus ring", () => {
+    const [[, value] = ["", ""]] = tokensOf("focus-ring");
+
+    expect(theme.get("--shadow-focus-ring")).toBe(normalize(value));
+  });
+
+  it.each(tokensOf("breakpoints"))("has the screen width %s", (name, value) => {
+    expect(theme.get(`--breakpoint-${name}`)).toBe(normalize(value));
+  });
+
+  it("has only the screen widths of DESIGN.md", () => {
+    expect(css).toMatch(/--breakpoint-\*:\s*initial;/);
+    expect(
+      [...theme.keys()].filter((name) => name.startsWith("--breakpoint-")),
+    ).toEqual(tokensOf("breakpoints").map(([name]) => `--breakpoint-${name}`));
+  });
+
+  // Container queries (@md:) follow the width of the piece and are left out.
+  it.each(sourceFiles)(
+    "has no screen width outside DESIGN.md in %s",
+    (_file, source) => {
+      expect(source).not.toMatch(
+        /(?<![\w@-])(?:max-|min-)?(?:sm|md|lg|xl|2xl):(?=\S)/,
+      );
+      expect(source).not.toMatch(/(?<![\w@-])(?:max|min)-\[[^\]]*\]:/);
+    },
+  );
+
+  it("puts the uppercase of the eyebrow in its style", () => {
+    const style = Object.fromEntries(tokensOf("typography"));
+    const utility = css.match(/@utility text-eyebrow \{([^}]*)\}/)?.[1] ?? "";
+
+    expect(normalize(utility)).toBe(
+      `text-transform: ${style["eyebrow-textTransform"]};`,
+    );
   });
 
   it("uses Manrope for titles and Inter for the rest, served by the project", () => {

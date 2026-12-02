@@ -7,6 +7,11 @@ export type TextFieldProps = Omit<ComponentProps<"input">, "aria-invalid"> & {
   error?: string;
 };
 
+const STATE_CLASSES = {
+  editable: "bg-surface text-primary",
+  disabled: "cursor-not-allowed bg-fill text-disabled-ink",
+} as const;
+
 export function TextField({
   label,
   helpText,
@@ -20,6 +25,7 @@ export function TextField({
   const fieldId = id ?? generatedId;
   const helpId = `${fieldId}-help`;
   const errorId = `${fieldId}-error`;
+  const state = props.disabled ? "disabled" : "editable";
   const descriptions = [
     describedBy,
     helpText && helpId,
@@ -27,7 +33,7 @@ export function TextField({
   ].filter(Boolean);
 
   return (
-    <div className="flex min-w-0 flex-col gap-sm">
+    <div className="flex min-w-0 flex-col gap-sm wrap-anywhere">
       <label htmlFor={fieldId} className="text-label text-primary">
         {label}
       </label>
@@ -36,7 +42,7 @@ export function TextField({
         id={fieldId}
         aria-invalid={error ? true : undefined}
         aria-describedby={descriptions.join(" ") || undefined}
-        className={`h-12.5 w-full rounded-md border bg-surface px-md text-base text-primary outline-hidden transition duration-quick ease-quick focus:ring-4 focus:ring-primary/12 md:text-body ${error ? "border-status-error-ink" : "border-field-border focus:border-primary"} ${className}`}
+        className={`h-12.5 w-full rounded-md border px-md text-base outline-hidden ${STATE_CLASSES[state]} transition duration-quick ease-quick focus:shadow-focus-ring tablet:text-body ${error ? "border-status-error-ink" : "border-field-border focus:border-primary"} ${className}`}
       />
       {helpText ? (
         <p id={helpId} className="text-small text-muted">

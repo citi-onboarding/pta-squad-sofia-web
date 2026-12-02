@@ -54,7 +54,7 @@ const TEXT_STYLES = {
   "body-strong": "text-body-strong",
   label: "text-label",
   small: "text-small",
-  eyebrow: "text-eyebrow uppercase",
+  eyebrow: "text-eyebrow",
   search: "text-search",
   tag: "text-tag",
   document: "text-document font-document",
@@ -94,7 +94,7 @@ export function DesignSystemTokens() {
   return (
     <>
       <Section title="Cores">
-        <ul className="grid grid-cols-2 gap-md md:grid-cols-4 xl:grid-cols-6">
+        <ul className="grid grid-cols-2 gap-md tablet:grid-cols-4 desktop:grid-cols-6">
           {Object.entries(COLORS).map(([name, className]) => (
             <li key={name}>
               <div
@@ -135,7 +135,7 @@ export function DesignSystemTokens() {
       </Section>
 
       <Section title="Cantos">
-        <ul className="grid grid-cols-2 gap-md md:grid-cols-6">
+        <ul className="grid grid-cols-2 gap-md tablet:grid-cols-6">
           {Object.entries(CORNERS).map(([name, className]) => (
             <li key={name}>
               <div

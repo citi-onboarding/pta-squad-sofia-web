@@ -39,7 +39,47 @@ const ORDERS: Order[] = [
     status: "INVOICED",
     total: "R$ 985,50",
   },
+  {
+    id: "1040",
+    customer: "Distribuidora Capibaribe",
+    city: "Olinda",
+    status: "AWAITING_FINANCE",
+    total: "R$ 1.385.614,00",
+  },
 ];
+
+// An email address is the usual long text without spaces.
+const LONG_TEXT =
+  "financeiro.construtoramaracatuengenhariaeincorporacoes@empresa.com.br";
+
+const LONG_COLUMNS: DataTableColumn<Order>[] = [
+  { key: "customer", header: LONG_TEXT, render: () => LONG_TEXT },
+];
+
+function LongText() {
+  return (
+    <div className="grid gap-md">
+      <Button>{LONG_TEXT}</Button>
+      <Button disabled disabledReason={LONG_TEXT}>
+        Enviar
+      </Button>
+      <TextField label={LONG_TEXT} helpText={LONG_TEXT} error={LONG_TEXT} />
+      <div>
+        <Tag>{LONG_TEXT}</Tag>
+      </div>
+      <ColorField label={LONG_TEXT} value="R$ 1,00">
+        <p className="relative mt-sm text-small">{LONG_TEXT}</p>
+      </ColorField>
+      <DataTable
+        caption="Texto longo"
+        columns={LONG_COLUMNS}
+        rows={ORDERS.slice(0, 1)}
+        getRowKey={getOrderId}
+        emptyState={EMPTY_ORDERS}
+      />
+    </div>
+  );
+}
 
 const COLUMNS: DataTableColumn<Order>[] = [
   { key: "customer", header: "Cliente", render: (order) => order.customer },
@@ -158,7 +198,7 @@ export function DesignSystemPieces() {
       </Section>
 
       <Section title="Campos">
-        <div className="grid gap-lg md:grid-cols-2">
+        <div className="grid gap-lg tablet:grid-cols-2">
           <TextField label="E-mail" type="email" />
           <TextField
             label="Senha"
@@ -176,7 +216,7 @@ export function DesignSystemPieces() {
       </Section>
 
       <Section title="Avisos">
-        <div className="grid gap-md md:grid-cols-2">
+        <div className="grid gap-md tablet:grid-cols-2">
           <Alert tone="attention" title="Passa do limite em R$ 3.200,00">
             Disponível R$ 8.400,00 · total R$ 11.600,00.
           </Alert>
@@ -248,11 +288,12 @@ export function DesignSystemPieces() {
         <div className="grid gap-md">
           <ColorField label="Limite disponível" value="R$ 22.000,00" />
           <ColorField label="Faturamento da semana" value="R$ 1.385.614,00" />
+          <ColorField label="Faturamento do mês" value="R$ 9.999.999,99" />
         </div>
       </Section>
 
       <Section title="Status do pedido">
-        <ul className="grid gap-sm md:grid-cols-3">
+        <ul className="grid gap-sm tablet:grid-cols-3">
           {[...Object.keys(ORDER_STATUSES), "ON_HOLD"].map((status) => (
             <li key={status}>
               <StatusBadge status={status} />
@@ -274,6 +315,10 @@ export function DesignSystemPieces() {
 
       <Section title="Mensagens">
         <Messages />
+      </Section>
+
+      <Section title="Texto longo">
+        <LongText />
       </Section>
     </>
   );

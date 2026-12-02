@@ -7,8 +7,8 @@ interface pieces and order status names, so screens look and behave alike.
 
 ### Requirement: DistriLux identity
 
-The portal SHALL use the colors, fonts, text sizes, spacing, corners, and
-motion times defined in `DESIGN.md`.
+The portal SHALL use the colors, fonts, text sizes, spacing, corners, shadow,
+focus ring, screen widths, and motion times defined in `DESIGN.md`.
 
 #### Scenario: Values match the design document
 
@@ -29,6 +29,16 @@ motion times defined in `DESIGN.md`.
 
 - **WHEN** the person asked the system for reduced motion
 - **THEN** interface changes are instant
+
+#### Scenario: Screen widths
+
+- **WHEN** a piece changes with the width of the screen
+- **THEN** it changes only at 760, 1024, or 1200px
+
+#### Scenario: Small label above a number or section
+
+- **WHEN** a text uses the `eyebrow` style
+- **THEN** it is in uppercase
 
 #### Scenario: Page width names
 
@@ -85,6 +95,11 @@ and error message.
 - **WHEN** a field has an error
 - **THEN** it has a red border and the error sentence
 
+#### Scenario: Disabled field
+
+- **WHEN** a field is disabled
+- **THEN** it has the `fill` background and gray text
+
 #### Scenario: Typed text on mobile
 
 - **WHEN** the screen is 390px wide
@@ -105,10 +120,45 @@ on the right, that shows at most 50 rows.
 - **WHEN** the table receives 51 rows
 - **THEN** it shows the first 50 and asks the person to refine the search
 
+#### Scenario: Secondary columns
+
+- **WHEN** the screen is narrower than 1024px
+- **THEN** the secondary columns are hidden
+
 #### Scenario: Row that opens a detail
 
 - **WHEN** the person clicks anywhere on the row or presses Enter on it
 - **THEN** the screen is told once which row was chosen
+
+#### Scenario: Row chosen twice by accident
+
+- **WHEN** the person double-clicks the row or holds Enter on it
+- **THEN** the screen is told once
+
+#### Scenario: Control inside a row
+
+- **WHEN** the person uses a button, link, expandable part, or other focusable element inside a row
+- **THEN** only that element acts, and the row does not open
+
+#### Scenario: Main column
+
+- **WHEN** the first column is marked as secondary
+- **THEN** it stays visible at every width, so the row can still be opened by keyboard
+
+#### Scenario: Value on a narrow screen
+
+- **WHEN** the table is shown at 320 or 390px
+- **THEN** each value stays on one line
+
+#### Scenario: Table wider than the screen
+
+- **WHEN** the main column, the status, and the value do not fit, as at 320px
+- **THEN** the main column keeps at least 96px and the table scrolls sideways inside its own area, while the page does not
+
+#### Scenario: Table that fits
+
+- **WHEN** the table fits the screen, as at 390px
+- **THEN** it does not scroll sideways
 
 #### Scenario: Loading
 
@@ -228,6 +278,11 @@ The portal SHALL offer a page header, a section, a tag, and a color field.
 - **WHEN** a color field is shown
 - **THEN** it shows the label and the number in white on navy, and the orange circle is hidden from screen readers
 
+#### Scenario: Long value on a narrow screen
+
+- **WHEN** a color field shows a value up to `R$ 9.999.999,99` at 320px
+- **THEN** the number stays whole on one line, inside the block, and out of the orange circle
+
 #### Scenario: Tag
 
 - **WHEN** a value comes from the spreadsheets
@@ -242,6 +297,11 @@ screen readers.
 
 - **WHEN** an action succeeds
 - **THEN** a centered card appears and closes by itself after 2.6 seconds
+
+#### Scenario: Message over the screen
+
+- **WHEN** a success or failure message is open
+- **THEN** it has the shadow of what floats
 
 #### Scenario: Mouse over the success message
 
@@ -372,6 +432,11 @@ SHALL NOT offer it in production.
 
 - **WHEN** `/design-system` is opened in development
 - **THEN** every piece is shown in all its states
+
+#### Scenario: Long text without spaces
+
+- **WHEN** a piece receives a long text without spaces, such as an email address, at 320px
+- **THEN** the text wraps and the page has no horizontal scroll
 
 #### Scenario: Production
 

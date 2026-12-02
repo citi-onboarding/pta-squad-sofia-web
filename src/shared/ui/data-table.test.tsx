@@ -170,6 +170,76 @@ describe("DataTable", () => {
     expect(onRowClick).not.toHaveBeenCalled();
   });
 
+  it("does not open the row from other focusable elements inside it", async () => {
+    const user = userEvent.setup();
+    const onRowClick = vi.fn();
+    const onMenu = vi.fn();
+    renderTable({
+      onRowClick,
+      columns: [
+        ...COLUMNS,
+        {
+          key: "more",
+          header: "Mais",
+          render: (row) => (
+            <>
+              <span role="button" tabIndex={0} onClick={onMenu}>
+                Menu {row.customer}
+              </span>
+              <details>
+                <summary>Itens {row.customer}</summary>
+                Cabo
+              </details>
+            </>
+          ),
+        },
+      ],
+    });
+
+    await user.click(screen.getByRole("button", { name: "Menu Cliente 1" }));
+    await user.click(screen.getByText("Itens Cliente 1"));
+
+    expect(onMenu).toHaveBeenCalledTimes(1);
+    expect(onRowClick).not.toHaveBeenCalled();
+  });
+
+  it("opens the row once on a double click", async () => {
+    const user = userEvent.setup();
+    const onRowClick = vi.fn();
+    renderTable({ onRowClick });
+
+    await user.dblClick(screen.getByText("R$ 1,00"));
+    await user.dblClick(screen.getByRole("button", { name: "Cliente 2" }));
+
+    expect(onRowClick).toHaveBeenCalledTimes(2);
+  });
+
+  it("opens the row once while Enter is held", async () => {
+    const user = userEvent.setup();
+    const onRowClick = vi.fn();
+    renderTable({ onRowClick });
+
+    screen.getByRole("button", { name: "Cliente 1" }).focus();
+    await user.keyboard("{Enter>3/}");
+
+    expect(onRowClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("never hides the first column", () => {
+    const [customer, ...rest] = COLUMNS;
+    renderTable({
+      onRowClick: vi.fn(),
+      columns: [{ ...customer!, secondary: true }, ...rest],
+    });
+
+    expect(
+      screen.getByRole("columnheader", { name: "Cliente" }),
+    ).not.toHaveClass("max-desktop-sm:hidden");
+    expect(
+      screen.getByRole("button", { name: "Cliente 1" }).closest("th"),
+    ).not.toHaveClass("max-desktop-sm:hidden");
+  });
+
   it("does not open the row when the person is selecting its text", () => {
     const onRowClick = vi.fn();
     renderTable({ onRowClick });
@@ -193,10 +263,10 @@ describe("DataTable", () => {
     renderTable();
 
     expect(screen.getByRole("columnheader", { name: "Cidade" })).toHaveClass(
-      "max-md:hidden",
+      "max-desktop-sm:hidden",
     );
     expect(screen.getAllByText("Recife")[0]?.closest("td")).toHaveClass(
-      "max-md:hidden",
+      "max-desktop-sm:hidden",
     );
   });
 });

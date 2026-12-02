@@ -93,7 +93,10 @@ test("field: shape, label, focus, and error", async ({ page }) => {
 
   await field.focus();
   await expect(field).toHaveCSS("border-color", NAVY);
-  await expect(field).toHaveCSS("box-shadow", /0px 0px 0px 4px/);
+  await expect(field).toHaveCSS(
+    "box-shadow",
+    /rgba\(17, 36, 59, 0\.12\) 0px 0px 0px 4px/,
+  );
 
   await expect(invalid).toHaveCSS("border-color", RED);
   await expect(
@@ -218,6 +221,44 @@ test("page header: titles become smaller on mobile", async ({ page }) => {
   }
 });
 
+for (const [width, size] of [
+  [759, "36px"],
+  [760, "40px"],
+] as const) {
+  test(`page header: the work title at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+
+    await expect(page.getByText("Aprovações", { exact: true })).toHaveCSS(
+      "font-size",
+      size,
+    );
+  });
+}
+
+for (const [width, isVisible] of [
+  [1023, false],
+  [1024, true],
+] as const) {
+  test(`table: secondary columns at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+
+    await expect(
+      page.getByRole("columnheader", { name: "Cidade" }).first(),
+    ).toBeVisible({ visible: isVisible });
+  });
+}
+
+test("button: focus is a navy outline away from the edge", async ({ page }) => {
+  // Without motion, the focus style is complete as soon as it is read.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const button = page.getByRole("button", { name: "Atualizar" });
+  await page.keyboard.press("Tab");
+  await button.focus();
+
+  await expect(button).toHaveCSS("outline", `2px solid ${NAVY}`);
+  await expect(button).toHaveCSS("outline-offset", "2px");
+});
+
 test("section: 2px navy rule and title", async ({ page }) => {
   const section = group(page, "Botões");
 
@@ -282,6 +323,167 @@ test("color field: the number stays on one line on mobile", async ({
   expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(
     (block?.x ?? 0) + (block?.width ?? 0),
   );
+});
+
+for (const width of [320, 390]) {
+  test(`color field: long values stay whole and out of the circle at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const blocks = group(page, "Bloco de cor").locator(".bg-primary");
+    await expect(blocks).toHaveCount(3);
+
+    const problems = await blocks.evaluateAll((elements) =>
+      elements.flatMap((block) => {
+        const value = block.querySelectorAll("p")[1];
+        const circle = block.querySelector('[aria-hidden="true"]');
+
+        if (!value || !circle) {
+          return ["missing parts"];
+        }
+
+        const range = document.createRange();
+        range.selectNodeContents(value);
+        const text = range.getBoundingClientRect();
+        const box = block.getBoundingClientRect();
+        const round = circle.getBoundingClientRect();
+        const name = value.textContent ?? "";
+        const found: string[] = [];
+
+        if (value.getClientRects().length !== 1) {
+          found.push(`${name}: more than one line`);
+        }
+        if (text.right > box.right || text.left < box.left) {
+          found.push(`${name}: outside the block`);
+        }
+        if (text.right > round.left && text.top < round.bottom) {
+          found.push(`${name}: under the circle`);
+        }
+
+        return found;
+      }),
+    );
+    expect(problems).toEqual([]);
+  });
+
+  test(`table: status words stay whole at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const table = page.getByRole("table", { name: "Pedidos de exemplo" });
+
+    const broken = await table.locator("[data-tone]").evaluateAll((badges) =>
+      badges.flatMap((badge) => {
+        const text = [...badge.childNodes]
+          .flatMap((node) => [...node.childNodes, node])
+          .find(
+            (node) =>
+              node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
+          );
+
+        if (!text?.textContent) {
+          return [];
+        }
+
+        const content = text.textContent;
+        let start = 0;
+
+        return content.split(" ").flatMap((word) => {
+          const range = document.createRange();
+          range.setStart(text, start);
+          range.setEnd(text, start + word.length);
+          start += word.length + 1;
+          const tops = new Set(
+            [...range.getClientRects()].map((rect) => Math.round(rect.top)),
+          );
+
+          return tops.size > 1 ? [word] : [];
+        });
+      }),
+    );
+    expect(broken).toEqual([]);
+  });
+
+  test(`table: each value on one line at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const table = page.getByRole("table", { name: "Pedidos de exemplo" });
+
+    for (const value of ["R$ 11.600,00", "R$ 985,50", "R$ 1.385.614,00"]) {
+      const lines = await table
+        .getByText(value, { exact: true })
+        .evaluate((cell) => {
+          const range = document.createRange();
+          range.selectNodeContents(cell);
+
+          return new Set(
+            [...range.getClientRects()].map((rect) => Math.round(rect.top)),
+          ).size;
+        });
+      expect(lines, value).toBe(1);
+    }
+  });
+}
+
+for (const [width, scrolls] of [
+  [320, true],
+  [390, false],
+] as const) {
+  test(`table: scrolls inside its own area at ${width}px only when it does not fit`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const table = page.getByRole("table", { name: "Pedidos de exemplo" });
+    const header = table.getByRole("columnheader", { name: "Cliente" });
+
+    const area = await table.evaluate((element) => {
+      const parent = element.parentElement as HTMLElement;
+
+      return {
+        overflowX: getComputedStyle(parent).overflowX,
+        scrolls: parent.scrollWidth > parent.clientWidth,
+      };
+    });
+    expect(area.overflowX).toBe("auto");
+    expect(area.scrolls).toBe(scrolls);
+    expect((await header.boundingBox())?.width).toBeGreaterThanOrEqual(96);
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+}
+
+test("table at 320px: no accessibility violations", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await expect(group(page, "Tabela")).toBeVisible();
+
+  const accessibility = await new AxeBuilder({ page })
+    .include("[aria-labelledby] table")
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(accessibility.violations).toEqual([]);
+});
+
+for (const [label, background, color] of [
+  ["Campo desabilitado", "rgb(233, 237, 242)", "rgb(122, 135, 153)"],
+] as const) {
+  test(`field: ${label}`, async ({ page }) => {
+    const field = page.getByLabel(label, { exact: true });
+
+    await expect(field).toHaveCSS("background-color", background);
+    await expect(field).toHaveCSS("color", color);
+  });
+}
+
+test("every piece at 320px, with long text: no horizontal scroll", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await expect(group(page, "Texto longo")).toBeVisible();
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
 });
 
 test("every control shows focus by keyboard", async ({ page }) => {

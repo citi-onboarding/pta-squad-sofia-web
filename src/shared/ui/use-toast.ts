@@ -1,5 +1,7 @@
 import { createContext, useContext } from "react";
 
+export const TOAST_DURATION_MS = 2_600;
+
 export type ToastApi = {
   showSuccess: (text: string) => void;
   showFailure: (text: string) => void;

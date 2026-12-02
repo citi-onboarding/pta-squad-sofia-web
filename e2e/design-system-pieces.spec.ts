@@ -28,6 +28,9 @@ const STATUSES = [
   ["ON_HOLD", NEUTRAL],
 ] as const;
 
+const FLOAT_SHADOW =
+  /rgba\(17, 36, 59, 0\.06\) 0px 1px 2px 0px, rgba\(17, 36, 59, 0\.25\) 0px 24px 48px -16px$/;
+
 const LONG_FAILURE = /^O ERP recusou/;
 
 async function showMessage(page: Page, button: string) {
@@ -104,6 +107,8 @@ test("shows a success as a green card in the center of the screen", async ({
   await expect(card).toHaveCSS("border-color", OK.word);
   await expect(card).toHaveCSS("border-radius", "18px");
   await expect(card).toHaveCSS("color", NAVY);
+  // The outer element scrolls, so a shadow inside it would be cut off.
+  await expect(card.locator("..")).toHaveCSS("box-shadow", FLOAT_SHADOW);
   await expect(card.locator("svg")).toHaveCount(1);
 
   const box = await card.boundingBox();
@@ -127,6 +132,7 @@ test("shows a failure as a navy bar at the bottom of the screen", async ({
 
   await expect(bar).toHaveCSS("background-color", NAVY);
   await expect(bar).toHaveCSS("color", WHITE);
+  await expect(bar.locator("..")).toHaveCSS("box-shadow", FLOAT_SHADOW);
   await expect(bar.locator("svg")).toHaveCount(1);
 
   const box = await bar.boundingBox();
