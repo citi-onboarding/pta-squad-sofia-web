@@ -5,6 +5,7 @@ import { useLastSync } from "@/shared/lib/sync-status/use-last-sync";
 import { Button } from "@/shared/ui/button";
 import { LastSyncBadge } from "@/shared/ui/last-sync-badge";
 
+import { initialOf } from "../initial-of";
 import { ROLE_LABELS } from "../role-label";
 import { menuFor, newOrderFor, routeAccess } from "../route-access";
 import type { MenuItem, RouteAccess } from "../route-access";
@@ -93,9 +94,17 @@ export function AppLayout({
         ) : null}
         <div className="mt-auto flex flex-col gap-md border-t border-line pt-md">
           {badge}
-          <div className="min-w-0 wrap-anywhere">
-            <p className="text-body-strong text-primary">{name}</p>
-            <p className="text-small text-muted">{role}</p>
+          <div className="flex items-center gap-sm">
+            <span
+              aria-hidden="true"
+              className="inline-flex size-9 shrink-0 items-center justify-center rounded-pill bg-primary text-small font-bold text-on-primary"
+            >
+              {initialOf(name)}
+            </span>
+            <div className="min-w-0 wrap-anywhere">
+              <p className="text-body-strong text-primary">{name}</p>
+              <p className="text-small text-muted">{role}</p>
+            </div>
           </div>
           <Button onClick={onSignOut}>Sair</Button>
         </div>

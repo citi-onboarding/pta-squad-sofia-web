@@ -63,12 +63,14 @@ export function RequireRole({
     }
 
     case "signed-in":
-      if (!route.roles.includes(snapshot.user.role)) return noAccess;
-      if (!route.ready) return notAvailable;
       // An open page would keep showing what it read with the previous role.
       return (
         <SessionUserContext key={snapshot.user.role} value={snapshot.user}>
-          {children}
+          {!route.roles.includes(snapshot.user.role)
+            ? noAccess
+            : route.ready
+              ? children
+              : notAvailable}
         </SessionUserContext>
       );
   }

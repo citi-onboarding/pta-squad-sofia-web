@@ -206,5 +206,10 @@ and the seed password stays in the developer's terminal:
 ## Pending
 
 - The result of the `e2e` job on GitHub, after the push.
+- Prototype adjustments left for after this pull request: a "Mostrar" and
+  "Ocultar" password button; a "Você saiu do portal" notice after signing out;
+  "Sair" as an icon button next to the name in the sidebar; the account on mobile
+  as a panel from the bottom; and the home with the name, the date, and the title
+  "Início".
 - If #8 is merged with squash, rebase this branch with `--onto develop` before
   this pull request is merged.

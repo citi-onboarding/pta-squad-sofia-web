@@ -97,7 +97,13 @@ export function LoginForm({ session, expired }: LoginFormProps) {
     >
       {message ? (
         <Alert
-          tone={message === "expired" ? "info" : "error"}
+          tone={
+            message === "expired"
+              ? "info"
+              : message === "refused"
+                ? "attention"
+                : "error"
+          }
           title={MESSAGES[message]}
         >
           {null}
@@ -109,6 +115,7 @@ export function LoginForm({ session, expired }: LoginFormProps) {
         name="email"
         type="email"
         autoComplete="username"
+        placeholder="nome@distrilux.com.br"
         autoFocus
         error={errors.email}
       />

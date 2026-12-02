@@ -2,6 +2,8 @@ import { Popover } from "@base-ui/react/popover";
 
 import { Button } from "@/shared/ui/button";
 
+import { initialOf } from "../initial-of";
+
 type AccountMenuProps = {
   name: string;
   role: string;
@@ -15,7 +17,7 @@ export function AccountMenu({ name, role, onSignOut }: AccountMenuProps) {
         aria-label={`Conta de ${name}`}
         className="inline-flex size-11 shrink-0 items-center justify-center rounded-pill bg-primary text-body-strong text-on-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
-        {name.charAt(0).toUpperCase()}
+        {initialOf(name)}
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner
@@ -30,7 +32,9 @@ export function AccountMenu({ name, role, onSignOut }: AccountMenuProps) {
               </Popover.Title>
               <p className="text-small text-muted">{role}</p>
             </div>
-            <Button onClick={onSignOut}>Sair</Button>
+            <Button variant="danger" onClick={onSignOut}>
+              Sair
+            </Button>
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
