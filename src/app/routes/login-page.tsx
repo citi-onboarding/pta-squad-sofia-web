@@ -38,17 +38,17 @@ export function LoginPage({ session }: LoginPageProps) {
 
     case "signed-out":
       return (
-        <main className="flex min-h-screen flex-col lg:flex-row">
-          <div className="flex flex-col justify-between gap-lg bg-primary p-lg text-on-primary lg:flex-[3] lg:p-2xl">
+        <main className="flex min-h-screen flex-col desktop-sm:flex-row">
+          <div className="flex flex-col justify-between gap-lg bg-primary p-lg text-on-primary desktop-sm:flex-[3] desktop-sm:p-2xl">
             <p className="font-display text-title">DistriLux</p>
-            <p className="font-display text-display-mobile lg:text-display">
+            <p className="font-display text-display-mobile desktop-sm:text-display">
               Portal de Pedidos
             </p>
           </div>
-          <div className="flex flex-1 items-center justify-center px-lg py-xl lg:flex-[2]">
+          <div className="flex flex-1 items-center justify-center px-lg py-xl desktop-sm:flex-[2]">
             <div className="flex w-full max-w-95 flex-col gap-lg">
               <div className="flex flex-col gap-sm">
-                <h1 className="text-display-mobile text-primary md:text-title-page">
+                <h1 className="text-display-mobile text-primary tablet:text-title-page">
                   Entrar
                 </h1>
                 <p className="text-body text-muted">

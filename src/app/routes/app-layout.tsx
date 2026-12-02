@@ -54,8 +54,8 @@ export function AppLayout({
 
   // Everything is in the document; the width decides what is shown.
   return (
-    <div className="min-h-screen min-[760px]:flex">
-      <header className="sticky top-0 z-20 flex min-h-15 items-center gap-sm border-b border-line bg-surface px-page-x-mobile min-[760px]:hidden">
+    <div className="min-h-screen tablet:flex">
+      <header className="sticky top-0 z-20 flex min-h-15 items-center gap-sm border-b border-line bg-surface px-page-x-mobile tablet:hidden">
         <p className="font-display text-title text-primary">DistriLux</p>
         <div className="min-w-0 flex-1 text-right">{badge}</div>
         <AccountMenu name={name} role={role} onSignOut={onSignOut} />
@@ -63,7 +63,7 @@ export function AppLayout({
 
       <aside
         aria-label="Barra lateral"
-        className="sticky top-0 hidden h-screen w-sidebar shrink-0 flex-col gap-lg overflow-y-auto border-r border-line bg-surface p-5 pt-7 min-[760px]:flex"
+        className="sticky top-0 hidden h-screen w-sidebar shrink-0 flex-col gap-lg overflow-y-auto border-r border-line bg-surface p-5 pt-7 tablet:flex"
       >
         <p className="px-xs font-display text-title text-primary">DistriLux</p>
         {newOrder ? (
@@ -101,14 +101,14 @@ export function AppLayout({
         </div>
       </aside>
 
-      <div className="min-w-0 flex-1 pb-20 min-[760px]:pb-0">
+      <div className="min-w-0 flex-1 pb-20 tablet:pb-0">
         <Outlet />
       </div>
 
       {tabs.length > 0 ? (
         <nav
           aria-label="Abas"
-          className="fixed inset-x-0 bottom-0 z-20 flex bg-primary px-xs py-sm min-[760px]:hidden"
+          className="fixed inset-x-0 bottom-0 z-20 flex bg-primary px-xs py-sm tablet:hidden"
         >
           {tabs.map((item) => (
             <Link
