@@ -11,9 +11,9 @@
 
 ## 3. Calls and queries
 
-- [ ] 3.1 Red: developer writes the tests for `searchCustomers` and `getCustomer` with MSW (path, query parameter, schema, errors); run them and confirm they fail
-- [ ] 3.2 Green: add `api/search-customers.ts`, `api/get-customer.ts`, the response schemas, and the queries with keys `["customers", "search", q]` and `["customers", code]`
-- [ ] 3.3 Refactor if needed
+- [x] 3.1 Red: developer writes the tests for `searchCustomers` and `getCustomer` with MSW (path, query parameter, schema, errors); run them and confirm they fail
+- [x] 3.2 Green: add `api/search-customers.ts`, `api/get-customer.ts`, the response schemas, and the queries with keys `["customers", "search", q]` and `["customers", code]`
+- [x] 3.3 Refactor if needed
 
 ## 4. Search
 
