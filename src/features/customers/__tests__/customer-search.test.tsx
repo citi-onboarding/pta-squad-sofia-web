@@ -1,0 +1,219 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { act, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { createApiClient } from "@/shared/lib/api/create-client";
+import { createQueryClient } from "@/shared/lib/query/create-query-client";
+import { setErrorReporter } from "@/shared/lib/report-error";
+
+import { CustomerSearch } from "../components/customer-search";
+import type { CustomerSearchProps } from "../components/customer-search";
+
+import { API_URL, maracatuSummary, sobralSummary } from "./customer-fixtures";
+
+// Spec: customers — "Search suggestions" and "Search outcomes".
+// Time is fake so the 300 ms pause is exact; fetch is injected so no real
+// network tick is needed.
+
+type SearchResponder = (q: string) => Response;
+
+const SYNCED_AT = "2026-12-01T14:00:00Z";
+
+function json(body: unknown) {
+  return Response.json(body);
+}
+
+function setup({
+  role = "SELLER",
+  respond = (q: string) =>
+    json({
+      items: q.toLowerCase().includes("mara") ? [maracatuSummary] : [],
+    }),
+}: {
+  role?: CustomerSearchProps["role"];
+  respond?: SearchResponder;
+} = {}) {
+  const searches: string[] = [];
+  let responder = respond;
+  const fetchMock = vi.fn<typeof fetch>(async (input) => {
+    const url = new URL(String(input));
+    if (url.pathname === "/api/v1/erp-sync/status") {
+      return json({ lastSuccessfulSyncAt: SYNCED_AT });
+    }
+    if (url.pathname === "/api/v1/customers") {
+      const q = url.searchParams.get("q") ?? "";
+      searches.push(q);
+      return responder(q);
+    }
+    return new Response(null, { status: 404 });
+  });
+  const onSelect = vi.fn();
+  const user = userEvent.setup({ delay: null });
+
+  render(
+    <QueryClientProvider client={createQueryClient()}>
+      <CustomerSearch
+        client={createApiClient({ baseUrl: API_URL, fetch: fetchMock })}
+        role={role}
+        onSelect={onSelect}
+      />
+    </QueryClientProvider>,
+  );
+
+  return {
+    user,
+    onSelect,
+    searches,
+    respondWith(next: SearchResponder) {
+      responder = next;
+    },
+    input: () => screen.getByRole("combobox", { name: "Buscar cliente" }),
+  };
+}
+
+async function advance(ms: number) {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+}
+
+describe("CustomerSearch", () => {
+  let restoreReporter: () => void;
+
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date("2026-12-01T15:00:00Z") });
+    restoreReporter = setErrorReporter(vi.fn());
+  });
+
+  afterEach(() => {
+    restoreReporter();
+    vi.useRealTimers();
+  });
+
+  it("shows the page title and the last sync badge", async () => {
+    setup();
+    await advance(10);
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Clientes" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Atualizado em 01/12/2026, 11:00"),
+    ).toBeInTheDocument();
+  });
+
+  it("suggests customers 300 ms after the last key", async () => {
+    const { user, input, searches } = setup();
+
+    await user.type(input(), "mara");
+    await advance(250);
+    expect(searches).toEqual([]);
+
+    await advance(60);
+    expect(searches).toEqual(["mara"]);
+    const option = screen.getByRole("option", {
+      name: /Construtora Maracatu Ltda/,
+    });
+    expect(within(option).getByText(/C0001/)).toBeInTheDocument();
+    expect(
+      within(option).getByText(/12\.345\.678\/0001-90/),
+    ).toBeInTheDocument();
+    expect(within(option).getByText(/Recife\/PE/)).toBeInTheDocument();
+    expect(within(option).getByText("Ativo")).toBeInTheDocument();
+  });
+
+  it("does not search with fewer than 2 characters", async () => {
+    const { user, input, searches } = setup();
+
+    await user.type(input(), "m");
+    await advance(1_000);
+
+    expect(searches).toEqual([]);
+    expect(screen.queryByRole("option")).not.toBeInTheDocument();
+  });
+
+  it("calls the API once when maracatu is typed quickly", async () => {
+    const { user, input, searches } = setup();
+
+    await user.type(input(), "ma");
+    await advance(200);
+    await user.type(input(), "ra");
+    await advance(200);
+    await user.type(input(), "catu");
+    await advance(400);
+
+    expect(searches).toEqual(["maracatu"]);
+  });
+
+  it("opens the customer chosen with the arrow keys and Enter", async () => {
+    const { user, input, onSelect } = setup({
+      respond: () => json({ items: [maracatuSummary, sobralSummary] }),
+    });
+
+    await user.type(input(), "constr");
+    await advance(400);
+    await user.keyboard("{ArrowDown}{ArrowDown}{Enter}");
+    await advance(10);
+
+    expect(onSelect).toHaveBeenCalledWith("C0002");
+  });
+
+  it("closes the suggestions with Escape", async () => {
+    const { user, input } = setup();
+
+    await user.type(input(), "mara");
+    await advance(400);
+    expect(screen.getByRole("option")).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+    await advance(500);
+
+    expect(screen.queryByRole("option")).not.toBeInTheDocument();
+  });
+
+  it("tells a seller that nothing was found in their portfolio", async () => {
+    const { user, input } = setup({ role: "SELLER" });
+
+    await user.type(input(), "zzz");
+    await advance(400);
+
+    expect(
+      screen.getByText("Nenhum cliente encontrado na sua carteira"),
+    ).toBeInTheDocument();
+  });
+
+  it.each(["SALES_MANAGER", "FINANCE"] as const)(
+    "tells %s that nothing was found, without mentioning a portfolio",
+    async (role) => {
+      const { user, input } = setup({ role });
+
+      await user.type(input(), "zzz");
+      await advance(400);
+
+      expect(screen.getByText("Nenhum cliente encontrado")).toBeInTheDocument();
+      expect(screen.queryByText(/na sua carteira/)).not.toBeInTheDocument();
+    },
+  );
+
+  it("offers to try again when the search fails, and retries", async () => {
+    const { user, input, respondWith } = setup({
+      respond: () => new Response(null, { status: 503 }),
+    });
+
+    await user.type(input(), "mara");
+    await advance(5_000);
+
+    expect(
+      screen.getByText("Não foi possível buscar agora. Tente de novo."),
+    ).toBeInTheDocument();
+
+    respondWith(() => json({ items: [maracatuSummary] }));
+    await user.click(screen.getByRole("button", { name: "Tentar de novo" }));
+    await advance(10);
+
+    expect(
+      screen.getByRole("option", { name: /Construtora Maracatu Ltda/ }),
+    ).toBeInTheDocument();
+  });
+});
