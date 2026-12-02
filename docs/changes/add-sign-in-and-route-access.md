@@ -117,6 +117,8 @@ updated pull request #8 (`174cfb5`), which already has `DESIGN.md` from #7.
   tests failed, and the report and 9 screenshots were written. The title was
   restored. In that run, `e2e/design-system.spec.ts` (S2-01) failed once and
   passed on retry; it did not fail after the rebase.
+- CI of the pull request, on GitHub: passed, including the `e2e` job, as
+  reported by the author.
 - Real API, local, before the rebase: `e2e/real-api.spec.ts` → 6 passed, as
   reported by the developer who ran it (the password never went through the
   assistant).
@@ -205,7 +207,6 @@ and the seed password stays in the developer's terminal:
 
 ## Pending
 
-- The result of the `e2e` job on GitHub, after the push.
 - Prototype adjustments left for after this pull request: a "Mostrar" and
   "Ocultar" password button; a "Você saiu do portal" notice after signing out;
   "Sair" as an icon button next to the name in the sidebar; the account on mobile
