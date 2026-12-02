@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -13,8 +13,9 @@ import type { CustomerSearchProps } from "../components/customer-search";
 import { API_URL, maracatuSummary, sobralSummary } from "./customer-fixtures";
 
 // Spec: customers — "Search suggestions" and "Search outcomes".
-// Time is fake so the 300 ms pause is exact; fetch is injected so no real
-// network tick is needed.
+// Time is fake so the 300 ms pause is controlled; fetch is injected so no real
+// network tick is needed. shouldAdvanceTime keeps the fake clock moving, because
+// Testing Library waits on a setTimeout(0) that it only advances under Jest.
 
 type SearchResponder = (q: string) => Response;
 
@@ -49,7 +50,9 @@ function setup({
     return new Response(null, { status: 404 });
   });
   const onSelect = vi.fn();
-  const user = userEvent.setup({ delay: null });
+  const user = userEvent.setup({
+    advanceTimers: (ms) => vi.advanceTimersByTime(ms),
+  });
 
   render(
     <QueryClientProvider client={createQueryClient()}>
@@ -72,6 +75,14 @@ function setup({
   };
 }
 
+// Base UI ends its status text with a word joiner (U+2060) so screen readers
+// announce it again; compare without it.
+function statusText(text: string) {
+  return (_content: string, element: Element | null) =>
+    element?.getAttribute("role") === "status" &&
+    element.textContent?.replace(/⁠/g, "") === text;
+}
+
 async function advance(ms: number) {
   await act(async () => {
     await vi.advanceTimersByTimeAsync(ms);
@@ -82,7 +93,10 @@ describe("CustomerSearch", () => {
   let restoreReporter: () => void;
 
   beforeEach(() => {
-    vi.useFakeTimers({ now: new Date("2026-12-01T15:00:00Z") });
+    vi.useFakeTimers({
+      now: new Date("2026-12-01T15:00:00Z"),
+      shouldAdvanceTime: true,
+    });
     restoreReporter = setErrorReporter(vi.fn());
   });
 
@@ -107,12 +121,12 @@ describe("CustomerSearch", () => {
     const { user, input, searches } = setup();
 
     await user.type(input(), "mara");
-    await advance(250);
+    await advance(200);
     expect(searches).toEqual([]);
 
-    await advance(60);
+    await advance(150);
     expect(searches).toEqual(["mara"]);
-    const option = screen.getByRole("option", {
+    const option = await screen.findByRole("option", {
       name: /Construtora Maracatu Ltda/,
     });
     expect(within(option).getByText(/C0001/)).toBeInTheDocument();
@@ -153,10 +167,10 @@ describe("CustomerSearch", () => {
 
     await user.type(input(), "constr");
     await advance(400);
+    await screen.findAllByRole("option");
     await user.keyboard("{ArrowDown}{ArrowDown}{Enter}");
-    await advance(10);
 
-    expect(onSelect).toHaveBeenCalledWith("C0002");
+    await waitFor(() => expect(onSelect).toHaveBeenCalledWith("C0002"));
   });
 
   it("closes the suggestions with Escape", async () => {
@@ -164,12 +178,13 @@ describe("CustomerSearch", () => {
 
     await user.type(input(), "mara");
     await advance(400);
-    expect(screen.getByRole("option")).toBeInTheDocument();
+    expect(await screen.findByRole("option")).toBeInTheDocument();
 
     await user.keyboard("{Escape}");
-    await advance(500);
 
-    expect(screen.queryByRole("option")).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole("option")).not.toBeInTheDocument(),
+    );
   });
 
   it("tells a seller that nothing was found in their portfolio", async () => {
@@ -179,7 +194,9 @@ describe("CustomerSearch", () => {
     await advance(400);
 
     expect(
-      screen.getByText("Nenhum cliente encontrado na sua carteira"),
+      await screen.findByText(
+        statusText("Nenhum cliente encontrado na sua carteira"),
+      ),
     ).toBeInTheDocument();
   });
 
@@ -191,7 +208,9 @@ describe("CustomerSearch", () => {
       await user.type(input(), "zzz");
       await advance(400);
 
-      expect(screen.getByText("Nenhum cliente encontrado")).toBeInTheDocument();
+      expect(
+        await screen.findByText(statusText("Nenhum cliente encontrado")),
+      ).toBeInTheDocument();
       expect(screen.queryByText(/na sua carteira/)).not.toBeInTheDocument();
     },
   );
@@ -202,18 +221,17 @@ describe("CustomerSearch", () => {
     });
 
     await user.type(input(), "mara");
-    await advance(5_000);
+    await advance(500);
 
     expect(
-      screen.getByText("Não foi possível buscar agora. Tente de novo."),
+      await screen.findByText("Não foi possível buscar agora. Tente de novo."),
     ).toBeInTheDocument();
 
     respondWith(() => json({ items: [maracatuSummary] }));
     await user.click(screen.getByRole("button", { name: "Tentar de novo" }));
-    await advance(10);
 
     expect(
-      screen.getByRole("option", { name: /Construtora Maracatu Ltda/ }),
+      await screen.findByRole("option", { name: /Construtora Maracatu Ltda/ }),
     ).toBeInTheDocument();
   });
 });

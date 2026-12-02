@@ -17,8 +17,8 @@
 
 ## 4. Search
 
-- [ ] 4.1 Red: developer writes the search tests with fake timers: suggestions after 300 ms, nothing under 2 characters, one request per pause, keyboard selection, Escape, empty messages by role, failure and retry, and the badge; run them and confirm they fail
-- [ ] 4.2 Green: add `components/customer-search.tsx` with the Base UI combobox
+- [x] 4.1 Red: developer writes the search tests with fake timers: suggestions after 300 ms, nothing under 2 characters, one request per pause, keyboard selection, Escape, empty messages by role, failure and retry, and the badge; run them and confirm they fail
+- [x] 4.2 Green: add `components/customer-search.tsx` with the Base UI combobox
 - [ ] 4.3 Refactor if needed
 
 ## 5. Profile

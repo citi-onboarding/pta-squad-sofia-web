@@ -28,6 +28,12 @@ describe("customerSearchQueryOptions", () => {
     );
   });
 
+  it("does not retry a failed search; the person retries from the screen", () => {
+    expect(customerSearchQueryOptions({} as ApiClient, "mara").retry).toBe(
+      false,
+    );
+  });
+
   it.each([
     ["", false],
     ["m", false],

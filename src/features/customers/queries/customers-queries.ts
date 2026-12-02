@@ -13,6 +13,8 @@ export function customerSearchQueryOptions(client: ApiClient, text: string) {
     queryKey: ["customers", "search", text],
     queryFn: ({ signal }) => searchCustomers(client, text, signal),
     enabled: text.trim().length >= MIN_SEARCH_LENGTH,
+    // A failed search shows "Tentar de novo" at once instead of retrying silently.
+    retry: false,
   });
 }
 

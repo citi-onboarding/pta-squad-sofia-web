@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+// The signed-in role, handed in by the app layer (features do not read the session).
+export type ViewerRole = "SELLER" | "SALES_MANAGER" | "FINANCE" | "ADMIN";
+
 // Mirrors GET /api/v1/customers and GET /api/v1/customers/:code (API S2-05).
 const cents = z.number().int();
 const calendarDate = z.iso.date();
