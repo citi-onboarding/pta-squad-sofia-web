@@ -86,7 +86,7 @@ reason. Each new component enters the showcase in the same section.
 - [x] 10.1 Compare the showcase with the prototype on desktop and at 390px, and take screenshots side by side
 - [x] 10.2 Confirm that no color or size code is outside `globals.css`
 - [x] 10.3 Update `README.md` with the showcase and the two end-to-end servers
-- [ ] 10.4 Run `pnpm format:check`, `pnpm verify` (typecheck, lint, tests, specs, skills), `pnpm test:coverage`, `pnpm build`, `pnpm test:datetime-timezones`, and `pnpm test:e2e`
+- [x] 10.4 Run `pnpm format:check`, `pnpm verify` (typecheck, lint, tests, specs, skills), `pnpm test:coverage`, `pnpm build`, `pnpm test:datetime-timezones`, and `pnpm test:e2e`
 - [x] 10.5 Run `pnpm exec openspec validate add-design-system-foundation --strict`
 - [x] 10.6 Write `docs/changes/add-design-system-foundation.md` and evaluate an ADR
-- [ ] 10.7 Open the pull request to `develop` with `[task:S2-01]` in the title
+- [x] 10.7 Open the pull request to `develop` with `[task:S2-01]` in the title
