@@ -41,7 +41,7 @@ Each cycle below has its own Red, Green, and Refactor, with a pause before each.
 
 ## 5. Consolidation
 
-- [ ] 5.1 Write "Como registrar uma rota nova" in the README
+- [x] 5.1 Write "Como registrar uma rota nova" in the README
 - [ ] 5.2 Run `pnpm typecheck`, `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, `pnpm test:e2e`, and strict OpenSpec validation
 - [ ] 5.3 Check the real integration locally
 - [ ] 5.4 Write `docs/changes/add-sign-in-and-route-access.md` and confirm the ADR
