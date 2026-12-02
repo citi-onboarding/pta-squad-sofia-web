@@ -25,17 +25,19 @@ const EXPIRED = "Sua sessão expirou. Entre de novo para continuar.";
 const HOME = "Portal de pedidos";
 const NO_ACCESS = "Você não tem acesso a esta página";
 const NOT_AVAILABLE = "Esta página ainda não está disponível";
+const EXPIRY = "2026-12-01T12:15:00.000Z";
+const LATER = "2026-12-01T12:30:00.000Z";
 type Role = (typeof EVERY_ROLE)[number];
 
 function problem(status: number) {
   return () => HttpResponse.json({ status }, { status });
 }
 
-function issued(role: Role) {
+function issued(role: Role, accessTokenExpiresAt = EXPIRY) {
   return () =>
     HttpResponse.json({
       accessToken: "access-token",
-      accessTokenExpiresAt: "2026-12-01T12:15:00.000Z",
+      accessTokenExpiresAt,
       refreshToken: "refresh-token",
       refreshTokenExpiresAt: "2026-12-08T12:00:00.000Z",
       user: {
@@ -103,7 +105,7 @@ function open(...entries: Entry[]) {
     },
     async expire() {
       answer("refresh", problem(401));
-      current = new Date("2026-12-01T12:15:00.000Z");
+      current = new Date(EXPIRY);
       await act(async () => {
         await session.getAuthHeaders().catch(() => undefined);
       });
@@ -474,7 +476,7 @@ describe("session end", () => {
     expect(await screen.findByText(EXPIRED)).toBeInTheDocument();
     expect(at()).toBe("/entrar");
     expect(screen.queryByRole("banner")).not.toBeInTheDocument();
-    answer("login", issued("SELLER"));
+    answer("login", issued("SELLER", LATER));
     await submit();
     expect(await heading(NOT_AVAILABLE)).toBeInTheDocument();
     expect(at()).toBe("/clientes/C0001");
@@ -520,7 +522,7 @@ describe("session end", () => {
     const { expire } = await openAs("FINANCE", "/painel");
     await expire();
 
-    answer("login", issued("SELLER"));
+    answer("login", issued("SELLER", LATER));
     await submit();
 
     expect(await heading(NO_ACCESS)).toBeInTheDocument();

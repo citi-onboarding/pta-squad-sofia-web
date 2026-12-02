@@ -66,7 +66,7 @@ const account = () => strip().getByRole("button", { name: /^Conta de / });
 function links(area: ReturnType<typeof within>) {
   return area
     .queryAllByRole("link")
-    .map((link) => [link.getAttribute("href"), link.textContent]);
+    .map((link: HTMLElement) => [link.getAttribute("href"), link.textContent]);
 }
 
 const CUSTOMERS = ["/clientes", "Clientes"];
