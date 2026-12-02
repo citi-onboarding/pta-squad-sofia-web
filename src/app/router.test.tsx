@@ -119,10 +119,11 @@ async function submit() {
   const user = userEvent.setup();
   const email = await screen.findByLabelText("E-mail");
   const password = screen.getByLabelText("Senha");
+  // Pasting keeps each sign-in fast enough for the runs with coverage.
   await user.clear(email);
-  await user.type(email, "person@example.com");
+  await user.paste("person@example.com");
   await user.clear(password);
-  await user.type(password, PASSWORD);
+  await user.paste(PASSWORD);
   await user.click(screen.getByRole("button", { name: "Entrar" }));
 }
 

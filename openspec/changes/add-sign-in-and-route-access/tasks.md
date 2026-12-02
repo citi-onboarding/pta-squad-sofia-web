@@ -28,7 +28,7 @@ Each cycle below has its own Red, Green, and Refactor, with a pause before each.
 - [x] 3.6 Cycle 6
 - [x] 3.7 Cycle 7: add the end-to-end job with the simulated API to `.github/workflows/ci.yml`, keeping the report and the screenshots when it fails
 - [x] 3.8 Cycle 7: break a visible text, record that the job's tests fail, and restore it
-- [ ] 3.9 Cycle 7: run the end-to-end tests against the real API, locally, and record the result
+- [x] 3.9 Cycle 7: run the end-to-end tests against the real API, locally, and record the result
 
 ## 4. Refactor
 
@@ -37,12 +37,12 @@ Each cycle below has its own Red, Green, and Refactor, with a pause before each.
 - [x] 4.3 Cycle 3: nothing to change
 - [x] 4.4 Cycle 4: nothing to change
 - [x] 4.5 Cycle 5
-- [ ] 4.6 Cycles 6 and 7
+- [x] 4.6 Cycles 6 and 7: nothing to change
 
 ## 5. Consolidation
 
 - [x] 5.1 Write "Como registrar uma rota nova" in the README
 - [ ] 5.2 Run `pnpm typecheck`, `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, `pnpm test:e2e`, and strict OpenSpec validation
-- [ ] 5.3 Check the real integration locally
+- [x] 5.3 Check the real integration locally
 - [ ] 5.4 Write `docs/changes/add-sign-in-and-route-access.md` and confirm the ADR
 - [ ] 5.5 Prepare the pull request with `[task:S2-02]`
