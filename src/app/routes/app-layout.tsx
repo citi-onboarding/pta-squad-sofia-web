@@ -59,9 +59,11 @@ export function AppLayout({
     <div className="min-h-screen tablet:flex">
       <header className="sticky top-0 z-20 flex min-h-15 items-center gap-sm border-b border-line bg-surface px-page-x-mobile tablet:hidden">
         <Logo on="light" className="h-5.5" />
-        <div className="min-w-0 flex-1 text-right">{badge}</div>
+        <div className="flex-1" />
         <AccountMenu name={name} role={role} onSignOut={onSignOut} />
       </header>
+      {/* The logo leaves no room for the badge in the strip. */}
+      <div className="px-page-x-mobile pt-sm tablet:hidden">{badge}</div>
 
       <aside
         aria-label="Barra lateral"
