@@ -34,7 +34,9 @@ session is kept, renewed, and ended.
   session-aware client.
 - A `401` from the renewal ends the session. A `401` from another call ends it
   only when `/me` also refuses the current token and a renewal is then refused.
-  Network errors, `429`, and `500` keep it.
+  Network errors, `429`, and `500` keep it. The card asked to end the session on
+  a `401` from any call; this difference was approved by Sofia (PM) on
+  2026-12-02.
 - Sign-out waits for a renewal in progress and clears the session and the query
   cache even when the API call fails. The query client lives where ending a
   session can reach it.

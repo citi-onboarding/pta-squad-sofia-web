@@ -36,7 +36,8 @@ Decisions not in the specification:
   session storage (`distrilux.session`). The session is renewed when a call needs
   it, once for every caller, never by a timer (ADR-0008).
 - A `401` on any call is confirmed with `/me` before anything ends. Only a
-  refused renewal ends the session.
+  refused renewal ends the session. The card asked to end the session on a `401`
+  from any call; this difference was approved by Sofia (PM) on 2026-12-02.
 - The page kept for after sign-in comes from the navigation state, checked with
   Zod, and only a path of this portal is followed. An address such as
   `//example.com` leads home.
