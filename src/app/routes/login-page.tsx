@@ -6,6 +6,7 @@ import type { Session } from "@/features/auth/session/session";
 
 import { readSignInState, returnPage } from "../return-page";
 import { SessionRestoreFailed } from "./session-restore-failed";
+import { Logo } from "./logo";
 import { SessionRestoring } from "./session-restoring";
 import { SignInDrawing } from "./sign-in-drawing";
 
@@ -42,7 +43,7 @@ export function LoginPage({ session }: LoginPageProps) {
         <main className="flex min-h-screen flex-col desktop-sm:flex-row">
           <div className="relative flex flex-col justify-between gap-lg overflow-hidden bg-primary p-lg text-on-primary desktop-sm:flex-3 desktop-sm:p-2xl">
             <SignInDrawing />
-            <p className="relative font-display text-title">DistriLux</p>
+            <Logo on="dark" className="relative h-7.5 self-start" />
             <p className="relative font-display text-title-page desktop-sm:text-display">
               Portal de
               <br />

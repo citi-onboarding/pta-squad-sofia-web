@@ -11,6 +11,7 @@ import { menuFor, newOrderFor, routeAccess } from "../route-access";
 import type { MenuItem, RouteAccess } from "../route-access";
 import { useSessionUser } from "../session-user";
 import { AccountMenu } from "./account-menu";
+import { Logo } from "./logo";
 import { MenuIcon } from "./menu-icon";
 
 type AppLayoutProps = {
@@ -57,7 +58,7 @@ export function AppLayout({
   return (
     <div className="min-h-screen tablet:flex">
       <header className="sticky top-0 z-20 flex min-h-15 items-center gap-sm border-b border-line bg-surface px-page-x-mobile tablet:hidden">
-        <p className="font-display text-title text-primary">DistriLux</p>
+        <Logo on="light" className="h-5.5" />
         <div className="min-w-0 flex-1 text-right">{badge}</div>
         <AccountMenu name={name} role={role} onSignOut={onSignOut} />
       </header>
@@ -66,7 +67,7 @@ export function AppLayout({
         aria-label="Barra lateral"
         className="sticky top-0 hidden h-screen w-sidebar shrink-0 flex-col gap-lg overflow-y-auto border-r border-line bg-surface p-5 pt-7 tablet:flex"
       >
-        <p className="px-xs font-display text-title text-primary">DistriLux</p>
+        <Logo on="light" className="h-6.5 self-start px-xs" />
         {newOrder ? (
           <Link
             to={newOrder.path}
