@@ -150,6 +150,9 @@ port 4174 for the showcase.
 
 The end-to-end tests simulate the API in the browser (`e2e/support/`), so they
 need no backend; CI runs them on every pull request.
+`e2e/real-api.spec.ts` runs only against the real API with the seed accounts:
+set `E2E_API=real` and `E2E_SEED_PASSWORD` in the terminal, and allow
+`http://127.0.0.1:4173` in the API's `CORS_ORIGINS` for that run.
 
 ## Commands
 
