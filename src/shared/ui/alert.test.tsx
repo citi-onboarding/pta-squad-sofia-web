@@ -22,6 +22,29 @@ describe("Alert", () => {
     expect(alert.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(1);
   });
 
+  it("draws the icon of its tone unless another is asked", () => {
+    const { rerender } = render(
+      <Alert tone="info" title="Título">
+        {null}
+      </Alert>,
+    );
+    expect(screen.getByRole("status").querySelector("svg")).toHaveAttribute(
+      "data-icon",
+      "info",
+    );
+
+    rerender(
+      <Alert tone="info" icon="clock" title="Título">
+        {null}
+      </Alert>,
+    );
+
+    expect(screen.getByRole("status").querySelector("svg")).toHaveAttribute(
+      "data-icon",
+      "clock",
+    );
+  });
+
   it("keeps the action inside the alert", () => {
     render(
       <Alert

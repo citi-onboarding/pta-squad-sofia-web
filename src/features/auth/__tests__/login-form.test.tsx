@@ -6,11 +6,14 @@ import { LoginForm } from "../components/login-form";
 import type { Session, SignInResult } from "../session/session";
 
 const MINUTE = 60 * 1000;
-const REFUSED = "E-mail ou senha incorretos";
-const TOO_MANY = "Muitas tentativas. Aguarde 15 minutos e tente de novo.";
-const UNAVAILABLE =
-  "Não foi possível entrar agora. Tente de novo em instantes.";
-const EXPIRED = "Sua sessão expirou. Entre de novo para continuar.";
+// Each message is a title and, when there is one, a sentence.
+const REFUSED = "E-mail ou senha incorretos.";
+const TOO_MANY = "Muitas tentativas.";
+const TOO_MANY_SENTENCE = "Aguarde 15 minutos e tente de novo.";
+const UNAVAILABLE = "Não foi possível entrar agora.";
+const UNAVAILABLE_SENTENCE = "Tente de novo em instantes.";
+const EXPIRED = "Sua sessão expirou";
+const EXPIRED_SENTENCE = "Entre de novo para continuar.";
 const EMAIL = "patricia@example.com";
 const PASSWORD = " Fictitious#Pass1 ";
 
@@ -27,7 +30,8 @@ function setUp({ timeLeft = 15 * MINUTE, expired = false } = {}) {
 
 const email = () => screen.getByLabelText<HTMLInputElement>("E-mail");
 const password = () => screen.getByLabelText<HTMLInputElement>("Senha");
-const button = () => screen.getByRole("button");
+const button = () => screen.getByRole("button", { name: /^Entra/ });
+const toggle = () => screen.getByRole("button", { name: /senha$/ });
 const form = () => button().closest("form") as HTMLFormElement;
 
 function fill(address = EMAIL, secret = PASSWORD) {
@@ -73,23 +77,28 @@ describe("LoginForm", () => {
     expect(signIn).toHaveBeenCalledTimes(1);
     expect(password()).toHaveFocus();
     await user.tab();
+    expect(toggle()).toHaveFocus();
+    await user.tab();
     expect(button()).toHaveFocus();
   });
 
   // A wrong password asks for attention; what blocks the person is an error.
-  it.each<[SignInResult, string, "status" | "alert"]>([
-    ["refused", REFUSED, "status"],
-    ["too-many-attempts", TOO_MANY, "alert"],
+  it.each<[SignInResult, "status" | "alert", string, string, string]>([
+    ["refused", "status", "warning", REFUSED, ""],
+    ["too-many-attempts", "alert", "clock", TOO_MANY, TOO_MANY_SENTENCE],
   ])(
-    "on %s shows only %j as a %s, erases the password, and keeps the email",
-    async (result, message, role) => {
+    "on %s shows only its message with the role %s and the %s icon, erases the password, and keeps the email",
+    async (result, role, icon, title, sentence) => {
       const { signIn } = setUp();
       signIn.mockResolvedValue(result);
       fill();
 
       await submit();
 
-      expect(screen.getByRole(role).textContent).toBe(message);
+      const message = screen.getByRole(role);
+      expect(message.textContent).toBe(title + sentence);
+      expect(screen.getByText(title)).toBeInTheDocument();
+      expect(message.querySelector("svg")).toHaveAttribute("data-icon", icon);
       expect(password()).toHaveValue("");
       expect(email()).toHaveValue(EMAIL);
       expect(password()).toHaveFocus();
@@ -104,7 +113,9 @@ describe("LoginForm", () => {
 
     await submit();
 
-    expect(screen.getByRole("alert").textContent).toBe(UNAVAILABLE);
+    expect(screen.getByRole("alert").textContent).toBe(
+      UNAVAILABLE + UNAVAILABLE_SENTENCE,
+    );
     expect(email()).toHaveValue(EMAIL);
     expect(password()).toHaveValue(PASSWORD);
   });
@@ -116,7 +127,9 @@ describe("LoginForm", () => {
 
     await submit();
 
-    expect(screen.getByRole("alert").textContent).toBe(UNAVAILABLE);
+    expect(screen.getByRole("alert").textContent).toBe(
+      UNAVAILABLE + UNAVAILABLE_SENTENCE,
+    );
     expect(document.body).not.toHaveTextContent("secret-detail");
     signIn.mockResolvedValue("signed-in");
     await submit();
@@ -264,6 +277,38 @@ describe("LoginForm", () => {
     setUp();
 
     expect(email()).toHaveAttribute("placeholder", "nome@distrilux.com.br");
+  });
+
+  it("shows the expired session as information with a clock", () => {
+    setUp({ expired: true });
+
+    const message = screen.getByRole("status");
+    expect(message.textContent).toBe(EXPIRED + EXPIRED_SENTENCE);
+    expect(message.querySelector("svg")).toHaveAttribute("data-icon", "clock");
+  });
+
+  it("shows and hides the password without sending the form", async () => {
+    const user = userEvent.setup();
+    const { signIn } = setUp();
+    fill();
+    expect(toggle()).toHaveAccessibleName("Mostrar senha");
+    expect(toggle()).toHaveTextContent("Mostrar");
+    expect(toggle()).toHaveAttribute("aria-pressed", "false");
+
+    await user.click(toggle());
+
+    expect(password()).toHaveAttribute("type", "text");
+    expect(password()).toHaveValue(PASSWORD);
+    expect(toggle()).toHaveAccessibleName("Ocultar senha");
+    expect(toggle()).toHaveTextContent("Ocultar");
+    expect(toggle()).toHaveAttribute("aria-pressed", "true");
+
+    toggle().focus();
+    await user.keyboard("{Enter}");
+    expect(password()).toHaveAttribute("type", "password");
+    await user.keyboard(" ");
+    expect(password()).toHaveAttribute("type", "text");
+    expect(signIn).not.toHaveBeenCalled();
   });
 
   it("never sends what was typed in the URL", () => {

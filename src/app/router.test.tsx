@@ -17,11 +17,11 @@ import { createRoutes } from "./router";
 
 const API_URL = "http://localhost:3001";
 const PASSWORD = "Fictitious#Pass1";
-const REFUSED = "E-mail ou senha incorretos";
-const TOO_MANY = "Muitas tentativas. Aguarde 15 minutos e tente de novo.";
-const UNAVAILABLE =
-  "Não foi possível entrar agora. Tente de novo em instantes.";
-const EXPIRED = "Sua sessão expirou. Entre de novo para continuar.";
+// The titles of the messages; each one may have a sentence below.
+const REFUSED = "E-mail ou senha incorretos.";
+const TOO_MANY = "Muitas tentativas.";
+const UNAVAILABLE = "Não foi possível entrar agora.";
+const EXPIRED = "Sua sessão expirou";
 const HOME = "Portal de pedidos";
 const NO_ACCESS = "Você não tem acesso a esta página";
 const NOT_AVAILABLE = "Esta página ainda não está disponível";
@@ -238,7 +238,9 @@ describe("sign-in page", () => {
     }
     await submit();
 
-    expect((await screen.findByRole("alert")).textContent).toBe(TOO_MANY);
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      `${TOO_MANY}Aguarde 15 minutos e tente de novo.`,
+    );
     expect(session.tooManyAttemptsTimeLeft()).toBe(15 * 60 * 1000);
   });
 

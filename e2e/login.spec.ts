@@ -4,9 +4,10 @@ import type { Page } from "@playwright/test";
 
 import { PASSWORD, PEOPLE, simulateApi } from "./support/simulated-api";
 
-const REFUSED = "E-mail ou senha incorretos";
-const TOO_MANY = "Muitas tentativas. Aguarde 15 minutos e tente de novo.";
-const EXPIRED = "Sua sessão expirou. Entre de novo para continuar.";
+// The titles of the messages; each one may have a sentence below.
+const REFUSED = "E-mail ou senha incorretos.";
+const TOO_MANY = "Muitas tentativas.";
+const EXPIRED = "Sua sessão expirou";
 const NO_ACCESS = "Você não tem acesso a esta página";
 const NOT_AVAILABLE = "Esta página ainda não está disponível";
 type Role = keyof typeof PEOPLE;
@@ -91,8 +92,29 @@ test.describe("sign in", () => {
     }
     await signIn(page, "SELLER", "wrong");
 
-    await expect(page.getByRole("alert")).toHaveText(TOO_MANY);
+    await expect(page.getByRole("alert")).toHaveText(
+      `${TOO_MANY}Aguarde 15 minutos e tente de novo.`,
+    );
     expect(api.of("/api/v1/auth/login")).toHaveLength(5);
+    await expectNoViolations(page);
+  });
+
+  test("shows the password with the keyboard", async ({ page }) => {
+    await simulateApi(page);
+    await page.goto("/entrar");
+    await page.getByLabel("Senha").fill("visible");
+
+    await page.getByLabel("Senha").focus();
+    await page.keyboard.press("Tab");
+    await expect(
+      page.getByRole("button", { name: "Mostrar senha" }),
+    ).toBeFocused();
+    await page.keyboard.press("Enter");
+
+    await expect(page.getByLabel("Senha")).toHaveAttribute("type", "text");
+    await expect(
+      page.getByRole("button", { name: "Ocultar senha" }),
+    ).toBeFocused();
     await expectNoViolations(page);
   });
 
