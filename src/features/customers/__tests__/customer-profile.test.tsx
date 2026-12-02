@@ -1,0 +1,212 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+import { MemoryRouter } from "react-router-dom";
+import { describe, expect, it, vi } from "vitest";
+
+import { createApiClient } from "@/shared/lib/api/create-client";
+import { createQueryClient } from "@/shared/lib/query/create-query-client";
+import { server } from "@/shared/testing/msw/server";
+
+import { CustomerProfile } from "../components/customer-profile";
+import type { CustomerProfileProps } from "../components/customer-profile";
+
+import {
+  API_URL,
+  SYNC_STATUS_URL,
+  maracatuProfile,
+  profileUrl,
+  profileWith,
+} from "./customer-fixtures";
+
+// Spec: customers — "Customer profile header", "Available credit", "Overdue
+// receivables", "New order", and "Profile not found". The credit breakdown
+// lines and the spreadsheet section await PM confirmation.
+
+const BLOCKED_NOTICE =
+  "Cliente bloqueado no ERP. Novos pedidos estão suspensos.";
+const INACTIVE_NOTICE =
+  "Cliente inativo no ERP. Novos pedidos estão suspensos.";
+
+function respondWith(body: unknown, code = "C0001") {
+  server.use(
+    http.get(SYNC_STATUS_URL, () =>
+      HttpResponse.json({ lastSuccessfulSyncAt: "2026-12-01T14:00:00Z" }),
+    ),
+    http.get(profileUrl(code), () => HttpResponse.json(body)),
+  );
+}
+
+function renderProfile({
+  role = "SELLER",
+  code = "C0001",
+}: { role?: CustomerProfileProps["role"]; code?: string } = {}) {
+  const onStartOrder = vi.fn();
+
+  render(
+    <MemoryRouter>
+      <QueryClientProvider client={createQueryClient()}>
+        <CustomerProfile
+          client={createApiClient({ baseUrl: API_URL })}
+          code={code}
+          role={role}
+          onStartOrder={onStartOrder}
+        />
+      </QueryClientProvider>
+    </MemoryRouter>,
+  );
+
+  return { onStartOrder, user: userEvent.setup() };
+}
+
+async function title() {
+  return screen.findByRole("heading", { level: 1 });
+}
+
+describe("CustomerProfile", () => {
+  describe("header", () => {
+    it("shows who the customer is, with the status as a word", async () => {
+      respondWith(maracatuProfile);
+      renderProfile();
+
+      expect(await title()).toHaveTextContent("Construtora Maracatu Ltda");
+      expect(screen.getByText("C0001")).toBeInTheDocument();
+      expect(screen.getByText("12.345.678/0001-90")).toBeInTheDocument();
+      expect(screen.getByText("Recife/PE")).toBeInTheDocument();
+      expect(screen.getByText("Construção")).toBeInTheDocument();
+      expect(screen.getByText("Patrícia Lima")).toBeInTheDocument();
+      expect(screen.getByText("Ativo")).toBeInTheDocument();
+    });
+
+    it("shows the seller code when the seller has no name", async () => {
+      respondWith(profileWith({ seller: { code: "V11", name: null } }));
+      renderProfile();
+      await title();
+
+      expect(screen.getByText("V11")).toBeInTheDocument();
+    });
+
+    it("shows the last sync badge", async () => {
+      respondWith(maracatuProfile);
+      renderProfile();
+
+      expect(
+        await screen.findByText("Atualizado em 01/12/2026, 11:00"),
+      ).toBeInTheDocument();
+    });
+  });
+
+  describe("available credit", () => {
+    it("shows the available credit in reais", async () => {
+      respondWith(maracatuProfile);
+      renderProfile();
+      await title();
+
+      expect(screen.getByText("Limite disponível")).toBeInTheDocument();
+      expect(screen.getByText("R$ 22.000,00")).toBeInTheDocument();
+      expect(screen.queryByText("Acima do limite")).not.toBeInTheDocument();
+    });
+
+    it("shows a negative available credit with the minus sign and a warning tag", async () => {
+      respondWith(profileWith({ credit: { availableCreditCents: -150_000 } }));
+      renderProfile();
+      await title();
+
+      expect(screen.getByText("-R$ 1.500,00")).toBeInTheDocument();
+      expect(screen.getByText("Acima do limite")).toBeInTheDocument();
+    });
+  });
+
+  describe("overdue receivables", () => {
+    it("lists each overdue receivable with its days overdue", async () => {
+      respondWith(maracatuProfile);
+      renderProfile();
+      await title();
+
+      const table = screen.getByRole("table", { name: "Títulos vencidos" });
+      const [, row] = within(table).getAllByRole("row");
+      expect(within(row).getByText("4471")).toBeInTheDocument();
+      expect(within(row).getByText("2/3")).toBeInTheDocument();
+      expect(within(row).getByText("R$ 3.000,00")).toBeInTheDocument();
+      expect(within(row).getByText("20/11/2026")).toBeInTheDocument();
+      expect(within(row).getByText("ERP")).toBeInTheDocument();
+      expect(within(row).getByText("11 dias")).toBeInTheDocument();
+    });
+
+    it("says when nothing is overdue", async () => {
+      respondWith(profileWith({ overdueReceivables: [] }));
+      renderProfile();
+      await title();
+
+      expect(screen.getByText("Nenhum título vencido")).toBeInTheDocument();
+    });
+  });
+
+  describe("new order", () => {
+    it.each(["SELLER", "SALES_MANAGER"] as const)(
+      "lets %s start an order for an active customer",
+      async (role) => {
+        respondWith(maracatuProfile);
+        const { onStartOrder, user } = renderProfile({ role });
+        await title();
+
+        await user.click(screen.getByRole("button", { name: "Novo pedido" }));
+
+        expect(onStartOrder).toHaveBeenCalledWith("C0001");
+      },
+    );
+
+    it.each([
+      ["BLOQUEADO", BLOCKED_NOTICE],
+      ["INATIVO", INACTIVE_NOTICE],
+    ])(
+      "warns that a %s customer cannot start orders and disables the button with the reason",
+      async (status, notice) => {
+        respondWith(profileWith({ customer: { status } }));
+        const { onStartOrder, user } = renderProfile();
+        await title();
+
+        expect(screen.getByText(notice)).toBeInTheDocument();
+        const button = screen.getByRole("button", { name: "Novo pedido" });
+        expect(button).toHaveAttribute("aria-disabled", "true");
+        expect(button).toHaveAccessibleDescription(notice);
+
+        await user.click(button);
+        expect(onStartOrder).not.toHaveBeenCalled();
+      },
+    );
+
+    it("does not show the button to finance", async () => {
+      respondWith(maracatuProfile);
+      renderProfile({ role: "FINANCE" });
+      await title();
+
+      expect(
+        screen.queryByRole("button", { name: "Novo pedido" }),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  describe("not found", () => {
+    it("says the customer was not found and links back to the search", async () => {
+      server.use(
+        http.get(SYNC_STATUS_URL, () =>
+          HttpResponse.json({ lastSuccessfulSyncAt: null }),
+        ),
+        http.get(
+          profileUrl("C0099"),
+          () => new HttpResponse(null, { status: 404 }),
+        ),
+      );
+      renderProfile({ code: "C0099" });
+
+      expect(
+        await screen.findByText("Cliente não encontrado"),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "Voltar para a busca" }),
+      ).toHaveAttribute("href", "/clientes");
+    });
+  });
+});
