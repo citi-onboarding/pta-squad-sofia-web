@@ -129,9 +129,10 @@ Run locally, one process at a time, on 2026-12-02, after the rebase on
   passed on retry; it did not fail after the rebase.
 - CI of the pull request, on GitHub: passed, including the `e2e` job, as
   reported by the author.
-- Real API, local, before the rebase: `e2e/real-api.spec.ts` → 6 passed, as
-  reported by the developer who ran it (the password never went through the
-  assistant).
+- Real API, local: `e2e/real-api.spec.ts` → 6 passed on 2026-12-01, and 6
+  passed again on 2026-12-02, after the title of the wrong-password message
+  changed, as reported by the developer who ran it (the password never went
+  through the assistant).
 - Break proofs: each cycle changed the code on purpose, one behavior at a time,
   and checked that a test failed: 52 changes in cycle 4, 51 in cycle 5, and 21 in
   cycle 6. The ones that passed unnoticed led to two stronger tests in cycle 4,
@@ -223,5 +224,3 @@ and the seed password stays in the developer's terminal:
   portal" notice after signing out; "Sair" as an icon button next to the name in
   the sidebar; the account on mobile as a panel from the bottom; and the home
   with the name, the date, and the title "Início".
-- Run `e2e/real-api.spec.ts` again: the title of the wrong-password message
-  changed after the last run.
