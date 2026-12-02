@@ -28,7 +28,7 @@ const heading = (page: Page, name: string) =>
 
 async function signIn(page: Page, email: string, secret = password) {
   await page.getByLabel("E-mail").fill(email);
-  await page.getByLabel("Senha").fill(secret);
+  await page.getByLabel("Senha", { exact: true }).fill(secret);
   await page.getByRole("button", { name: "Entrar" }).click();
 }
 

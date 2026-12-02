@@ -15,7 +15,7 @@ type Role = keyof typeof PEOPLE;
 async function signIn(page: Page, role: Role | null, password = PASSWORD) {
   const email = role ? PEOPLE[role].email : "nobody@example.com";
   await page.getByLabel("E-mail").fill(email);
-  await page.getByLabel("Senha").fill(password);
+  await page.getByLabel("Senha", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();
 }
 
@@ -74,9 +74,9 @@ test.describe("sign in", () => {
     await signIn(page, "SELLER", "wrong");
 
     await expect(page.getByRole("status")).toHaveText(REFUSED);
-    await expect(page.getByLabel("Senha")).toHaveValue("");
+    await expect(page.getByLabel("Senha", { exact: true })).toHaveValue("");
     await expect(page.getByLabel("E-mail")).toHaveValue(PEOPLE.SELLER.email);
-    await expect(page.getByLabel("Senha")).toBeFocused();
+    await expect(page.getByLabel("Senha", { exact: true })).toBeFocused();
   });
 
   test("shows the too-many-attempts message from the fifth refusal", async ({
@@ -102,16 +102,19 @@ test.describe("sign in", () => {
   test("shows the password with the keyboard", async ({ page }) => {
     await simulateApi(page);
     await page.goto("/entrar");
-    await page.getByLabel("Senha").fill("visible");
+    await page.getByLabel("Senha", { exact: true }).fill("visible");
 
-    await page.getByLabel("Senha").focus();
+    await page.getByLabel("Senha", { exact: true }).focus();
     await page.keyboard.press("Tab");
     await expect(
       page.getByRole("button", { name: "Mostrar senha" }),
     ).toBeFocused();
     await page.keyboard.press("Enter");
 
-    await expect(page.getByLabel("Senha")).toHaveAttribute("type", "text");
+    await expect(page.getByLabel("Senha", { exact: true })).toHaveAttribute(
+      "type",
+      "text",
+    );
     await expect(
       page.getByRole("button", { name: "Ocultar senha" }),
     ).toBeFocused();
