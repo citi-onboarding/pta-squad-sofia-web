@@ -50,9 +50,9 @@ sign-in page first, outside the layout, and the requested page after signing in.
 
 From 760px the layout SHALL have a sidebar with the logo, "Novo pedido", the
 menu of the role, the "Atualizado em" badge, and the name, the profile, and
-"Sair" of who is signed in. Below 760px, a thin top strip SHALL have the logo,
-the badge, and an account button, and a tab bar at the bottom SHALL have only
-the menu of the role.
+"Sair" of who is signed in. Below 760px, a thin top strip SHALL have the logo
+and an account button, the badge SHALL be in one line right below it, and a tab
+bar at the bottom SHALL have only the menu of the role.
 
 #### Scenario: Sidebar
 
@@ -62,7 +62,7 @@ the menu of the role.
 #### Scenario: Top strip
 
 - **WHEN** a signed-in person opens the portal below 760px
-- **THEN** the sidebar is not shown, and the top strip has the logo, the badge, and the account button with the person's initial
+- **THEN** the sidebar is not shown, the top strip has the logo and the account button with the person's initial, and the badge is in one line right below it
 
 #### Scenario: Account
 

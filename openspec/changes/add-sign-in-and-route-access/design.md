@@ -162,7 +162,8 @@ after the pages. The real integration is checked locally.
 starts them again when the role changes: an open page keeps showing what it read
 even after the cache is erased. The sidebar, the top strip, and the tab bar are
 all in the document, and CSS shows the ones of the width, at 760px. The layout
-reads the badge once for both places. "Novo pedido" is in the middle of the tab
+reads the badge once for both places. Below 760px the badge is in a line under
+the top strip, as in the prototype: the logo leaves no room for it in one line. "Novo pedido" is in the middle of the tab
 bar, as in `DESIGN.md`, or it would not be reachable below 760px. The logo is
 text: the repository has no image of it yet.
 
