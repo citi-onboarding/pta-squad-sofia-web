@@ -107,8 +107,8 @@ updated pull request #8 (`174cfb5`), which already has `DESIGN.md` from #7.
 - `pnpm verify` → typecheck and lint without errors; 48 test files, 1020 tests
   passed, `tokens.test.ts` of S2-01 included (1030 after the prototype adjustments); OpenSpec 4 passed, 0 failed;
   skills check passed.
-- `pnpm test:coverage` (before the prototype adjustments) → 1020 tests passed; all files 98.41% statements, 97.01%
-  branches, 97.3% functions, 99.08% lines; thresholds met.
+- `pnpm test:coverage` → 1030 tests passed; all files 98.41% statements, 97.03%
+  branches, 97.32% functions, 99.08% lines; thresholds met.
 - `pnpm build` → built.
 - `pnpm test:e2e` → 107 passed; 6 skipped, the real-API file, which runs only on
   request.
