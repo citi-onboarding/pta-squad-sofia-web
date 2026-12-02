@@ -2,6 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import type { JsonBodyType } from "msw";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
@@ -29,7 +30,7 @@ const BLOCKED_NOTICE =
 const INACTIVE_NOTICE =
   "Cliente inativo no ERP. Novos pedidos estão suspensos.";
 
-function respondWith(body: unknown, code = "C0001") {
+function respondWith(body: JsonBodyType, code = "C0001") {
   server.use(
     http.get(SYNC_STATUS_URL, () =>
       HttpResponse.json({ lastSuccessfulSyncAt: "2026-12-01T14:00:00Z" }),
@@ -77,6 +78,17 @@ describe("CustomerProfile", () => {
       expect(screen.getByText("Construção")).toBeInTheDocument();
       expect(screen.getByText("Patrícia Lima")).toBeInTheDocument();
       expect(screen.getByText("Ativo")).toBeInTheDocument();
+    });
+
+    it.each([
+      ["BLOQUEADO", "Bloqueado"],
+      ["INATIVO", "Inativo"],
+    ])("shows the %s status as the word %s", async (status, word) => {
+      respondWith(profileWith({ customer: { status } }));
+      renderProfile();
+      await title();
+
+      expect(screen.getByText(word)).toBeInTheDocument();
     });
 
     it("shows the seller code when the seller has no name", async () => {
@@ -134,6 +146,29 @@ describe("CustomerProfile", () => {
       expect(within(row).getByText("11 dias")).toBeInTheDocument();
     });
 
+    it("says 1 dia in the singular and names the spreadsheet source", async () => {
+      respondWith(
+        profileWith({
+          overdueReceivables: [
+            {
+              number: 9001,
+              installment: "1/1",
+              amountCents: 50_000,
+              dueOn: "2026-11-30",
+              source: "SPREADSHEET",
+              daysOverdue: 1,
+            },
+          ],
+        }),
+      );
+      renderProfile();
+      await title();
+
+      const table = screen.getByRole("table", { name: "Títulos vencidos" });
+      expect(within(table).getByText("1 dia")).toBeInTheDocument();
+      expect(within(table).getByText("Planilha")).toBeInTheDocument();
+    });
+
     it("says when nothing is overdue", async () => {
       respondWith(profileWith({ overdueReceivables: [] }));
       renderProfile();
@@ -158,24 +193,35 @@ describe("CustomerProfile", () => {
     );
 
     it.each([
-      ["BLOQUEADO", BLOCKED_NOTICE],
-      ["INATIVO", INACTIVE_NOTICE],
+      ["BLOQUEADO", BLOCKED_NOTICE, "Cliente bloqueado no ERP"],
+      ["INATIVO", INACTIVE_NOTICE, "Cliente inativo no ERP"],
     ])(
       "warns that a %s customer cannot start orders and disables the button with the reason",
-      async (status, notice) => {
+      async (status, notice, reason) => {
         respondWith(profileWith({ customer: { status } }));
         const { onStartOrder, user } = renderProfile();
         await title();
 
-        expect(screen.getByText(notice)).toBeInTheDocument();
+        expect(screen.getByRole("status")).toHaveTextContent(notice);
         const button = screen.getByRole("button", { name: "Novo pedido" });
         expect(button).toHaveAttribute("aria-disabled", "true");
-        expect(button).toHaveAccessibleDescription(notice);
+        expect(button).toHaveAccessibleDescription(reason);
 
         await user.click(button);
         expect(onStartOrder).not.toHaveBeenCalled();
       },
     );
+
+    it("treats a status other than ATIVO as not active (RN-02)", async () => {
+      respondWith(profileWith({ customer: { status: "SUSPENSO" } }));
+      const { onStartOrder, user } = renderProfile();
+      await title();
+
+      const button = screen.getByRole("button", { name: "Novo pedido" });
+      expect(button).toHaveAttribute("aria-disabled", "true");
+      await user.click(button);
+      expect(onStartOrder).not.toHaveBeenCalled();
+    });
 
     it("does not show the button to finance", async () => {
       respondWith(maracatuProfile);
@@ -185,6 +231,35 @@ describe("CustomerProfile", () => {
       expect(
         screen.queryByRole("button", { name: "Novo pedido" }),
       ).not.toBeInTheDocument();
+    });
+  });
+
+  describe("unavailable API", () => {
+    it("offers to try again when the profile cannot be read", async () => {
+      let calls = 0;
+      server.use(
+        http.get(SYNC_STATUS_URL, () =>
+          HttpResponse.json({ lastSuccessfulSyncAt: null }),
+        ),
+        http.get(profileUrl("C0001"), () => {
+          calls += 1;
+          return calls <= 2
+            ? new HttpResponse(null, { status: 503 })
+            : HttpResponse.json(maracatuProfile);
+        }),
+      );
+      const { user } = renderProfile();
+
+      expect(
+        await screen.findByText(
+          "Não foi possível abrir a ficha agora. Tente de novo.",
+          {},
+          { timeout: 5_000 },
+        ),
+      ).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Tentar de novo" }));
+
+      expect(await title()).toHaveTextContent("Construtora Maracatu Ltda");
     });
   });
 

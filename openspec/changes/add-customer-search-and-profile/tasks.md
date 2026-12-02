@@ -23,8 +23,8 @@
 
 ## 5. Profile
 
-- [ ] 5.1 Red: developer writes the profile tests: header and status, seller without a name, available credit and the negative case, overdue receivables and the empty case, "Novo pedido" for active, blocked, inactive, and finance, `404`, and the badge; run them and confirm they fail
-- [ ] 5.2 Green: add `components/customer-profile.tsx`, `components/customer-status.tsx`, `components/credit-summary.tsx`, and `components/overdue-receivables.tsx`
+- [x] 5.1 Red: developer writes the profile tests: header and status, seller without a name, available credit and the negative case, overdue receivables and the empty case, "Novo pedido" for active, blocked, inactive, and finance, `404`, and the badge; run them and confirm they fail
+- [x] 5.2 Green: add `components/customer-profile.tsx`, `components/customer-status.tsx`, `components/credit-summary.tsx`, and `components/overdue-receivables.tsx`
 - [ ] 5.3 Refactor if needed
 
 ## 6. Awaiting the PM
