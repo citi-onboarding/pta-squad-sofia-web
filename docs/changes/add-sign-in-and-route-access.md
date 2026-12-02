@@ -77,8 +77,8 @@ Decisions not in the specification:
 - Dashboard and Contracts: routes protected, but out of the menu until Sprint 3.
 - From 760px, a sidebar with the menu of the role, "Novo pedido" for sellers and
   sales managers, the badge, the person, and "Sair". Below 760px, a top strip with
-  the logo, the badge, and an account button with the person's name, profile, and
-  "Sair". The tab bar at the bottom has the menu of the role and, in the middle,
+  the logo and an account button with the person's name, profile, and "Sair",
+  and the badge in one line right below it, as in the prototype. The tab bar at the bottom has the menu of the role and, in the middle,
   "Novo pedido" only for sellers and sales managers; it has neither "Sair" nor the
   badge.
 - The badge fetches the time when the window gets the focus back (S2-01). Coming
