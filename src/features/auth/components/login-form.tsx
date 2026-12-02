@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { z } from "zod";
 
 import { Alert } from "@/shared/ui/alert";
+import type { AlertProps } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
 import { TextField } from "@/shared/ui/text-field";
 
@@ -14,14 +15,35 @@ const credentialsSchema = z.object({
   password: z.string().min(1, { error: "Digite a sua senha." }),
 });
 
+type Message = {
+  tone: AlertProps["tone"];
+  icon?: AlertProps["icon"];
+  title: string;
+  sentence?: string;
+};
+
 // The same message for a wrong password and a locked account: it must not tell
-// which emails have an account.
+// which emails have an account. None tells how many attempts are left.
 const MESSAGES = {
-  expired: "Sua sessão expirou. Entre de novo para continuar.",
-  refused: "E-mail ou senha incorretos",
-  "too-many-attempts": "Muitas tentativas. Aguarde 15 minutos e tente de novo.",
-  unavailable: "Não foi possível entrar agora. Tente de novo em instantes.",
-} as const;
+  expired: {
+    tone: "info",
+    icon: "clock",
+    title: "Sua sessão expirou",
+    sentence: "Entre de novo para continuar.",
+  },
+  refused: { tone: "attention", title: "E-mail ou senha incorretos." },
+  "too-many-attempts": {
+    tone: "error",
+    icon: "clock",
+    title: "Muitas tentativas.",
+    sentence: "Aguarde 15 minutos e tente de novo.",
+  },
+  unavailable: {
+    tone: "error",
+    title: "Não foi possível entrar agora.",
+    sentence: "Tente de novo em instantes.",
+  },
+} satisfies Record<string, Message>;
 
 type LoginFormProps = {
   session: Pick<Session, "signIn" | "tooManyAttemptsTimeLeft">;
@@ -33,6 +55,7 @@ export function LoginForm({ session, expired }: LoginFormProps) {
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [showsPassword, setShowsPassword] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>(
     {},
   );
@@ -95,20 +118,7 @@ export function LoginForm({ session, expired }: LoginFormProps) {
       className="flex flex-col gap-lg"
       onSubmit={(event) => void handleSubmit(event)}
     >
-      {message ? (
-        <Alert
-          tone={
-            message === "expired"
-              ? "info"
-              : message === "refused"
-                ? "attention"
-                : "error"
-          }
-          title={MESSAGES[message]}
-        >
-          {null}
-        </Alert>
-      ) : null}
+      {message ? <MessageBox {...MESSAGES[message]} /> : null}
       <TextField
         ref={emailRef}
         label="E-mail"
@@ -123,13 +133,32 @@ export function LoginForm({ session, expired }: LoginFormProps) {
         ref={passwordRef}
         label="Senha"
         name="password"
-        type="password"
+        type={showsPassword ? "text" : "password"}
         autoComplete="current-password"
+        action={
+          <button
+            type="button"
+            aria-pressed={showsPassword}
+            aria-label={showsPassword ? "Ocultar senha" : "Mostrar senha"}
+            onClick={() => setShowsPassword((shown) => !shown)}
+            className="min-h-11 rounded-pill bg-fill px-3.5 text-small font-semibold text-primary transition duration-quick ease-quick hover:bg-rule focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            {showsPassword ? "Ocultar" : "Mostrar"}
+          </button>
+        }
         error={errors.password}
       />
       <Button type="submit" variant="primary" size="large" loading={submitting}>
         {submitting ? "Entrando…" : "Entrar"}
       </Button>
     </form>
+  );
+}
+
+function MessageBox({ tone, icon, title, sentence }: Message) {
+  return (
+    <Alert tone={tone} icon={icon} title={title}>
+      {sentence ?? null}
+    </Alert>
   );
 }

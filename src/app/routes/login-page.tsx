@@ -7,6 +7,7 @@ import type { Session } from "@/features/auth/session/session";
 import { readSignInState, returnPage } from "../return-page";
 import { SessionRestoreFailed } from "./session-restore-failed";
 import { SessionRestoring } from "./session-restoring";
+import { SignInDrawing } from "./sign-in-drawing";
 
 type LoginPageProps = {
   session: Session;
@@ -39,10 +40,13 @@ export function LoginPage({ session }: LoginPageProps) {
     case "signed-out":
       return (
         <main className="flex min-h-screen flex-col desktop-sm:flex-row">
-          <div className="flex flex-col justify-between gap-lg bg-primary p-lg text-on-primary desktop-sm:flex-3 desktop-sm:p-2xl">
-            <p className="font-display text-title">DistriLux</p>
-            <p className="font-display text-title-page desktop-sm:text-display">
-              Portal de Pedidos
+          <div className="relative flex flex-col justify-between gap-lg overflow-hidden bg-primary p-lg text-on-primary desktop-sm:flex-3 desktop-sm:p-2xl">
+            <SignInDrawing />
+            <p className="relative font-display text-title">DistriLux</p>
+            <p className="relative font-display text-title-page desktop-sm:text-display">
+              Portal de
+              <br />
+              Pedidos
             </p>
             {/* Keeps the title in the middle of the block. */}
             <span aria-hidden="true" />
