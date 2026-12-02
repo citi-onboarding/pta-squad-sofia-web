@@ -83,12 +83,19 @@ describe("LoginForm", () => {
   });
 
   // A wrong password asks for attention; what blocks the person is an error.
-  it.each<[SignInResult, "status" | "alert", string, string, string]>([
-    ["refused", "status", "warning", REFUSED, ""],
-    ["too-many-attempts", "alert", "clock", TOO_MANY, TOO_MANY_SENTENCE],
+  it.each<[SignInResult, "status" | "alert", string, string, string, string]>([
+    ["refused", "status", "warning", REFUSED, "", "attention"],
+    [
+      "too-many-attempts",
+      "alert",
+      "clock",
+      TOO_MANY,
+      TOO_MANY_SENTENCE,
+      "error",
+    ],
   ])(
     "on %s shows only its message with the role %s and the %s icon, erases the password, and keeps the email",
-    async (result, role, icon, title, sentence) => {
+    async (result, role, icon, title, sentence, tone) => {
       const { signIn } = setUp();
       signIn.mockResolvedValue(result);
       fill();
@@ -99,6 +106,7 @@ describe("LoginForm", () => {
       expect(message.textContent).toBe(title + sentence);
       expect(screen.getByText(title)).toBeInTheDocument();
       expect(message.querySelector("svg")).toHaveAttribute("data-icon", icon);
+      expect(message).toHaveAttribute("data-tone", tone);
       expect(password()).toHaveValue("");
       expect(email()).toHaveValue(EMAIL);
       expect(password()).toHaveFocus();
@@ -116,6 +124,7 @@ describe("LoginForm", () => {
     expect(screen.getByRole("alert").textContent).toBe(
       UNAVAILABLE + UNAVAILABLE_SENTENCE,
     );
+    expect(screen.getByRole("alert")).toHaveAttribute("data-tone", "error");
     expect(email()).toHaveValue(EMAIL);
     expect(password()).toHaveValue(PASSWORD);
   });
@@ -283,6 +292,7 @@ describe("LoginForm", () => {
     setUp({ expired: true });
 
     const message = screen.getByRole("status");
+    expect(message).toHaveAttribute("data-tone", "info");
     expect(message.textContent).toBe(EXPIRED + EXPIRED_SENTENCE);
     expect(message.querySelector("svg")).toHaveAttribute("data-icon", "clock");
   });

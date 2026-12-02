@@ -43,6 +43,11 @@ describe("Alert", () => {
       "data-icon",
       "clock",
     );
+    // The drawing changed with the name.
+    expect(screen.getByRole("status").querySelector("path")).toHaveAttribute(
+      "d",
+      "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 6v6l4 2",
+    );
   });
 
   it("keeps the action inside the alert", () => {
