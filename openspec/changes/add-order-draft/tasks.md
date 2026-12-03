@@ -12,7 +12,7 @@
 
 - [x] 3.1 Red: developer writes the product search tests with fake timers: suggestions with code, description, unit, and price after 300 ms, nothing under 2 characters, one request per pause, keyboard choice, Escape and Tab, failure, and the badge; run them and confirm they fail
 - [x] 3.2 Green: add `components/product-search.tsx` with the Base UI combobox
-- [ ] 3.3 Refactor if needed
+- [x] 3.3 Refactor if needed (none needed)
 
 ## 4. Items table and summary
 
@@ -26,9 +26,9 @@
 
 - [x] 5.0 Red, Green: optional `title` of the S2-05 `CustomerSearch` (default "Clientes"), with its own test
 
-- [ ] 5.1 Red: developer writes the page tests: create once under StrictMode, replace to `/pedidos/<id>/editar`, "Para qual cliente?" without a customer and the replace after choosing, creation errors with the customer choice, "Pedido não encontrado", the send area, cancellation to `/clientes/<code>` with the toast, and the route map and menu for each role; run them and confirm they fail
-- [ ] 5.2 Green: add `new-order-page.tsx` and `order-edit-page.tsx`, the router screens, and, last, the `route-access.ts` entries; update the S2-02 tests that treat `/pedidos/novo` as not available
-- [ ] 5.3 Refactor if needed
+- [x] 5.1 Red: developer writes the page tests: create once under StrictMode, replace to `/pedidos/<id>/editar`, "Para qual cliente?" without a customer and the replace after choosing, creation errors with the customer choice, "Pedido não encontrado", the send area, cancellation to `/clientes/<code>` with the toast, and the route map and menu for each role; run them and confirm they fail
+- [x] 5.2 Green: add `new-order-page.tsx` and `order-edit-page.tsx`, the router screens, and, last, the `route-access.ts` entries; update the S2-02 tests that treat `/pedidos/novo` as not available
+- [x] 5.3 Refactor if needed (none needed)
 
 ## 6. End to end
 
