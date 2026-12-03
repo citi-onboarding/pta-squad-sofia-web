@@ -271,10 +271,17 @@ test.describe("access by role", () => {
     await expect(page.getByText("Novo pedido")).toHaveCount(0);
   });
 
-  // Today only the customer screens (S2-05) are ready: Clientes for the three
-  // roles that use them, nothing for ADMIN.
+  // Today the customer screens (S2-05) and the new order (S2-06) are ready:
+  // Clientes for the three roles that use them, "Novo pedido" for sellers and
+  // sales managers, nothing for ADMIN.
+  const MENU_OF_TODAY: Record<Role, string[]> = {
+    SELLER: ["Novo pedido", "Clientes"],
+    SALES_MANAGER: ["Novo pedido", "Clientes"],
+    FINANCE: ["Clientes"],
+    ADMIN: [],
+  };
   for (const role of Object.keys(PEOPLE) as Role[]) {
-    const items = role === "ADMIN" ? [] : ["Clientes"];
+    const items = MENU_OF_TODAY[role];
     test(`shows ${role} its name and profile, and the menu of today`, async ({
       page,
     }) => {
