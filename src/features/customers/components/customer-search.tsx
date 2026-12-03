@@ -1,6 +1,6 @@
 import { Combobox } from "@base-ui/react/combobox";
 import { useQuery } from "@tanstack/react-query";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { useLastSync } from "@/shared/lib/sync-status/use-last-sync";
@@ -24,6 +24,9 @@ export type CustomerSearchProps = {
   client: ApiClient;
   role: ViewerRole;
   onSelect: (code: string) => void;
+  // The last search, when the page kept one; each change is reported back.
+  initialText?: string;
+  onTextChange?: (text: string) => void;
 };
 
 function emptyMessage(role: ViewerRole) {
@@ -37,12 +40,23 @@ export function CustomerSearch({
   client,
   role,
   onSelect,
+  initialText = "",
+  onTextChange,
 }: CustomerSearchProps) {
   const inputId = useId();
   const labelId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
-  const [text, setText] = useState("");
-  const [open, setOpen] = useState(false);
+  const [text, setText] = useState(initialText);
+  // With a remembered search, the list opens again with the field focused, so
+  // Tab still closes it before reaching what Base UI hides.
+  const restored = initialText.trim().length >= MIN_SEARCH_LENGTH;
+  const [open, setOpen] = useState(restored);
+
+  useEffect(() => {
+    if (restored) inputRef.current?.focus();
+    // Only when the screen opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const query = useDebouncedValue(text.trim(), SEARCH_PAUSE_MS);
   const search = useQuery(customerSearchQueryOptions(client, query));
   const lastSyncAt = useLastSync(client);
@@ -75,7 +89,14 @@ export function CustomerSearch({
         onOpenChange={setOpen}
         filter={null}
         inputValue={text}
-        onInputValueChange={setText}
+        onInputValueChange={(value, { reason }) => {
+          setText(value);
+          // Only what the person types is the search to keep; choosing a
+          // customer puts its name in the field, and that is not a search.
+          if (reason === "input-change" || reason === "input-clear") {
+            onTextChange?.(value);
+          }
+        }}
         itemToStringLabel={(customer) => customer.legalName}
         onValueChange={(customer) => {
           if (customer) onSelect(customer.code);

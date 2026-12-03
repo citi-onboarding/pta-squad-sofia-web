@@ -6,8 +6,10 @@ import type { Session } from "@/features/auth/session/session";
 
 import type { ApiClient } from "@/shared/lib/api/create-client";
 
-import { apiClient, session } from "./api-client";
+import { apiClient, searchMemory, session } from "./api-client";
 import { RequireRole } from "./require-role";
+import { createSearchMemory } from "./search-memory";
+import type { SearchMemory } from "./search-memory";
 import {
   EVERY_ROLE,
   HOME_PATH,
@@ -47,11 +49,13 @@ const developmentRoutes: RouteObject[] = import.meta.env.DEV
 type PortalServices = {
   session: Session;
   apiClient: ApiClient;
+  searchMemory?: SearchMemory;
 };
 
 export function createRoutes({
   session,
   apiClient,
+  searchMemory = createSearchMemory(),
 }: PortalServices): RouteObject[] {
   // The screen of each route of the map that is ready.
   const screens: Record<string, ReactNode> = {
@@ -59,7 +63,9 @@ export function createRoutes({
     "/sem-acesso": <NoAccessPage />,
     "/painel": <DashboardPlaceholderPage />,
     "/contratos": <ContractsPlaceholderPage />,
-    "/clientes": <CustomersPage apiClient={apiClient} />,
+    "/clientes": (
+      <CustomersPage apiClient={apiClient} searchMemory={searchMemory} />
+    ),
     "/clientes/:code": <CustomerProfilePage apiClient={apiClient} />,
   };
   const signOut = () => void session.signOut();
@@ -107,4 +113,6 @@ export function createRoutes({
   ];
 }
 
-export const router = createBrowserRouter(createRoutes({ session, apiClient }));
+export const router = createBrowserRouter(
+  createRoutes({ session, apiClient, searchMemory }),
+);
