@@ -61,6 +61,12 @@ function renderProfile({
   return { onStartOrder, user: userEvent.setup() };
 }
 
+// The value next to a line of the credit breakdown, with ordinary spaces.
+function lineValue(label: string) {
+  const term = screen.getByText(label, { selector: "dt" });
+  return term.nextElementSibling?.textContent?.replace(/\s/g, " ");
+}
+
 async function title() {
   return screen.findByRole("heading", { level: 1 });
 }
@@ -127,6 +133,45 @@ describe("CustomerProfile", () => {
 
       expect(screen.getByText("-R$ 1.500,00")).toBeInTheDocument();
       expect(screen.getByText("Acima do limite")).toBeInTheDocument();
+    });
+  });
+
+  // PM decision, 2026-12-02.
+  describe("credit breakdown", () => {
+    it("shows each line as the API returns it", async () => {
+      respondWith(maracatuProfile);
+      renderProfile();
+      await title();
+
+      expect(lineValue("Limite de crédito")).toBe("R$ 50.000,00");
+      expect(lineValue("Não pagos")).toBe("R$ 15.000,00");
+      expect(lineValue("dos quais vencido")).toBe("R$ 3.000,00");
+      expect(lineValue("Pedidos enviados sem título")).toBe("R$ 5.000,00");
+      expect(lineValue("Pedidos aprovados ou enviando")).toBe("R$ 8.000,00");
+      expect(screen.getByText("R$ 22.000,00")).toBeInTheDocument();
+    });
+
+    it("shows R$ 0,00 overdue when nothing is overdue", async () => {
+      respondWith(profileWith({ overdueReceivablesCents: 0 }));
+      renderProfile();
+      await title();
+
+      expect(lineValue("dos quais vencido")).toBe("R$ 0,00");
+    });
+
+    it("never recomputes: amounts that do not add up are shown as they come", async () => {
+      respondWith(
+        profileWith({
+          credit: { unpaidReceivablesCents: 999_900 },
+          overdueReceivablesCents: 12_300,
+        }),
+      );
+      renderProfile();
+      await title();
+
+      expect(lineValue("Não pagos")).toBe("R$ 9.999,00");
+      expect(lineValue("dos quais vencido")).toBe("R$ 123,00");
+      expect(screen.getByText("R$ 22.000,00")).toBeInTheDocument();
     });
   });
 

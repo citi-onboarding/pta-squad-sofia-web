@@ -43,6 +43,7 @@ export const maracatuProfile = {
     approvedOrSendingOrdersCents: 800_000,
     availableCreditCents: 2_200_000,
   },
+  overdueReceivablesCents: 300_000,
   overdueReceivables: [
     {
       number: 4471,
@@ -62,11 +63,13 @@ export function profileWith({
   customer = {},
   seller,
   credit = {},
+  overdueReceivablesCents,
   overdueReceivables,
 }: {
   customer?: Partial<Profile["customer"]>;
   seller?: { code: string; name: string | null };
   credit?: Partial<Profile["credit"]>;
+  overdueReceivablesCents?: number;
   overdueReceivables?: Profile["overdueReceivables"];
 } = {}) {
   return {
@@ -74,6 +77,8 @@ export function profileWith({
     customer: { ...maracatuProfile.customer, ...customer },
     seller: seller ?? maracatuProfile.seller,
     credit: { ...maracatuProfile.credit, ...credit },
+    overdueReceivablesCents:
+      overdueReceivablesCents ?? maracatuProfile.overdueReceivablesCents,
     overdueReceivables:
       overdueReceivables ?? maracatuProfile.overdueReceivables,
   };

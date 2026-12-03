@@ -62,6 +62,20 @@ describe("getCustomer", () => {
     );
   });
 
+  it("requires the overdue total, in whole cents", async () => {
+    // JSON leaves out a property whose value is undefined.
+    for (const body of [
+      { ...maracatuProfile, overdueReceivablesCents: undefined },
+      profileWith({ overdueReceivablesCents: 1.5 }),
+    ]) {
+      server.use(http.get(profileUrl("C0001"), () => HttpResponse.json(body)));
+
+      await expect(getCustomer(client, "C0001")).rejects.toBeInstanceOf(
+        ApiContractError,
+      );
+    }
+  });
+
   it("passes a 404 on as an ApiError", async () => {
     server.use(
       http.get(
