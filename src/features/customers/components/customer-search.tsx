@@ -96,6 +96,12 @@ export function CustomerSearch({
             ref={inputRef}
             id={inputId}
             aria-labelledby={labelId}
+            // WAI-ARIA combobox pattern: Tab closes the list and moves on.
+            // While the list is open, Base UI hides the rest of the page from
+            // assistive technology, so the focus must not go there with it open.
+            onKeyDown={(event) => {
+              if (event.key === "Tab") setOpen(false);
+            }}
             placeholder="Nome, código ou CNPJ"
             className="h-12.5 w-full rounded-md border border-field-border bg-surface px-md text-base text-primary outline-hidden transition duration-quick ease-quick focus:border-primary focus:shadow-focus-ring tablet:text-body"
           />

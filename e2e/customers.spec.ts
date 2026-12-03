@@ -19,9 +19,10 @@ async function openAs(page: Page, role: Role, path: string) {
   return customers;
 }
 
-async function expectNoViolations(page: Page) {
+async function expectNoViolations(page: Page, disabledRules: string[] = []) {
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .disableRules(disabledRules)
     .analyze();
   expect(violations).toEqual([]);
 }
@@ -54,7 +55,12 @@ test.describe("customers", () => {
 
     await searchField(page).fill("mara");
     await expect(maracatuOption(page)).toBeVisible();
-    await expectNoViolations(page);
+    // While the list is open, the Base UI combobox (ADR-0007) always hides the
+    // rest of the page from assistive technology, menu links included, and axe
+    // flags that statically. The keyboard can no longer reach them: Tab closes
+    // the list first ("Tab closes the list..." below). Only that rule is
+    // skipped, and only while the list is open.
+    await expectNoViolations(page, ["aria-hidden-focus"]);
 
     await maracatuOption(page).click();
     await expect(profileTitle(page)).toBeVisible();
