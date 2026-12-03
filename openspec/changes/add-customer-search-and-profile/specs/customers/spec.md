@@ -80,6 +80,30 @@ badge.
 - **WHEN** the search screen opens and the last synchronization is known
 - **THEN** the screen shows "Atualizado em" with that date and time in Recife
 
+### Requirement: Search kept while the session lasts
+
+Coming back to `/clientes` (the browser's back, the "Clientes" link, or the
+menu) SHALL show the field with the last search text and its results again, a
+usability improvement beyond the card. The text SHALL live only in the app's
+memory: reloading the page SHALL start with an empty search, and nothing SHALL be
+written to session storage, local storage, or the address. Ending the session
+(signing out, or a session that expired) SHALL erase it.
+
+#### Scenario: Back with the search
+
+- **WHEN** a person searches "mara", opens Construtora Maracatu, and goes back to `/clientes`
+- **THEN** the field shows "mara" and Construtora Maracatu is among the suggestions again
+
+#### Scenario: Reload starts empty
+
+- **WHEN** a person searched "mara" and reloads the page
+- **THEN** the search field is empty, and "mara" is in neither session storage, local storage, nor the address
+
+#### Scenario: Signing out erases the search
+
+- **WHEN** a person searched "mara" and signs out, or the session expires
+- **THEN** the remembered search is erased
+
 ### Requirement: Customer profile header
 
 The profile SHALL start with a "Clientes" link back to `/clientes`. The page

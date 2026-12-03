@@ -71,6 +71,18 @@ phone. Differences recorded in the pull request:
   in text.
 - The browser tab title becomes "DistriLux" (not part of the card).
 
+### Search kept while the session lasts (task owner, 2026-12-04)
+
+`createPortalSession` creates a small in-memory search store next to the
+session and clears it in the session's `clearData`, which already runs on
+sign-out, on an ended session, and on a role change. The customers page reads
+the last text from it and writes each change; the feature only receives
+`initialText` and reports `onTextChange`, because it cannot import the
+session. With a remembered text the field takes the focus and the list opens,
+so Tab still closes the list before reaching what Base UI hides. Results come
+from the query cache when still there. Nothing goes to browser storage or the
+address, so a reload starts empty.
+
 ### Pages and routes
 
 `src/app/routes/customers-page.tsx` and `customer-profile-page.tsx` read the role
