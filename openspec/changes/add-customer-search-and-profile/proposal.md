@@ -32,9 +32,10 @@ lets an active customer start a new order (RN-02). The API side is the
 **Out of scope until S2-02 (#9) merges:** the pages under `src/app/routes`,
 marking `/clientes` and `/clientes/:code` ready in `route-access.ts`, the menu
 item, and the end-to-end tests (390 px and axe); they are the last tasks.
-**Awaiting PM confirmation:** the spreadsheet receivables section. The credit
-breakdown lines were decided by the PM on 2026-12-02 ("Não pagos" with "dos
-quais vencido" below it, as information). **Out of the task:** building the order (S2-06), the
+**Decided by the PM on 2026-12-02:** the credit breakdown lines ("Não pagos"
+with "dos quais vencido" below it, as information) and the spreadsheet
+receivables (each receivable once: overdue ones with their source, the others
+in "Títulos antigos" with the source sentence). **Out of the task:** building the order (S2-06), the
 customer's order list (S2-09), the credit calculation (API), and the mobile app.
 
 ## Capabilities
@@ -58,6 +59,6 @@ None.
   reaches the feature as a value from the app layer, never from another
   feature.
 - API contract. Consumes the two new API operations; the profile schema
-  tolerates the spreadsheet fields that will be added later.
+  ignores fields it does not show.
 - Documentation. `docs/changes/add-customer-search-and-profile.md` and an ADR
   evaluation at consolidation.

@@ -18,7 +18,6 @@ its route map already lists `/clientes` and `/clientes/:code` as not ready.
 **Non-Goals:**
 
 - Pages, routes, menu, and end-to-end tests until S2-02 merges.
-- Credit breakdown lines and the spreadsheet section until the PM answers.
 
 ## Decisions
 
@@ -76,8 +75,16 @@ screen does not depend on which list shows each overdue receivable.
 ### Response schemas
 
 The search schema is strict on the fields it shows. The profile schema reads
-only the fields this change shows, so the spreadsheet fields the API will add
-after the PM answers do not break it.
+only the fields this change shows and ignores others.
+
+### Spreadsheet receivables (PM decision, 2026-12-02)
+
+The screen shows each list as the API sends it; the API already puts each
+receivable in one list. The source sentence follows the spreadsheet rows: with
+"Títulos antigos" when that section has rows, otherwise with the overdue
+receivables when one of them comes from the spreadsheet, otherwise nowhere.
+The sentence for a missing export date keeps the card's wording, so the screen
+never invents a date.
 
 ### Decisions made during implementation
 

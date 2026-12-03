@@ -143,8 +143,8 @@ SHALL NOT add, subtract, or split amounts (RN-01; PM decision, 2026-12-02).
 
 The profile SHALL list the overdue receivables the API returns, in the API's
 order, with number and installment, amount in reais aligned to the right, due
-date as `dd/mm/aaaa`, source, and days overdue. Without overdue receivables,
-the profile SHALL show "Nenhum título vencido".
+date as `dd/mm/aaaa`, source ("ERP" or "planilha"), and days overdue. Without
+overdue receivables, the profile SHALL show "Nenhum título vencido".
 
 #### Scenario: Overdue receivable
 
@@ -155,6 +155,47 @@ the profile SHALL show "Nenhum título vencido".
 
 - **WHEN** the API returns no overdue receivable
 - **THEN** the screen shows "Nenhum título vencido"
+
+#### Scenario: Source of each overdue receivable
+
+- **WHEN** the API returns an overdue receivable from the spreadsheet and one from the ERP
+- **THEN** their rows show "planilha" and "ERP"
+
+### Requirement: Spreadsheet receivables
+
+Each receivable SHALL appear once on the profile, in the list the API puts it
+in (PM decision, 2026-12-02). When the API returns spreadsheet receivables that
+are not overdue, the profile SHALL show the "Títulos antigos" section with
+number, amount in reais aligned to the right, due date, status as a word
+("Pago", "Em aberto", "Vencido", or "Estornado"), and the "fonte: planilha"
+tag on each row (RN-21). Without them, the section SHALL NOT appear.
+
+The source sentence SHALL be "fonte: planilha, exportada em dd/mm/aaaa" with
+the API's export date, or "fonte: planilha · data da exportação a confirmar"
+when the API has none. It SHALL appear in the "Títulos antigos" section; when
+that section is not shown and an overdue receivable comes from the
+spreadsheet, it SHALL appear with the overdue receivables; when the customer
+has no spreadsheet receivable, it SHALL NOT appear.
+
+#### Scenario: Old receivables
+
+- **WHEN** the API returns spreadsheet receivable 3001, paid, of 120,000 cents, due on 2025-06-30, and the export date 2026-11-06
+- **THEN** the "Títulos antigos" section shows "3001", "R$ 1.200,00", "30/06/2025", "Pago", and "fonte: planilha", and the sentence "fonte: planilha, exportada em 06/11/2026"
+
+#### Scenario: Export date unknown
+
+- **WHEN** the API returns spreadsheet receivables and no export date
+- **THEN** the sentence is "fonte: planilha · data da exportação a confirmar"
+
+#### Scenario: Only overdue spreadsheet receivables
+
+- **WHEN** the API returns no spreadsheet receivable apart and an overdue receivable from the spreadsheet
+- **THEN** the "Títulos antigos" section does not appear and the sentence "fonte: planilha, exportada em 06/11/2026" appears with the overdue receivables
+
+#### Scenario: No spreadsheet receivable
+
+- **WHEN** the API returns no spreadsheet receivable in either list
+- **THEN** neither the "Títulos antigos" section nor the source sentence appears
 
 ### Requirement: New order
 
