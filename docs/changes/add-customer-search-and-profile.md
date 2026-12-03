@@ -57,6 +57,22 @@ customer (US-004, RN-01, RN-02).
   color field and shows a red "Acima do limite" tag below it, because red text
   on navy fails WCAG AA contrast.
 
+- **Profile layout from the prototype (task owner, 2026-12-04):** a "‹ Clientes"
+  link; the legal name with the status chip and a code · segment · city line;
+  one error notice for a customer that is not active ("Este cliente não pode
+  comprar agora", "Está bloqueado no ERP." or "Está inativo no ERP.", plus
+  "Fale com o financeiro." for sellers and sales managers); the last sync badge
+  with the credit; "disponível de R$ <limit>" and a usage meter in the color
+  field; a red mark on "dos quais vencido"; "Nenhum título vencido. O cliente
+  está em dia."; a "Dados do ERP" side panel on wide screens; the DistriLux tab
+  title (`VITE_APP_NAME` default, `index.html`, `.env.example`).
+- **Differences from the card and DESIGN.md (layout):** the status chip is a
+  soft pill (DESIGN.md: never inside a pill; the word stays); the notice uses
+  the error tone and new wording instead of the card's attention notice; the
+  empty overdue sentence is longer; the usage meter computes only the used
+  proportion (limit − available, both from the API); the tab title is not part
+  of the card.
+
 ## Resulting behavior
 
 - The search suggests customers while typing, navigates with the keyboard, and
@@ -88,19 +104,21 @@ customer (US-004, RN-01, RN-02).
 
 ## Validations executed
 
-Run on 2026-12-04 at `805b2fa`; every command exited with code 0.
+Run on 2026-12-04 at the last code commit `88ec8b0`; every command exited
+with code 0.
 
 - `pnpm format:check`: "All matched files use Prettier code style!"
 - `pnpm verify` (typecheck, lint, `pnpm test`, `pnpm spec:validate`,
-  `pnpm skills:check`): "Test Files 57 passed (57), Tests 1190 passed (1190)";
+  `pnpm skills:check`): "Test Files 57 passed (57), Tests 1197 passed (1197)";
   OpenSpec "Totals: 5 passed, 0 failed (5 items)"; the other checks printed no
   error.
-- `pnpm test:coverage`: "Tests 1190 passed (1190)"; all files 98.69%
-  statements, 97.4% branches, 97.89% functions, 99.24% lines.
+- `pnpm test:coverage`: "Tests 1197 passed (1197)"; all files 98.7% statements,
+  96.95% branches, 97.9% functions, 99.25% lines.
 - `pnpm build`: built with no error.
-- `pnpm test:e2e`: "115 passed", "6 skipped" (the `real-api.spec.ts` tests,
-  which run only with `E2E_API=real`), including the 7 tests of
-  `e2e/customers.spec.ts`.
+- `pnpm test:e2e`: "118 passed", "6 skipped" (`real-api.spec.ts`, which runs
+  only with `E2E_API=real`), including the 10 tests of `e2e/customers.spec.ts`.
+  Run with `VITE_APP_NAME=DistriLux` in the process, because the local `.env`
+  (not committed, not changed) still sets the old name; CI has no `.env`.
 - `openspec validate add-customer-search-and-profile --strict`: valid.
 
 ## Related artifacts
