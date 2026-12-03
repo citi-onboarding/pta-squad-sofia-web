@@ -83,8 +83,8 @@ badge.
 ### Requirement: Customer profile header
 
 The profile SHALL start with a "Clientes" link back to `/clientes`. The page
-title SHALL be the legal name, with the customer status next to it as a word
-with a color ("Ativo", "Bloqueado", or "Inativo"), and below it one line with
+title SHALL be the legal name, with the customer status next to it as a dot
+and a word ("Ativo", "Bloqueado", or "Inativo"), and below it one line with
 code · segment · city/state. A "Dados do ERP" panel SHALL list the CNPJ, city and
 state, segment, and seller, each label beside its value. The seller SHALL be
 shown by name, or by code when the API sends no name. The "Atualizado em" badge

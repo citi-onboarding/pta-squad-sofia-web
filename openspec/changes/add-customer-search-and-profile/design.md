@@ -53,14 +53,13 @@ test proves the keyboard cannot reach the hidden links.
 ### Profile layout (task owner, 2026-12-04)
 
 The profile follows the prototype more closely: a "‹ Clientes" link on top; the
-legal name with the status chip and a line with code · segment · city/state;
+legal name with the status (dot and word, as DESIGN.md asks) next to it and a
+line with code · segment · city/state;
 the "Novo pedido" button with its reason on the right; a main column (the color
 field with the last sync badge, the five lines, overdue and old receivables)
 and, from the desktop width, a "Dados do ERP" side panel that stacks below on a
 phone. Differences recorded in the pull request:
 
-- The status chip (dot + word in a soft pill) differs from DESIGN.md
-  ("never inside a colored pill"); the word stays, as the card requires.
 - The notice for a customer that is not active uses the error tone and the
   task owner's wording instead of the card's attention notice and sentences,
   and adds "Fale com o financeiro." for sellers and sales managers only.

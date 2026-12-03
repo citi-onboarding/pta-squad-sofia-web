@@ -58,7 +58,8 @@ customer (US-004, RN-01, RN-02).
   on navy fails WCAG AA contrast.
 
 - **Profile layout from the prototype (task owner, 2026-12-04):** a "‹ Clientes"
-  link; the legal name with the status chip and a code · segment · city line;
+  link; the legal name with the status (dot and word) next to it and a code · segment
+  · city line;
   one error notice for a customer that is not active ("Este cliente não pode
   comprar agora", "Está bloqueado no ERP." or "Está inativo no ERP.", plus
   "Fale com o financeiro." for sellers and sales managers); the last sync badge
@@ -66,9 +67,8 @@ customer (US-004, RN-01, RN-02).
   field; a red mark on "dos quais vencido"; "Nenhum título vencido. O cliente
   está em dia."; a "Dados do ERP" side panel on wide screens; the DistriLux tab
   title (`VITE_APP_NAME` default, `index.html`, `.env.example`).
-- **Differences from the card and DESIGN.md (layout):** the status chip is a
-  soft pill (DESIGN.md: never inside a pill; the word stays); the notice uses
-  the error tone and new wording instead of the card's attention notice; the
+- **Differences from the card (layout):** the notice uses the error tone and
+  new wording instead of the card's attention notice; the
   empty overdue sentence is longer; the usage meter computes only the used
   proportion (limit − available, both from the API); the tab title is not part
   of the card.
