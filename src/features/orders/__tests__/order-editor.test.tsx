@@ -489,8 +489,12 @@ describe("OrderEditor", () => {
       const notice = screen
         .getByText(/O total passa o limite disponível/)
         .closest("[role='status']");
+      // The S2-01 Alert puts the title and the text in separate elements.
       expect(notice).toHaveTextContent(
-        "O total passa o limite disponível em R$ 1.500,00. Você ainda pode enviar: o pedido vai ser barrado e poderá ir ao financeiro.",
+        "O total passa o limite disponível em R$ 1.500,00.",
+      );
+      expect(notice).toHaveTextContent(
+        "Você ainda pode enviar: o pedido vai ser barrado e poderá ir ao financeiro.",
       );
       for (const button of screen.getAllByRole("button")) {
         expect(button).toBeEnabled();

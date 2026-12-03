@@ -55,3 +55,15 @@ export function parseQuantity(text: string): number | null {
   const quantity = Number(value);
   return quantity >= 1 && quantity <= MAX_QUANTITY ? quantity : null;
 }
+
+// Task owner, 2026-12-03: only with at least one item; the excess is the total
+// minus the available credit, even when that credit is negative.
+export function limitExcess({
+  items,
+  totalCents,
+  availableCents,
+}: Pick<Order, "items" | "totalCents" | "availableCents">) {
+  return items.length > 0 && totalCents > availableCents
+    ? totalCents - availableCents
+    : null;
+}
