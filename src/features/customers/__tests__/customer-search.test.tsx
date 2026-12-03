@@ -187,6 +187,22 @@ describe("CustomerSearch", () => {
     );
   });
 
+  // WAI-ARIA combobox pattern: Tab closes the list. While it is open, Base UI
+  // hides the rest of the page from assistive technology.
+  it("closes the suggestions with Tab", async () => {
+    const { user, input } = setup();
+
+    await user.type(input(), "mara");
+    await advance(400);
+    expect(await screen.findByRole("option")).toBeInTheDocument();
+
+    await user.keyboard("{Tab}");
+
+    await waitFor(() =>
+      expect(screen.queryByRole("option")).not.toBeInTheDocument(),
+    );
+  });
+
   it("tells a seller that nothing was found in their portfolio", async () => {
     const { user, input } = setup({ role: "SELLER" });
 

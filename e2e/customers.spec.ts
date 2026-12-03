@@ -1,0 +1,157 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+
+import { simulateCustomers } from "./support/simulated-customers";
+import { PASSWORD, PEOPLE, simulateApi } from "./support/simulated-api";
+
+// S2-05: customer search and profile, against the simulated API.
+type Role = keyof typeof PEOPLE;
+
+async function openAs(page: Page, role: Role, path: string) {
+  await simulateApi(page);
+  const customers = await simulateCustomers(page);
+  await page.goto(path);
+  await page.getByLabel("E-mail").fill(PEOPLE[role].email);
+  await page.getByLabel("Senha", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page.getByRole("button", { name: "Sair" })).toBeVisible();
+  return customers;
+}
+
+async function expectNoViolations(page: Page) {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  expect(violations).toEqual([]);
+}
+
+async function expectNoHorizontalScroll(page: Page) {
+  const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+}
+
+const searchField = (page: Page) =>
+  page.getByRole("combobox", { name: "Buscar cliente" });
+const maracatuOption = (page: Page) =>
+  page.getByRole("option", { name: /Construtora Maracatu Ltda/ });
+const profileTitle = (page: Page) =>
+  page.getByRole("heading", { level: 1, name: "Construtora Maracatu Ltda" });
+
+test.describe("customers", () => {
+  test("search and profile have no automatically detectable accessibility violations", async ({
+    page,
+  }) => {
+    await openAs(page, "SELLER", "/clientes");
+
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Clientes" }),
+    ).toBeVisible();
+    await expectNoViolations(page);
+
+    await searchField(page).fill("mara");
+    await expect(maracatuOption(page)).toBeVisible();
+    await expectNoViolations(page);
+
+    await maracatuOption(page).click();
+    await expect(profileTitle(page)).toBeVisible();
+    await expect(
+      page.getByText("fonte: planilha, exportada em 06/11/2026"),
+    ).toBeVisible();
+    await expectNoViolations(page);
+  });
+
+  test("works with the keyboard only, from the search to a new order", async ({
+    page,
+  }) => {
+    await openAs(page, "SELLER", "/clientes");
+
+    await searchField(page).focus();
+    await page.keyboard.type("mara");
+    await expect(maracatuOption(page)).toBeVisible();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+
+    await expect(profileTitle(page)).toBeVisible();
+    await expect(page).toHaveURL(/\/clientes\/C0001$/);
+    await page.getByRole("button", { name: "Novo pedido" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/pedidos\/novo\?cliente=C0001$/);
+  });
+
+  test("Tab closes the list and gives the page back to assistive technology", async ({
+    page,
+  }) => {
+    await openAs(page, "SELLER", "/clientes");
+
+    await searchField(page).focus();
+    await page.keyboard.type("mara");
+    await expect(maracatuOption(page)).toBeVisible();
+    await page.keyboard.press("Tab");
+
+    await expect(maracatuOption(page)).toHaveCount(0);
+    await expect(
+      page.locator("[aria-hidden='true'] a, [aria-hidden='true'] button"),
+    ).toHaveCount(0);
+    await expectNoViolations(page);
+  });
+
+  test("shows the last sync badge on the profile", async ({ page }) => {
+    await openAs(page, "SELLER", "/clientes/C0001");
+
+    await expect(profileTitle(page)).toBeVisible();
+    // The simulated API answers 2026-12-01T10:50:00Z: 07:50 in Recife.
+    await expect(
+      page.getByRole("main").getByText("Atualizado em 01/12/2026, 07:50"),
+    ).toBeVisible();
+  });
+
+  test("answers the search in less than 2 seconds, with one call per pause", async ({
+    page,
+  }) => {
+    const customers = await openAs(page, "SELLER", "/clientes");
+
+    await searchField(page).focus();
+    const startedAt = Date.now();
+    await page.keyboard.type("maracatu");
+    await expect(maracatuOption(page)).toBeVisible();
+    const elapsedMs = Date.now() - startedAt;
+
+    expect(elapsedMs).toBeLessThan(2_000);
+    expect(customers.searches).toEqual(["maracatu"]);
+  });
+
+  test("has no horizontal scroll at 390 px, on the search and the profile", async ({
+    page,
+  }) => {
+    await openAs(page, "SELLER", "/clientes");
+    // Signed in at the default size; then the phone width.
+    await page.setViewportSize({ width: 390, height: 844 });
+
+    await searchField(page).fill("mara");
+    await expect(maracatuOption(page)).toBeVisible();
+    await expectNoHorizontalScroll(page);
+
+    await maracatuOption(page).click();
+    await expect(profileTitle(page)).toBeVisible();
+    await expect(
+      page.getByRole("table", { name: "Títulos vencidos" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("table", { name: "Títulos antigos" }),
+    ).toBeVisible();
+    await expectNoHorizontalScroll(page);
+  });
+
+  test("does not offer a new order to finance", async ({ page }) => {
+    await openAs(page, "FINANCE", "/clientes/C0001");
+
+    await expect(profileTitle(page)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Novo pedido" })).toHaveCount(
+      0,
+    );
+  });
+});
