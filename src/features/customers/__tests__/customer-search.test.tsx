@@ -27,6 +27,7 @@ function json(body: unknown) {
 
 function setup({
   role = "SELLER",
+  title,
   initialText,
   respond = (q: string) =>
     json({
@@ -34,6 +35,7 @@ function setup({
     }),
 }: {
   role?: CustomerSearchProps["role"];
+  title?: string;
   initialText?: string;
   respond?: SearchResponder;
 } = {}) {
@@ -62,6 +64,7 @@ function setup({
       <CustomerSearch
         client={createApiClient({ baseUrl: API_URL, fetch: fetchMock })}
         role={role}
+        title={title}
         onSelect={onSelect}
         initialText={initialText}
         onTextChange={onTextChange}
@@ -120,6 +123,17 @@ describe("CustomerSearch", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText("Atualizado em 01/12/2026, 11:00"),
+    ).toBeInTheDocument();
+  });
+
+  // S2-06: the new order asks "Para qual cliente?" with this search.
+  it("uses the title the page gives", async () => {
+    setup({ title: "Para qual cliente?" });
+    await advance(10);
+
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Para qual cliente?" }),
     ).toBeInTheDocument();
   });
 
