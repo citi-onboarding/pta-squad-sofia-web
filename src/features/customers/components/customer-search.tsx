@@ -23,6 +23,8 @@ export const SEARCH_PAUSE_MS = 300;
 export type CustomerSearchProps = {
   client: ApiClient;
   role: ViewerRole;
+  // The page title; S2-06 uses the search to ask "Para qual cliente?".
+  title?: string;
   onSelect: (code: string) => void;
   // The last search, when the page kept one; each change is reported back.
   initialText?: string;
@@ -39,6 +41,7 @@ function emptyMessage(role: ViewerRole) {
 export function CustomerSearch({
   client,
   role,
+  title = "Clientes",
   onSelect,
   initialText = "",
   onTextChange,
@@ -76,7 +79,7 @@ export function CustomerSearch({
   return (
     <div className="flex flex-col gap-xl">
       <PageHeader
-        title="Clientes"
+        title={title}
         actions={
           lastSyncAt === undefined ? null : (
             <LastSyncBadge lastSyncAt={lastSyncAt} />
