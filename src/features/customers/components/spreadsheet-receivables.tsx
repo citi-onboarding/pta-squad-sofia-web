@@ -15,7 +15,20 @@ const STATUSES: Record<string, string> = {
 };
 
 const columns: DataTableColumn<SpreadsheetReceivable>[] = [
-  { key: "number", header: "Título", render: (row) => String(row.number) },
+  {
+    key: "number",
+    header: "Título",
+    // Below 1024 px the "Vencimento" column goes away, so the due date shows
+    // here (task owner, 2026-12-04); from 1024 px the column shows it instead.
+    render: (row) => (
+      <span className="flex flex-col items-start gap-xs">
+        {String(row.number)}
+        <span className="text-small text-muted desktop-sm:hidden">
+          {formatCalendarDate(row.dueOn)}
+        </span>
+      </span>
+    ),
+  },
   {
     key: "amount",
     header: "Valor",
@@ -25,6 +38,7 @@ const columns: DataTableColumn<SpreadsheetReceivable>[] = [
   {
     key: "dueOn",
     header: "Vencimento",
+    secondary: true,
     render: (row) => formatCalendarDate(row.dueOn),
   },
   {

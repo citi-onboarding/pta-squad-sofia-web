@@ -20,12 +20,16 @@ const columns: DataTableColumn<OverdueReceivable>[] = [
   {
     key: "number",
     header: "Título",
-    // Below 1024 px the "Origem" column goes away, so the source shows here
-    // (PM decision, 2026-12-04); from 1024 px the column shows it instead.
+    // Below 1024 px the "Vencimento" and "Origem" columns go away, so the due
+    // date and the source show here (task owner, 2026-12-04); from 1024 px the
+    // columns show them instead.
     render: (row) => (
       <span className="flex flex-col items-start gap-xs">
         {String(row.number)}
-        <span className="desktop-sm:hidden">
+        <span className="flex flex-col items-start gap-xs desktop-sm:hidden">
+          <span className="text-small text-muted">
+            {formatCalendarDate(row.dueOn)}
+          </span>
           <Tag>{SOURCES[row.source]}</Tag>
         </span>
       </span>
@@ -46,6 +50,7 @@ const columns: DataTableColumn<OverdueReceivable>[] = [
   {
     key: "dueOn",
     header: "Vencimento",
+    secondary: true,
     render: (row) => formatCalendarDate(row.dueOn),
   },
   {
