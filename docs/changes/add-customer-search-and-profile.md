@@ -32,6 +32,17 @@ customer (US-004, RN-01, RN-02).
   "Não pagos". The available credit does not change; it keeps coming from
   `getAvailableCredit`. The screen reads both amounts from the API and never
   adds, subtracts, or splits them.
+- **PM decision, 2026-12-02 (Sofia): spreadsheet receivables.** Each
+  receivable appears once. An overdue receivable, from the ERP or the
+  spreadsheet, is in "Títulos vencidos" with the source "ERP" or "planilha".
+  The other spreadsheet receivables are in "Títulos antigos", with the
+  "fonte: planilha" tag on each row and the sentence "fonte: planilha,
+  exportada em 06/11/2026" (date from `SPREADSHEET_RECEIVABLES_EXPORTED_ON`).
+  When "Títulos antigos" would be empty, the section does not appear (card);
+  if an overdue receivable came from the spreadsheet, the sentence goes with
+  "Títulos vencidos". Without any spreadsheet receivable, the sentence does not
+  appear. Without an export date, the sentence is "fonte: planilha · data da
+  exportação a confirmar" (card).
 - **Difference from the card:** a negative available credit keeps the navy
   color field and shows a red "Acima do limite" tag below it, because red text
   on navy fails WCAG AA contrast.
@@ -45,7 +56,8 @@ customer (US-004, RN-01, RN-02).
 - "Novo pedido" is enabled for an active customer, disabled with the reason
   for any other status, and absent for finance; a `404` shows "Cliente não
   encontrado" with a link back to the search.
-- Pending PM: the spreadsheet receivables section.
+- "Títulos antigos" lists the spreadsheet receivables that are not overdue,
+  with status words; overdue receivables show their source.
 - Pending S2-02 (#9): the routes in `route-access.ts` and the end-to-end tests.
 
 ## Impact
