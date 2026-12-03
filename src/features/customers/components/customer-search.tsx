@@ -9,7 +9,7 @@ import { Button } from "@/shared/ui/button";
 import { LastSyncBadge } from "@/shared/ui/last-sync-badge";
 import { PageHeader } from "@/shared/ui/page-header";
 
-import { useDebouncedValue } from "../hooks/use-debounced-value";
+import { useDebouncedValue } from "@/shared/lib/use-debounced-value";
 import {
   MIN_SEARCH_LENGTH,
   customerSearchQueryOptions,
