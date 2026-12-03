@@ -83,15 +83,26 @@ so Tab still closes the list before reaching what Base UI hides. Results come
 from the query cache when still there. Nothing goes to browser storage or the
 address, so a reload starts empty.
 
-### Tables on a phone (PM decision, 2026-12-04)
+### Tables on a phone (task owner, 2026-12-04)
 
-Below 1024 px, the receivable tables drop secondary columns with the S2-01
-`DataTable` (`secondary`), as DESIGN.md asks. The source of an overdue
-receivable must stay visible, so below 1024 px it appears as a small tag under
-the number, in the "Título" column (hidden from 1024 px, where the "Origem"
-column shows it). In "Títulos antigos" the per-row "fonte: planilha" tag column
-goes away on a phone; the section sentence above the table covers it. The
-shared `DataTable` is not changed.
+A layout decision of the task owner for small screens, with no new business
+rule. Below 1024 px, the receivable tables drop secondary columns with the
+S2-01 `DataTable` (`secondary`), as DESIGN.md asks: "Parcela", "Vencimento",
+and "Origem" in "Títulos vencidos"; "Vencimento" and the per-row
+"fonte: planilha" tag in "Títulos antigos", where the section sentence above
+the table covers the source. What must stay visible goes under the number, in
+the "Título" column, hidden from 1024 px where the columns show it: the due
+date in both tables, and the source of an overdue receivable as a small tag.
+The shared `DataTable` is not changed.
+
+Dropping only "Parcela" and "Origem" was not enough: measured at 390 px, with a
+350 px area, the overdue table was 16 px and the old receivables table 30 px
+too wide, because the "Título" column keeps the `DataTable` minimum of 96 px.
+Rejected alternatives: a short date and a "Venc." header (each table would need
+its own measurement, and the date would read differently by screen); moving
+"Status" or "Atraso" under the number (the two tables would follow different
+rules); letting the table scroll sideways inside its area (the spec asks for
+the tables to fit).
 
 ### Pages and routes
 

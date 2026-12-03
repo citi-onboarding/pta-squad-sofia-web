@@ -217,7 +217,12 @@ vencido. O cliente está em dia."
 #### Scenario: Overdue table on a phone
 
 - **WHEN** the profile is shown below 1024 px
-- **THEN** the overdue table drops the installment and source columns, the source ("ERP" or "planilha") appears as a small tag under each receivable number, and the table fits the screen at 390 px
+- **THEN** the overdue table drops the installment, due date, and source columns, the source ("ERP" or "planilha") appears as a small tag and the due date as a line under each receivable number, and the table fits the screen at 390 px
+
+#### Scenario: Overdue table on a wide screen
+
+- **WHEN** the profile is shown from 1024 px
+- **THEN** the overdue table shows the "Parcela", "Vencimento", and "Origem" columns, and nothing under the receivable number
 
 #### Scenario: Source of each overdue receivable
 
@@ -243,7 +248,7 @@ has no spreadsheet receivable, it SHALL NOT appear.
 #### Scenario: Old receivables on a phone
 
 - **WHEN** the profile is shown below 1024 px
-- **THEN** the "Títulos antigos" table drops the "fonte: planilha" tag column, the sentence "fonte: planilha, exportada em …" stays above it, and the table fits the screen at 390 px
+- **THEN** the "Títulos antigos" table drops the due date and "fonte: planilha" tag columns, the due date appears as a line under each receivable number, the sentence "fonte: planilha, exportada em …" stays above it, and the table fits the screen at 390 px
 
 #### Scenario: Old receivables
 
