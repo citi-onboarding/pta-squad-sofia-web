@@ -4,8 +4,8 @@
 
 ## 2. Calls and queries
 
-- [ ] 2.1 Red: developer writes the MSW tests for create, get, add, change, remove (with `?expectedVersion=`), cancel, and product search: paths, bodies without a price, Zod schemas, and the code → message map; run them and confirm they fail
-- [ ] 2.2 Green: add `types/order.ts`, the `api/` calls, `api/order-errors.ts`, and the queries with keys `["orders", id]` and `["products", "search", q]`
+- [x] 2.1 Red: developer writes the MSW tests for create, get, add, change, remove (with `?expectedVersion=`), cancel, and product search: paths, bodies without a price, Zod schemas, and the code → message map; run them and confirm they fail
+- [x] 2.2 Green: add `types/order.ts`, the `api/` calls, `api/order-errors.ts`, and the queries with keys `["orders", id]` and `["products", "search", q]`
 - [ ] 2.3 Refactor if needed
 
 ## 3. Product search
