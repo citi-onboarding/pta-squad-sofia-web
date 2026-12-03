@@ -132,6 +132,33 @@ describe("ProductSearch", () => {
     expect(within(option).getByText(/R\$\s289,90/)).toBeInTheDocument();
   });
 
+  // Found by the end-to-end 10-item script: right after including, a fast
+  // Enter picked a suggestion of the previous text.
+  it("offers no suggestion of a previous text while the new one waits", async () => {
+    const { user, input } = setup({
+      respond: (q) =>
+        Response.json({
+          items: q.toLowerCase().includes("cabo") ? [cabo] : [disjuntor],
+        }),
+    });
+
+    await user.type(input(), "cabo");
+    await advance(400);
+    expect(
+      await screen.findByRole("option", { name: /Cabo flexível/ }),
+    ).toBeInTheDocument();
+
+    await user.clear(input());
+    await user.type(input(), "disj");
+    await advance(100);
+
+    expect(screen.queryByRole("option")).not.toBeInTheDocument();
+    await advance(300);
+    expect(
+      await screen.findByRole("option", { name: /Disjuntor/ }),
+    ).toBeInTheDocument();
+  });
+
   it("does not search with fewer than 2 characters", async () => {
     const { user, input, searches } = setup();
 
