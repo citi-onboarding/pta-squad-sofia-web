@@ -27,10 +27,10 @@ describe("getCustomer", () => {
     );
   });
 
-  it("ignores fields the screen does not show yet, such as the spreadsheet list", async () => {
+  it("ignores fields the screen does not show", async () => {
     server.use(
       http.get(profileUrl("C0001"), () =>
-        HttpResponse.json({ ...maracatuProfile, spreadsheetReceivables: [] }),
+        HttpResponse.json({ ...maracatuProfile, churnRisk: "LOW" }),
       ),
     );
 
@@ -74,6 +74,39 @@ describe("getCustomer", () => {
         ApiContractError,
       );
     }
+  });
+
+  it("reads the spreadsheet receivables and an unknown export date", async () => {
+    const profile = profileWith({
+      spreadsheetReceivables: [
+        {
+          number: 3001,
+          installment: "1/1",
+          amountCents: 120_000,
+          dueOn: "2025-06-30",
+          status: "PAGO",
+        },
+      ],
+      spreadsheetExportedOn: null,
+    });
+    server.use(http.get(profileUrl("C0001"), () => HttpResponse.json(profile)));
+
+    await expect(getCustomer(client, "C0001")).resolves.toEqual(profile);
+  });
+
+  it("requires the spreadsheet list", async () => {
+    server.use(
+      http.get(profileUrl("C0001"), () =>
+        HttpResponse.json({
+          ...maracatuProfile,
+          spreadsheetReceivables: undefined,
+        }),
+      ),
+    );
+
+    await expect(getCustomer(client, "C0001")).rejects.toBeInstanceOf(
+      ApiContractError,
+    );
   });
 
   it("passes a 404 on as an ApiError", async () => {

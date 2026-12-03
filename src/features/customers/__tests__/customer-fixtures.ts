@@ -53,8 +53,22 @@ export const maracatuProfile = {
       source: "ERP",
       daysOverdue: 11,
     },
-  ],
-  spreadsheetExportedOn: "2026-11-06",
+  ] as {
+    number: number;
+    installment: string;
+    amountCents: number;
+    dueOn: string;
+    source: "ERP" | "SPREADSHEET";
+    daysOverdue: number;
+  }[],
+  spreadsheetReceivables: [] as {
+    number: number;
+    installment: string;
+    amountCents: number;
+    dueOn: string;
+    status: string;
+  }[],
+  spreadsheetExportedOn: "2026-11-06" as string | null,
 };
 
 type Profile = typeof maracatuProfile;
@@ -65,12 +79,16 @@ export function profileWith({
   credit = {},
   overdueReceivablesCents,
   overdueReceivables,
+  spreadsheetReceivables,
+  spreadsheetExportedOn,
 }: {
   customer?: Partial<Profile["customer"]>;
   seller?: { code: string; name: string | null };
   credit?: Partial<Profile["credit"]>;
   overdueReceivablesCents?: number;
   overdueReceivables?: Profile["overdueReceivables"];
+  spreadsheetReceivables?: Profile["spreadsheetReceivables"];
+  spreadsheetExportedOn?: string | null;
 } = {}) {
   return {
     ...maracatuProfile,
@@ -81,5 +99,11 @@ export function profileWith({
       overdueReceivablesCents ?? maracatuProfile.overdueReceivablesCents,
     overdueReceivables:
       overdueReceivables ?? maracatuProfile.overdueReceivables,
+    spreadsheetReceivables:
+      spreadsheetReceivables ?? maracatuProfile.spreadsheetReceivables,
+    spreadsheetExportedOn:
+      spreadsheetExportedOn === undefined
+        ? maracatuProfile.spreadsheetExportedOn
+        : spreadsheetExportedOn,
   };
 }

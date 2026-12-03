@@ -67,6 +67,15 @@ function lineValue(label: string) {
   return term.nextElementSibling?.textContent?.replace(/\s/g, " ");
 }
 
+const overdueFromSpreadsheet = {
+  number: 9001,
+  installment: "1/1",
+  amountCents: 50_000,
+  dueOn: "2026-11-30",
+  source: "SPREADSHEET" as const,
+  daysOverdue: 1,
+};
+
 async function title() {
   return screen.findByRole("heading", { level: 1 });
 }
@@ -211,7 +220,25 @@ describe("CustomerProfile", () => {
 
       const table = screen.getByRole("table", { name: "Títulos vencidos" });
       expect(within(table).getByText("1 dia")).toBeInTheDocument();
-      expect(within(table).getByText("Planilha")).toBeInTheDocument();
+      expect(within(table).getByText("planilha")).toBeInTheDocument();
+    });
+
+    it("shows the source of each overdue receivable as ERP or planilha", async () => {
+      respondWith(
+        profileWith({
+          overdueReceivables: [
+            { ...overdueFromSpreadsheet, number: 9002 },
+            { ...overdueFromSpreadsheet, number: 9003, source: "ERP" },
+          ],
+        }),
+      );
+      renderProfile();
+      await title();
+
+      const table = screen.getByRole("table", { name: "Títulos vencidos" });
+      const [, spreadsheetRow, erpRow] = within(table).getAllByRole("row");
+      expect(within(spreadsheetRow).getByText("planilha")).toBeInTheDocument();
+      expect(within(erpRow).getByText("ERP")).toBeInTheDocument();
     });
 
     it("says when nothing is overdue", async () => {
@@ -220,6 +247,107 @@ describe("CustomerProfile", () => {
       await title();
 
       expect(screen.getByText("Nenhum título vencido")).toBeInTheDocument();
+    });
+  });
+
+  // PM decision, 2026-12-02.
+  describe("spreadsheet receivables", () => {
+    const oldReceivables = [
+      {
+        number: 3001,
+        installment: "1/1",
+        amountCents: 120_000,
+        dueOn: "2025-06-30",
+        status: "PAGO",
+      },
+      {
+        number: 3002,
+        installment: "2/3",
+        amountCents: 45_000,
+        dueOn: "2026-12-20",
+        status: "EM_ABERTO",
+      },
+    ];
+
+    it("lists the old receivables once, with the source tag and sentence", async () => {
+      respondWith(profileWith({ spreadsheetReceivables: oldReceivables }));
+      renderProfile();
+      await title();
+
+      const section = screen.getByRole("region", { name: "Títulos antigos" });
+      const table = within(section).getByRole("table", {
+        name: "Títulos antigos",
+      });
+      const [, first] = within(table).getAllByRole("row");
+      expect(within(first).getByText("3001")).toBeInTheDocument();
+      expect(within(first).getByText("R$ 1.200,00")).toBeInTheDocument();
+      expect(within(first).getByText("30/06/2025")).toBeInTheDocument();
+      expect(within(first).getByText("Pago")).toBeInTheDocument();
+      expect(within(table).getAllByText("fonte: planilha")).toHaveLength(2);
+      expect(
+        within(section).getByText("fonte: planilha, exportada em 06/11/2026"),
+      ).toBeInTheDocument();
+      expect(screen.getAllByText("3001")).toHaveLength(1);
+    });
+
+    it.each([
+      ["PAGO", "Pago"],
+      ["EM_ABERTO", "Em aberto"],
+      ["VENCIDO", "Vencido"],
+      ["ESTORNADO", "Estornado"],
+    ])("shows the status %s as %s", async (status, word) => {
+      respondWith(
+        profileWith({
+          spreadsheetReceivables: [{ ...oldReceivables[0], status }],
+        }),
+      );
+      renderProfile();
+      await title();
+
+      const table = screen.getByRole("table", { name: "Títulos antigos" });
+      expect(within(table).getByText(word)).toBeInTheDocument();
+    });
+
+    it("says the export date is still to be confirmed when the API has none", async () => {
+      respondWith(
+        profileWith({
+          spreadsheetReceivables: oldReceivables,
+          spreadsheetExportedOn: null,
+        }),
+      );
+      renderProfile();
+      await title();
+
+      expect(
+        screen.getByText("fonte: planilha · data da exportação a confirmar"),
+      ).toBeInTheDocument();
+    });
+
+    it("puts the sentence with the overdue receivables when only they come from the spreadsheet", async () => {
+      respondWith(
+        profileWith({ overdueReceivables: [overdueFromSpreadsheet] }),
+      );
+      renderProfile();
+      await title();
+
+      expect(
+        screen.queryByRole("region", { name: "Títulos antigos" }),
+      ).not.toBeInTheDocument();
+      const overdue = screen.getByRole("region", { name: "Títulos vencidos" });
+      expect(
+        within(overdue).getByText("fonte: planilha, exportada em 06/11/2026"),
+      ).toBeInTheDocument();
+    });
+
+    it("shows no section and no sentence without spreadsheet receivables", async () => {
+      respondWith(maracatuProfile);
+      renderProfile();
+      await title();
+
+      expect(
+        screen.queryByRole("region", { name: "Títulos antigos" }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText(/fonte: planilha/)).not.toBeInTheDocument();
     });
   });
 
