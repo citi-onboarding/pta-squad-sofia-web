@@ -35,12 +35,14 @@
 
 ## 7. Routes and end-to-end (after S2-02 merges)
 
-- [ ] 7.1 Add the pages in `src/app/routes`, mark `/clientes` and `/clientes/:code` ready in `route-access.ts`, and navigate to `/clientes/<code>` and `/pedidos/novo?cliente=<code>`
-- [ ] 7.2 Write `e2e/customers.spec.ts`: axe on both screens, keyboard-only search, and no horizontal scroll at 390 px
+- [x] 7.1 Add the pages in `src/app/routes`, mark `/clientes` and `/clientes/:code` ready in `route-access.ts`, and navigate to `/clientes/<code>` and `/pedidos/novo?cliente=<code>`
+- [x] 7.2 Write `e2e/customers.spec.ts`: axe on both screens, keyboard-only search, and no horizontal scroll at 390 px
+- [x] 7.3 Move `useDebouncedValue` to `src/shared/lib` with its tests
+- [x] 7.4 Close the suggestion list on Tab (found by the end-to-end axe check)
 
 ## 8. Consolidation
 
-- [ ] 8.1 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`
-- [ ] 8.2 Run `openspec validate add-customer-search-and-profile --strict`
-- [ ] 8.3 Write `docs/changes/add-customer-search-and-profile.md` and evaluate an ADR
+- [x] 8.1 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`
+- [x] 8.2 Run `openspec validate add-customer-search-and-profile --strict`
+- [x] 8.3 Write `docs/changes/add-customer-search-and-profile.md` and evaluate an ADR
 - [ ] 8.4 Record in the pull request the negative credit difference from the card

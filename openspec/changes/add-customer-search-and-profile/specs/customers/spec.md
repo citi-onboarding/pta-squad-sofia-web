@@ -12,8 +12,9 @@ The search SHALL request customers only when the text has at least 2
 characters, 300 ms after the last change, with one request per pause. It SHALL
 show each suggestion with the legal name, code, CNPJ, city and state, and
 status, and SHALL let people move through the suggestions with the arrow keys,
-choose one with Enter, and close the list with Escape. Choosing a suggestion
-SHALL open that customer's profile.
+choose one with Enter, and close the list with Escape or Tab. While the list is
+open, the keyboard SHALL NOT reach content hidden from assistive technology.
+Choosing a suggestion SHALL open that customer's profile.
 
 #### Scenario: Suggestions after a pause
 
@@ -39,6 +40,11 @@ SHALL open that customer's profile.
 
 - **WHEN** suggestions are shown and the person presses Escape
 - **THEN** the suggestion list closes
+
+#### Scenario: Tab closes the list
+
+- **WHEN** suggestions are shown and the person presses Tab
+- **THEN** the suggestion list closes and no element hidden from assistive technology remains
 
 ### Requirement: Search outcomes
 

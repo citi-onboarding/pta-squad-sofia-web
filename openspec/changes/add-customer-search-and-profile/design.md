@@ -36,10 +36,28 @@ which belongs to `src/app`).
 
 The search uses `Combobox` from `@base-ui/react/combobox` (ADR-0007) with the
 input value controlled by the component and Base UI's own filtering turned
-off, because the API filters. The text is debounced for 300 ms inside the
-feature; the query key `["customers", "search", q]` only changes after the
+off, because the API filters. The text is debounced for 300 ms with
+`useDebouncedValue`, moved to `src/shared/lib` so the order screens (S2-06)
+reuse it; the query key `["customers", "search", q]` only changes after the
 pause, so TanStack Query makes one request per pause and caches repeated
 texts. Rejected: a hand-written listbox (ADR-0007 forbids it).
+
+While the list is open, Base UI hides the rest of the page from assistive
+technology (`aria-hidden`) for any typeable combobox, whatever `modal` says.
+Tab used to leave the list open and move the focus into those hidden links, so
+the field closes the list on Tab (WAI-ARIA combobox pattern). axe still reports
+`aria-hidden-focus` statically while the list is open, because the hidden menu
+contains links; the end-to-end check skips only that rule in that state, and a
+test proves the keyboard cannot reach the hidden links.
+
+### Pages and routes
+
+`src/app/routes/customers-page.tsx` and `customer-profile-page.tsx` read the role
+with `useSessionUser` (S2-02) and navigate to `/clientes/<code>` and
+`/pedidos/novo?cliente=<code>`. `route-access.ts` marks `/clientes` and
+`/clientes/:code` ready, which puts "Clientes" in the menu. S2-02 tests that used
+`/clientes` as a page not yet available now use `/pedidos`, and the tests of
+today's menu expect "Clientes".
 
 ### Negative available credit (difference from the card)
 

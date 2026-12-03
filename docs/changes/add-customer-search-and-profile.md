@@ -1,8 +1,8 @@
 ---
 change_id: add-customer-search-and-profile
-date: 2026-12-02
+date: 2026-12-04
 status: in-progress
-owners: []
+owners: [giovannareis7]
 tags: [web, customers, credit, sprint-2]
 related_adrs: [ADR-0007]
 openspec_change: openspec/changes/add-customer-search-and-profile/
@@ -25,6 +25,16 @@ customer (US-004, RN-01, RN-02).
   last sync badge, and "Novo pedido".
 - Shared formatters: `formatCents` (`src/shared/lib/money.ts`) and
   `formatCalendarDate` (`src/shared/lib/datetime.ts`).
+- The 300 ms wait hook `useDebouncedValue` moved from the customers feature to
+  `src/shared/lib`, with its own tests, so the order screens (S2-06) reuse it.
+- Pages `src/app/routes/customers-page.tsx` and `customer-profile-page.tsx`
+  take the role from the S2-02 session and navigate to `/clientes/<code>` and
+  `/pedidos/novo?cliente=<code>` (agreed with S2-06). `route-access.ts` marks
+  `/clientes` and `/clientes/:code` ready for `SELLER`, `SALES_MANAGER`, and
+  `FINANCE`, which puts "Clientes" in their menu.
+- Tab closes the suggestion list (WAI-ARIA combobox pattern). The end-to-end axe
+  check found that, with the list open, Base UI hides the rest of the page from
+  assistive technology and Tab moved the focus into those hidden links.
 - **PM decision, 2026-12-02 (Sofia): credit breakdown.** "Não pagos" shows the
   unpaid amount from `getAvailableCredit` (for example, R$ 15.000,00). Right
   below it, "dos quais vencido" shows the sum of the unpaid receivables already
@@ -58,18 +68,40 @@ customer (US-004, RN-01, RN-02).
   encontrado" with a link back to the search.
 - "Títulos antigos" lists the spreadsheet receivables that are not overdue,
   with status words; overdue receivables show their source.
-- Pending S2-02 (#9): the routes in `route-access.ts` and the end-to-end tests.
+- `/clientes` and `/clientes/:code` open for `SELLER`, `SALES_MANAGER`, and
+  `FINANCE`, with "Clientes" in their menu; `ADMIN` gets the no-access page.
+- Tab or Escape closes the suggestion list.
 
 ## Impact
 
-- Consumes the API change `add-customer-search-and-profile`, including
-  `overdueReceivablesCents`.
-- No change to shared components; two shared formatters added.
+- Depends on #9 (S2-02): the pages use its session, layout, route map, and
+  `RequireRole`. This branch sits on `feat/s2-02-login` until #9 merges.
+- Consumes the API change `add-customer-search-and-profile` (API PR #18),
+  including `overdueReceivablesCents` and `spreadsheetReceivables`.
+- No change to shared components; two shared formatters and the wait hook added
+  to `src/shared/lib`.
+- S2-02 tests that treated `/clientes` as a page not yet available, or today's
+  menu as empty, were updated: they now use `/pedidos` and expect "Clientes".
+- Accessibility: the axe check with the suggestion list open skips only
+  `aria-hidden-focus`, which axe reports statically for Base UI's hiding; a test
+  proves the keyboard cannot reach the hidden links.
 
 ## Validations executed
 
-Filled in at consolidation with the final gate output. Results so far are in
-the pull request evidence.
+Run on 2026-12-04 at `805b2fa`; every command exited with code 0.
+
+- `pnpm format:check`: "All matched files use Prettier code style!"
+- `pnpm verify` (typecheck, lint, `pnpm test`, `pnpm spec:validate`,
+  `pnpm skills:check`): "Test Files 57 passed (57), Tests 1190 passed (1190)";
+  OpenSpec "Totals: 5 passed, 0 failed (5 items)"; the other checks printed no
+  error.
+- `pnpm test:coverage`: "Tests 1190 passed (1190)"; all files 98.69%
+  statements, 97.4% branches, 97.89% functions, 99.24% lines.
+- `pnpm build`: built with no error.
+- `pnpm test:e2e`: "115 passed", "6 skipped" (the `real-api.spec.ts` tests,
+  which run only with `E2E_API=real`), including the 7 tests of
+  `e2e/customers.spec.ts`.
+- `openspec validate add-customer-search-and-profile --strict`: valid.
 
 ## Related artifacts
 
@@ -78,11 +110,18 @@ the pull request evidence.
 - [Design](../../openspec/changes/add-customer-search-and-profile/design.md)
 - [Tasks](../../openspec/changes/add-customer-search-and-profile/tasks.md)
 - [ADR-0007](../adr/0007-design-system.md)
+- ADR: Not applicable. The screens follow ADR-0007 (Base UI for behavior,
+  DESIGN.md tokens for the look) and the S2-02 route map and session. Moving
+  the wait hook to `src/shared` and closing the list on Tab are local,
+  reversible changes inside one feature and the shared library; the
+  `aria-hidden-focus` exception is limited to one test state and explained in
+  the design. No new dependency, provider, or cross-cutting rule.
 
 ## Usage
 
-Not applicable until S2-02 (#9) merges and the pages are mounted at
-`/clientes` and `/clientes/:code`.
+Sign in as a seller, sales manager, or finance user and open "Clientes" in the
+menu, or go to `/clientes/<code>`. The profile's "Novo pedido" leads to
+`/pedidos/novo?cliente=<code>` (S2-06).
 
 ## Implementation notes
 
