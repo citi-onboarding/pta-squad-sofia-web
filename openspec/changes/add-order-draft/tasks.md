@@ -6,12 +6,12 @@
 
 - [x] 2.1 Red: developer writes the MSW tests for create, get, add, change, remove (with `?expectedVersion=`), cancel, and product search: paths, bodies without a price, Zod schemas, and the code → message map; run them and confirm they fail
 - [x] 2.2 Green: add `types/order.ts`, the `api/` calls, `api/order-errors.ts`, and the queries with keys `["orders", id]` and `["products", "search", q]`
-- [ ] 2.3 Refactor if needed
+- [x] 2.3 Refactor if needed
 
 ## 3. Product search
 
-- [ ] 3.1 Red: developer writes the product search tests with fake timers: suggestions with code, description, unit, and price after 300 ms, nothing under 2 characters, one request per pause, keyboard choice, Escape and Tab, failure, and the badge; run them and confirm they fail
-- [ ] 3.2 Green: add `components/product-search.tsx` with the Base UI combobox
+- [x] 3.1 Red: developer writes the product search tests with fake timers: suggestions with code, description, unit, and price after 300 ms, nothing under 2 characters, one request per pause, keyboard choice, Escape and Tab, failure, and the badge; run them and confirm they fail
+- [x] 3.2 Green: add `components/product-search.tsx` with the Base UI combobox
 - [ ] 3.3 Refactor if needed
 
 ## 4. Items table and summary
