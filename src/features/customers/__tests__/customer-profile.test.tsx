@@ -73,6 +73,20 @@ const overdueFromSpreadsheet = {
   daysOverdue: 1,
 };
 
+// "Títulos vencidos": the number is the row header (S2-01 DataTable); the
+// cells are Parcela, Valor, Vencimento, Origem, and Atraso.
+const OVERDUE_SOURCE = 3;
+
+function cellOf(row: HTMLElement, column: number) {
+  const cell = within(row).getAllByRole("cell")[column];
+  if (!cell) throw new Error(`No cell ${String(column)} in the row.`);
+  return cell;
+}
+
+function numberOf(row: HTMLElement) {
+  return within(row).getByRole("rowheader");
+}
+
 async function title() {
   return screen.findByRole("heading", { level: 1 });
 }
@@ -250,7 +264,7 @@ describe("CustomerProfile", () => {
       expect(within(row).getByText("2/3")).toBeInTheDocument();
       expect(within(row).getByText("R$ 3.000,00")).toBeInTheDocument();
       expect(within(row).getByText("20/11/2026")).toBeInTheDocument();
-      expect(within(row).getByText("ERP")).toBeInTheDocument();
+      expect(cellOf(row, OVERDUE_SOURCE)).toHaveTextContent("ERP");
       expect(within(row).getByText("11 dias")).toBeInTheDocument();
     });
 
@@ -274,7 +288,8 @@ describe("CustomerProfile", () => {
 
       const table = screen.getByRole("table", { name: "Títulos vencidos" });
       expect(within(table).getByText("1 dia")).toBeInTheDocument();
-      expect(within(table).getByText("planilha")).toBeInTheDocument();
+      const [, row] = within(table).getAllByRole("row");
+      expect(cellOf(row, OVERDUE_SOURCE)).toHaveTextContent("planilha");
     });
 
     it("shows the source of each overdue receivable as ERP or planilha", async () => {
@@ -291,8 +306,34 @@ describe("CustomerProfile", () => {
 
       const table = screen.getByRole("table", { name: "Títulos vencidos" });
       const [, spreadsheetRow, erpRow] = within(table).getAllByRole("row");
-      expect(within(spreadsheetRow).getByText("planilha")).toBeInTheDocument();
-      expect(within(erpRow).getByText("ERP")).toBeInTheDocument();
+      expect(cellOf(spreadsheetRow, OVERDUE_SOURCE)).toHaveTextContent(
+        "planilha",
+      );
+      expect(cellOf(erpRow, OVERDUE_SOURCE)).toHaveTextContent("ERP");
+    });
+
+    // PM decision, 2026-12-04: below 1024 px the "Origem" column goes away and
+    // the source shows as a tag under the number (the CSS hides it from 1024 px).
+    it("also names the source under each receivable number, for small screens", async () => {
+      respondWith(
+        profileWith({
+          overdueReceivables: [
+            { ...overdueFromSpreadsheet, number: 9002 },
+            { ...overdueFromSpreadsheet, number: 9003, source: "ERP" },
+          ],
+        }),
+      );
+      renderProfile();
+      await title();
+
+      const table = screen.getByRole("table", { name: "Títulos vencidos" });
+      const [, spreadsheetRow, erpRow] = within(table).getAllByRole("row");
+      const spreadsheetNumber = numberOf(spreadsheetRow);
+      expect(spreadsheetNumber).toHaveTextContent("9002");
+      expect(
+        within(spreadsheetNumber).getByText("planilha"),
+      ).toBeInTheDocument();
+      expect(within(numberOf(erpRow)).getByText("ERP")).toBeInTheDocument();
     });
 
     it("says when nothing is overdue", async () => {

@@ -35,6 +35,27 @@ async function expectNoHorizontalScroll(page: Page) {
   expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
 }
 
+// Every table fits its own area: the S2-01 table scrolls sideways inside its
+// wrapper when it does not, which the page scroll does not show.
+async function expectTablesToFit(page: Page) {
+  const overflows = await page.evaluate(() =>
+    Array.from(document.querySelectorAll("table")).map((table) => {
+      const area = table.parentElement ?? table;
+      return {
+        name: table.querySelector("caption")?.textContent ?? "",
+        overflow: area.scrollWidth - area.clientWidth,
+      };
+    }),
+  );
+  expect(overflows.length).toBeGreaterThan(0);
+  for (const { name, overflow } of overflows) {
+    expect(
+      overflow,
+      `table "${name}" is wider than the screen`,
+    ).toBeLessThanOrEqual(0);
+  }
+}
+
 const searchField = (page: Page) =>
   page.getByRole("combobox", { name: "Buscar cliente" });
 const maracatuOption = (page: Page) =>
@@ -150,6 +171,36 @@ test.describe("customers", () => {
       page.getByRole("table", { name: "Títulos antigos" }),
     ).toBeVisible();
     await expectNoHorizontalScroll(page);
+    await expectTablesToFit(page);
+
+    // PM decision, 2026-12-04: the source stays visible under the number.
+    const overdue = page.getByRole("table", { name: "Títulos vencidos" });
+    await expect(
+      overdue.getByRole("columnheader", { name: "Origem" }),
+    ).toBeHidden();
+    await expect(
+      overdue.getByRole("rowheader").first().getByText("ERP"),
+    ).toBeVisible();
+    await expect(
+      page.getByText("fonte: planilha, exportada em 06/11/2026"),
+    ).toBeVisible();
+  });
+
+  test("keeps the Origem column on a wide screen, without the tag under the number", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await openAs(page, "SELLER", "/clientes/C0001");
+    await expect(profileTitle(page)).toBeVisible();
+
+    const overdue = page.getByRole("table", { name: "Títulos vencidos" });
+    await expect(
+      overdue.getByRole("columnheader", { name: "Origem" }),
+    ).toBeVisible();
+    await expect(
+      overdue.getByRole("rowheader").first().getByText("ERP"),
+    ).toBeHidden();
+    await expectTablesToFit(page);
   });
 
   test("goes back to the customers with the keyboard", async ({ page }) => {
