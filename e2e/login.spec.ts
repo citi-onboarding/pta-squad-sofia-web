@@ -193,7 +193,8 @@ test.describe("session", () => {
     // Every page call now needs a renewal first.
     api.accessTokenLifetime = 10 * 1000;
     api.refresh = 401;
-    await page.goto("/clientes");
+    // /pedidos is a page whose screen does not exist yet.
+    await page.goto("/pedidos");
     await signIn(page, "SELLER");
 
     await expect(page.getByText(EXPIRED)).toBeVisible();
@@ -204,7 +205,7 @@ test.describe("session", () => {
     api.accessTokenLifetime = 15 * 60 * 1000;
     await signIn(page, "SELLER");
     await expect(heading(page, NOT_AVAILABLE)).toBeVisible();
-    await expect(page).toHaveURL(/\/clientes$/);
+    await expect(page).toHaveURL(/\/pedidos$/);
   });
 
   test("stays on the same page after a reload", async ({ page }) => {
