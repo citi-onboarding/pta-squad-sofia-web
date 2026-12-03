@@ -103,8 +103,18 @@ describe("menu", () => {
     expect(newOrderFor("SELLER", onlyCustomers)).toBeNull();
   });
 
-  it.each(ROLES)("is empty for %s while no screen is ready", (role) => {
-    expect(menuFor(role)).toEqual([]);
+  // S2-05: the customer screens exist; the order screens do not yet.
+  it.each([
+    ["SELLER", [{ path: "/clientes", label: "Clientes" }]],
+    ["SALES_MANAGER", [{ path: "/clientes", label: "Clientes" }]],
+    ["FINANCE", [{ path: "/clientes", label: "Clientes" }]],
+    ["ADMIN", []],
+  ] as const)("offers %s only the ready screens", (role, items) => {
+    expect(menuFor(role)).toEqual(items);
     expect(newOrderFor(role)).toBeNull();
+  });
+
+  it.each(["/clientes", "/clientes/:code"])("marks %s as ready", (path) => {
+    expect(routeAccess.find((route) => route.path === path)?.ready).toBe(true);
   });
 });
