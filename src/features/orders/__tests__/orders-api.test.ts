@@ -1,4 +1,5 @@
 import { http, HttpResponse } from "msw";
+import type { JsonBodyType } from "msw";
 import { describe, expect, it } from "vitest";
 
 import { createApiClient } from "@/shared/lib/api/create-client";
@@ -30,7 +31,7 @@ const client = createApiClient({ baseUrl: API_URL });
 function capture(
   method: "get" | "post" | "patch" | "delete",
   url: string,
-  response: unknown,
+  response: JsonBodyType,
 ) {
   const seen: { method?: string; url?: URL; body?: unknown } = {};
   server.use(
