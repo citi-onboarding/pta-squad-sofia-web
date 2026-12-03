@@ -27,14 +27,17 @@ function json(body: unknown) {
 
 function setup({
   role = "SELLER",
+  initialText,
   respond = (q: string) =>
     json({
       items: q.toLowerCase().includes("mara") ? [maracatuSummary] : [],
     }),
 }: {
   role?: CustomerSearchProps["role"];
+  initialText?: string;
   respond?: SearchResponder;
 } = {}) {
+  const onTextChange = vi.fn();
   const searches: string[] = [];
   let responder = respond;
   const fetchMock = vi.fn<typeof fetch>(async (input) => {
@@ -60,6 +63,8 @@ function setup({
         client={createApiClient({ baseUrl: API_URL, fetch: fetchMock })}
         role={role}
         onSelect={onSelect}
+        initialText={initialText}
+        onTextChange={onTextChange}
       />
     </QueryClientProvider>,
   );
@@ -67,6 +72,7 @@ function setup({
   return {
     user,
     onSelect,
+    onTextChange,
     searches,
     respondWith(next: SearchResponder) {
       responder = next;
@@ -135,6 +141,26 @@ describe("CustomerSearch", () => {
     ).toBeInTheDocument();
     expect(within(option).getByText(/Recife\/PE/)).toBeInTheDocument();
     expect(within(option).getByText("Ativo")).toBeInTheDocument();
+  });
+
+  // Spec: "Search kept while the session lasts".
+  it("starts with the remembered text and shows its results again", async () => {
+    const { input, searches } = setup({ initialText: "mara" });
+
+    expect(input()).toHaveValue("mara");
+    expect(
+      await screen.findByRole("option", { name: /Construtora Maracatu Ltda/ }),
+    ).toBeInTheDocument();
+    expect(input()).toHaveFocus();
+    expect(searches).toEqual(["mara"]);
+  });
+
+  it("reports each change of the text, so the page can keep it", async () => {
+    const { user, input, onTextChange } = setup();
+
+    await user.type(input(), "ma");
+
+    expect(onTextChange).toHaveBeenLastCalledWith("ma");
   });
 
   it("does not search with fewer than 2 characters", async () => {

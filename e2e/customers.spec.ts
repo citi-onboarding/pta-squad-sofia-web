@@ -191,6 +191,31 @@ test.describe("customers", () => {
     await expectNoViolations(page);
   });
 
+  test("keeps the search when coming back from a profile, until a reload", async ({
+    page,
+  }) => {
+    await openAs(page, "SELLER", "/clientes");
+    await searchField(page).fill("mara");
+    await maracatuOption(page).click();
+    await expect(profileTitle(page)).toBeVisible();
+
+    await page.goBack();
+    await expect(searchField(page)).toHaveValue("mara");
+    await expect(maracatuOption(page)).toBeVisible();
+
+    await maracatuOption(page).click();
+    await expect(profileTitle(page)).toBeVisible();
+    await page
+      .getByRole("main")
+      .getByRole("link", { name: "Clientes" })
+      .click();
+    await expect(searchField(page)).toHaveValue("mara");
+    await expect(maracatuOption(page)).toBeVisible();
+
+    await page.reload();
+    await expect(searchField(page)).toHaveValue("");
+  });
+
   test("names the browser tab DistriLux", async ({ page }) => {
     await openAs(page, "SELLER", "/clientes");
 
