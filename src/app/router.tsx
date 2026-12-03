@@ -17,6 +17,8 @@ import {
 import type { RouteAccess } from "./route-access";
 import { AppLayout } from "./routes/app-layout";
 import { ContractsPlaceholderPage } from "./routes/contracts-placeholder-page";
+import { CustomerProfilePage } from "./routes/customer-profile-page";
+import { CustomersPage } from "./routes/customers-page";
 import { DashboardPlaceholderPage } from "./routes/dashboard-placeholder-page";
 import { LoginPage } from "./routes/login-page";
 import { NoAccessPage } from "./routes/no-access-page";
@@ -57,6 +59,8 @@ export function createRoutes({
     "/sem-acesso": <NoAccessPage />,
     "/painel": <DashboardPlaceholderPage />,
     "/contratos": <ContractsPlaceholderPage />,
+    "/clientes": <CustomersPage apiClient={apiClient} />,
+    "/clientes/:code": <CustomerProfilePage apiClient={apiClient} />,
   };
   const signOut = () => void session.signOut();
 
