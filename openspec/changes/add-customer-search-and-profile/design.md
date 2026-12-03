@@ -83,6 +83,16 @@ so Tab still closes the list before reaching what Base UI hides. Results come
 from the query cache when still there. Nothing goes to browser storage or the
 address, so a reload starts empty.
 
+### Tables on a phone (PM decision, 2026-12-04)
+
+Below 1024 px, the receivable tables drop secondary columns with the S2-01
+`DataTable` (`secondary`), as DESIGN.md asks. The source of an overdue
+receivable must stay visible, so below 1024 px it appears as a small tag under
+the number, in the "Título" column (hidden from 1024 px, where the "Origem"
+column shows it). In "Títulos antigos" the per-row "fonte: planilha" tag column
+goes away on a phone; the section sentence above the table covers it. The
+shared `DataTable` is not changed.
+
 ### Pages and routes
 
 `src/app/routes/customers-page.tsx` and `customer-profile-page.tsx` read the role

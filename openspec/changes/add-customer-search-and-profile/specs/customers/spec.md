@@ -214,6 +214,11 @@ vencido. O cliente está em dia."
 - **WHEN** the API returns no overdue receivable
 - **THEN** the screen shows "Nenhum título vencido. O cliente está em dia."
 
+#### Scenario: Overdue table on a phone
+
+- **WHEN** the profile is shown below 1024 px
+- **THEN** the overdue table drops the installment and source columns, the source ("ERP" or "planilha") appears as a small tag under each receivable number, and the table fits the screen at 390 px
+
 #### Scenario: Source of each overdue receivable
 
 - **WHEN** the API returns an overdue receivable from the spreadsheet and one from the ERP
@@ -234,6 +239,11 @@ when the API has none. It SHALL appear in the "Títulos antigos" section; when
 that section is not shown and an overdue receivable comes from the
 spreadsheet, it SHALL appear with the overdue receivables; when the customer
 has no spreadsheet receivable, it SHALL NOT appear.
+
+#### Scenario: Old receivables on a phone
+
+- **WHEN** the profile is shown below 1024 px
+- **THEN** the "Títulos antigos" table drops the "fonte: planilha" tag column, the sentence "fonte: planilha, exportada em …" stays above it, and the table fits the screen at 390 px
 
 #### Scenario: Old receivables
 
