@@ -24,7 +24,7 @@
 
 ## 5. Pages and routes
 
-- [ ] 5.0 Red, Green: optional `title` of the S2-05 `CustomerSearch` (default "Clientes"), with its own test
+- [x] 5.0 Red, Green: optional `title` of the S2-05 `CustomerSearch` (default "Clientes"), with its own test
 
 - [ ] 5.1 Red: developer writes the page tests: create once under StrictMode, replace to `/pedidos/<id>/editar`, "Para qual cliente?" without a customer and the replace after choosing, creation errors with the customer choice, "Pedido não encontrado", the send area, cancellation to `/clientes/<code>` with the toast, and the route map and menu for each role; run them and confirm they fail
 - [ ] 5.2 Green: add `new-order-page.tsx` and `order-edit-page.tsx`, the router screens, and, last, the `route-access.ts` entries; update the S2-02 tests that treat `/pedidos/novo` as not available
