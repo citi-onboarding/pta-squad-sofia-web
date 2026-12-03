@@ -56,6 +56,28 @@ const MARACATU_PROFILE = {
   spreadsheetExportedOn: "2026-11-06",
 };
 
+// A blocked customer, for the notice and the disabled "Novo pedido".
+const SURUBIM_PROFILE = {
+  ...MARACATU_PROFILE,
+  customer: {
+    code: "C0002",
+    legalName: "Comercial Surubim Ltda",
+    cnpj: "22.333.444/0001-55",
+    city: "Surubim",
+    state: "PE",
+    segment: "Varejo",
+    status: "BLOQUEADO",
+  },
+  overdueReceivablesCents: 0,
+  overdueReceivables: [],
+  spreadsheetReceivables: [],
+};
+
+const PROFILES: Record<string, unknown> = {
+  C0001: MARACATU_PROFILE,
+  C0002: SURUBIM_PROFILE,
+};
+
 export class SimulatedCustomers {
   readonly searches: string[] = [];
 
@@ -82,7 +104,8 @@ export class SimulatedCustomers {
 
   private profile(route: Route) {
     const code = new URL(route.request().url()).pathname.split("/").pop();
-    if (code !== MARACATU.code) {
+    const profile = code === undefined ? undefined : PROFILES[code];
+    if (profile === undefined) {
       return route.fulfill({
         status: 404,
         contentType: "application/problem+json",
@@ -96,7 +119,7 @@ export class SimulatedCustomers {
     }
     return route.fulfill({
       status: 200,
-      json: strictProfile.parse(MARACATU_PROFILE),
+      json: strictProfile.parse(profile),
     });
   }
 }

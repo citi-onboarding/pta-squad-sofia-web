@@ -152,6 +152,45 @@ test.describe("customers", () => {
     await expectNoHorizontalScroll(page);
   });
 
+  test("goes back to the customers with the keyboard", async ({ page }) => {
+    await openAs(page, "SELLER", "/clientes/C0001");
+    await expect(profileTitle(page)).toBeVisible();
+
+    await page
+      .getByRole("main")
+      .getByRole("link", { name: "Clientes" })
+      .focus();
+    await page.keyboard.press("Enter");
+
+    await expect(page).toHaveURL(/\/clientes$/);
+    await expect(searchField(page)).toBeVisible();
+  });
+
+  test("a blocked customer: one notice, the button disabled with the reason, accessible at 390 px", async ({
+    page,
+  }) => {
+    await openAs(page, "SELLER", "/clientes/C0002");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Comercial Surubim Ltda" }),
+    ).toBeVisible();
+
+    const notice = page.getByRole("alert");
+    await expect(notice).toContainText("Este cliente não pode comprar agora");
+    await expect(notice).toContainText(
+      "Está bloqueado no ERP. Fale com o financeiro.",
+    );
+    const button = page.getByRole("button", { name: "Novo pedido" });
+    await expect(button).toHaveAttribute("aria-disabled", "true");
+    await expect(button).toHaveAccessibleDescription(
+      "Cliente bloqueado no ERP",
+    );
+    await expectNoViolations(page);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expectNoHorizontalScroll(page);
+    await expectNoViolations(page);
+  });
+
   test("names the browser tab DistriLux", async ({ page }) => {
     await openAs(page, "SELLER", "/clientes");
 
