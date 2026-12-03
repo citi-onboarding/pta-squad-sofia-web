@@ -2,12 +2,14 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Mock } from "vitest";
 
 import { createApiClient } from "@/shared/lib/api/create-client";
 import { createQueryClient } from "@/shared/lib/query/create-query-client";
 import { setErrorReporter } from "@/shared/lib/report-error";
 
 import { ProductSearch } from "../components/product-search";
+import type { IncludeInput } from "../components/product-search";
 
 import { API_URL, cabo, disjuntor } from "./order-fixtures";
 
@@ -15,6 +17,11 @@ import { API_URL, cabo, disjuntor } from "./order-fixtures";
 // Time is fake so the 300 ms pause is controlled; fetch is injected.
 
 type Responder = (q: string) => Response;
+type OnInclude = Mock<(input: IncludeInput) => Promise<unknown>>;
+
+function including(result: Promise<unknown> = Promise.resolve()): OnInclude {
+  return vi.fn<(input: IncludeInput) => Promise<unknown>>(() => result);
+}
 
 const SYNCED_AT = "2026-12-01T14:00:00Z";
 
@@ -23,10 +30,10 @@ function setup({
     Response.json({
       items: q.toLowerCase().includes("cabo") ? [cabo] : [],
     }),
-  onInclude = vi.fn().mockResolvedValue(undefined),
+  onInclude = including(),
 }: {
   respond?: Responder;
-  onInclude?: ReturnType<typeof vi.fn>;
+  onInclude?: OnInclude;
 } = {}) {
   const searches: string[] = [];
   let responder = respond;
@@ -249,7 +256,9 @@ describe("ProductSearch", () => {
 
   it("keeps the product and quantity when including fails", async () => {
     const { user, input } = setup({
-      onInclude: vi.fn().mockRejectedValue(new Error("refused")),
+      onInclude: vi.fn<(input: IncludeInput) => Promise<unknown>>(() =>
+        Promise.reject(new Error("refused")),
+      ),
     });
 
     const quantity = await choose(user, input());
