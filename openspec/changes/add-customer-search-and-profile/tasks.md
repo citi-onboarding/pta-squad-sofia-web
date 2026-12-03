@@ -40,7 +40,7 @@
 - [x] 7.3 Move `useDebouncedValue` to `src/shared/lib` with its tests
 - [x] 7.4 Close the suggestion list on Tab (found by the end-to-end axe check)
 - [x] 7.5 Profile layout from the prototype (task owner, 2026-12-04): back link, header with the status (dot and word) and summary line, error notice by status and role, badge with the credit, "disponível de", usage meter, one-sentence empty overdue state, "Dados do ERP" side panel, tab title; Red, Green, e2e
-- [ ] 7.6 Keep the customer search in memory while the session lasts (task owner, 2026-12-04): back with the search, reload starts empty, signing out erases it; Red, Green, e2e
+- [x] 7.6 Keep the customer search in memory while the session lasts (task owner, 2026-12-04): back with the search, reload starts empty, signing out erases it; Red, Green, e2e
 
 ## 8. Consolidation
 
