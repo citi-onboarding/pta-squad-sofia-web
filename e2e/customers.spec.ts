@@ -173,20 +173,31 @@ test.describe("customers", () => {
     await expectNoHorizontalScroll(page);
     await expectTablesToFit(page);
 
-    // PM decision, 2026-12-04: the source stays visible under the number.
+    // Task owner, 2026-12-04: the due date and the source stay visible under
+    // the number.
     const overdue = page.getByRole("table", { name: "Títulos vencidos" });
+    for (const column of ["Parcela", "Vencimento", "Origem"]) {
+      await expect(
+        overdue.getByRole("columnheader", { name: column }),
+      ).toBeHidden();
+    }
+    const overdueNumber = overdue.getByRole("rowheader").first();
+    await expect(overdueNumber.getByText("ERP")).toBeVisible();
+    await expect(overdueNumber.getByText("20/11/2026")).toBeVisible();
+
+    const old = page.getByRole("table", { name: "Títulos antigos" });
     await expect(
-      overdue.getByRole("columnheader", { name: "Origem" }),
+      old.getByRole("columnheader", { name: "Vencimento" }),
     ).toBeHidden();
     await expect(
-      overdue.getByRole("rowheader").first().getByText("ERP"),
+      old.getByRole("rowheader").first().getByText("30/06/2025"),
     ).toBeVisible();
     await expect(
       page.getByText("fonte: planilha, exportada em 06/11/2026"),
     ).toBeVisible();
   });
 
-  test("keeps the Origem column on a wide screen, without the tag under the number", async ({
+  test("keeps the columns on a wide screen, with nothing under the number", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
@@ -194,11 +205,21 @@ test.describe("customers", () => {
     await expect(profileTitle(page)).toBeVisible();
 
     const overdue = page.getByRole("table", { name: "Títulos vencidos" });
+    for (const column of ["Parcela", "Vencimento", "Origem"]) {
+      await expect(
+        overdue.getByRole("columnheader", { name: column }),
+      ).toBeVisible();
+    }
+    const overdueNumber = overdue.getByRole("rowheader").first();
+    await expect(overdueNumber.getByText("ERP")).toBeHidden();
+    await expect(overdueNumber.getByText("20/11/2026")).toBeHidden();
+
+    const old = page.getByRole("table", { name: "Títulos antigos" });
     await expect(
-      overdue.getByRole("columnheader", { name: "Origem" }),
+      old.getByRole("columnheader", { name: "Vencimento" }),
     ).toBeVisible();
     await expect(
-      overdue.getByRole("rowheader").first().getByText("ERP"),
+      old.getByRole("rowheader").first().getByText("30/06/2025"),
     ).toBeHidden();
     await expectTablesToFit(page);
   });

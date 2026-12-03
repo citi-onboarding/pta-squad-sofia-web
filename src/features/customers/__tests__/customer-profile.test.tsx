@@ -75,7 +75,10 @@ const overdueFromSpreadsheet = {
 
 // "Títulos vencidos": the number is the row header (S2-01 DataTable); the
 // cells are Parcela, Valor, Vencimento, Origem, and Atraso.
+const OVERDUE_DUE_ON = 2;
 const OVERDUE_SOURCE = 3;
+// "Títulos antigos": the cells are Valor, Vencimento, Status, and Fonte.
+const OLD_DUE_ON = 1;
 
 function cellOf(row: HTMLElement, column: number) {
   const cell = within(row).getAllByRole("cell")[column];
@@ -263,7 +266,7 @@ describe("CustomerProfile", () => {
       expect(within(row).getByText("4471")).toBeInTheDocument();
       expect(within(row).getByText("2/3")).toBeInTheDocument();
       expect(within(row).getByText("R$ 3.000,00")).toBeInTheDocument();
-      expect(within(row).getByText("20/11/2026")).toBeInTheDocument();
+      expect(cellOf(row, OVERDUE_DUE_ON)).toHaveTextContent("20/11/2026");
       expect(cellOf(row, OVERDUE_SOURCE)).toHaveTextContent("ERP");
       expect(within(row).getByText("11 dias")).toBeInTheDocument();
     });
@@ -312,9 +315,10 @@ describe("CustomerProfile", () => {
       expect(cellOf(erpRow, OVERDUE_SOURCE)).toHaveTextContent("ERP");
     });
 
-    // PM decision, 2026-12-04: below 1024 px the "Origem" column goes away and
-    // the source shows as a tag under the number (the CSS hides it from 1024 px).
-    it("also names the source under each receivable number, for small screens", async () => {
+    // Task owner, 2026-12-04: below 1024 px the "Vencimento" and "Origem"
+    // columns go away, so the due date and the source show under the number
+    // (the CSS hides them from 1024 px).
+    it("also shows the due date and the source under each receivable number, for small screens", async () => {
       respondWith(
         profileWith({
           overdueReceivables: [
@@ -333,7 +337,13 @@ describe("CustomerProfile", () => {
       expect(
         within(spreadsheetNumber).getByText("planilha"),
       ).toBeInTheDocument();
+      expect(
+        within(spreadsheetNumber).getByText("30/11/2026"),
+      ).toBeInTheDocument();
       expect(within(numberOf(erpRow)).getByText("ERP")).toBeInTheDocument();
+      expect(
+        within(numberOf(erpRow)).getByText("30/11/2026"),
+      ).toBeInTheDocument();
     });
 
     it("says when nothing is overdue", async () => {
@@ -378,13 +388,31 @@ describe("CustomerProfile", () => {
       const [, first] = within(table).getAllByRole("row");
       expect(within(first).getByText("3001")).toBeInTheDocument();
       expect(within(first).getByText("R$ 1.200,00")).toBeInTheDocument();
-      expect(within(first).getByText("30/06/2025")).toBeInTheDocument();
+      expect(cellOf(first, OLD_DUE_ON)).toHaveTextContent("30/06/2025");
       expect(within(first).getByText("Pago")).toBeInTheDocument();
       expect(within(table).getAllByText("fonte: planilha")).toHaveLength(2);
       expect(
         within(section).getByText("fonte: planilha, exportada em 06/11/2026"),
       ).toBeInTheDocument();
       expect(screen.getAllByText("3001")).toHaveLength(1);
+    });
+
+    // Task owner, 2026-12-04: below 1024 px the "Vencimento" column goes away,
+    // so the due date shows under the number (the CSS hides it from 1024 px).
+    it("also shows the due date under each old receivable number, for small screens", async () => {
+      respondWith(profileWith({ spreadsheetReceivables: oldReceivables }));
+      renderProfile();
+      await title();
+
+      const table = screen.getByRole("table", { name: "Títulos antigos" });
+      const [, first, second] = within(table).getAllByRole("row");
+      expect(numberOf(first)).toHaveTextContent("3001");
+      expect(
+        within(numberOf(first)).getByText("30/06/2025"),
+      ).toBeInTheDocument();
+      expect(
+        within(numberOf(second)).getByText("20/12/2026"),
+      ).toBeInTheDocument();
     });
 
     it.each([
