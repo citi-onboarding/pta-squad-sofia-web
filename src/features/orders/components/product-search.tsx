@@ -44,13 +44,20 @@ export function ProductSearch({ client, onInclude }: ProductSearchProps) {
   const query = useDebouncedValue(text.trim(), SEARCH_PAUSE_MS);
   const search = useQuery(productSearchQueryOptions(client, query));
   const lastSyncAt = useLastSync(client);
-  const products = search.data ?? [];
+  // Only results of the text in the field: during the pause, the previous
+  // text's suggestions could be chosen by a fast Enter.
+  const current = query === text.trim();
+  const products = current ? (search.data ?? []) : [];
   const showEmpty =
+    current &&
     query.length >= MIN_SEARCH_LENGTH &&
     search.isSuccess &&
     products.length === 0;
 
   function retry() {
+    // The click on the notice took the focus, and Base UI emptied the field;
+    // the search to retry is the one that failed.
+    setText(query);
     inputRef.current?.focus();
     setOpen(true);
     void search.refetch();
