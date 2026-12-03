@@ -66,6 +66,13 @@ a `Date`, so no time zone can shift the day. Both are shared because S2-06 and
 S2-09 show the same values. Days overdue come from the API; the screen never
 computes them.
 
+### Credit breakdown (PM decision, 2026-12-02)
+
+The lines read `credit` and `overdueReceivablesCents` from the API as they
+are. "dos quais vencido" is indented under "Não pagos" because it is part of
+that amount, not one more deduction. The API sums the overdue total, so the
+screen does not depend on which list shows each overdue receivable.
+
 ### Response schemas
 
 The search schema is strict on the fields it shows. The profile schema reads
@@ -102,5 +109,5 @@ after the PM answers do not break it.
   "arrived" checks wait with `findBy` and `waitFor`.
 - [The pages wait for S2-02] → the feature is complete and tested first; the
   route rows and the end-to-end tests are the last commit, after #9.
-- [Credit lines missing until the PM answers] → the color field is shown alone;
-  the lines are added in a later cycle of this change.
+- [Someone reads "dos quais vencido" as one more deduction] → it sits indented
+  under "Não pagos", and the color field keeps the API's available credit.

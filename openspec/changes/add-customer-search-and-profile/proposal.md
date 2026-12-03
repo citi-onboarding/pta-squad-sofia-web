@@ -32,8 +32,9 @@ lets an active customer start a new order (RN-02). The API side is the
 **Out of scope until S2-02 (#9) merges:** the pages under `src/app/routes`,
 marking `/clientes` and `/clientes/:code` ready in `route-access.ts`, the menu
 item, and the end-to-end tests (390 px and axe); they are the last tasks.
-**Awaiting PM confirmation:** the credit breakdown lines and the spreadsheet
-receivables section. **Out of the task:** building the order (S2-06), the
+**Awaiting PM confirmation:** the spreadsheet receivables section. The credit
+breakdown lines were decided by the PM on 2026-12-02 ("Não pagos" with "dos
+quais vencido" below it, as information). **Out of the task:** building the order (S2-06), the
 customer's order list (S2-09), the credit calculation (API), and the mobile app.
 
 ## Capabilities

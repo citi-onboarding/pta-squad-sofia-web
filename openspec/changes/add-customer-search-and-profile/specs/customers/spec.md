@@ -119,6 +119,26 @@ field, keeping the color field navy so its text keeps WCAG AA contrast.
 - **WHEN** the API returns a positive available credit
 - **THEN** the "Acima do limite" tag does not appear
 
+### Requirement: Credit breakdown
+
+Next to the color field, the profile SHALL show, in reais aligned to the
+right, the lines "Limite de crédito", "Não pagos", "dos quais vencido",
+"Pedidos enviados sem título", and "Pedidos aprovados ou enviando". "Não pagos"
+SHALL be the API's unpaid amount, which already includes overdue receivables,
+and "dos quais vencido", right below it, SHALL be the API's overdue total, as
+information only. Every value SHALL come from the API unchanged; the screen
+SHALL NOT add, subtract, or split amounts (RN-01; PM decision, 2026-12-02).
+
+#### Scenario: Breakdown of the example
+
+- **WHEN** the API returns a limit of 5,000,000 cents, unpaid 1,500,000, overdue total 300,000, sent without receivable 500,000, approved or sending 800,000, and available 2,200,000
+- **THEN** the screen shows "Limite de crédito R$ 50.000,00", "Não pagos R$ 15.000,00", "dos quais vencido R$ 3.000,00", "Pedidos enviados sem título R$ 5.000,00", "Pedidos aprovados ou enviando R$ 8.000,00", and the color field "R$ 22.000,00"
+
+#### Scenario: Nothing overdue
+
+- **WHEN** the API returns an overdue total of 0
+- **THEN** the screen shows "dos quais vencido R$ 0,00"
+
 ### Requirement: Overdue receivables
 
 The profile SHALL list the overdue receivables the API returns, in the API's

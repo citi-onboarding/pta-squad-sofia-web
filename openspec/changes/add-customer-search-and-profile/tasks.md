@@ -1,7 +1,8 @@
 ## 1. SDD
 
 - [x] 1.1 Write the proposal, the `customers` delta spec, and the design
-- [ ] 1.2 Record the PM's answers on the credit lines and the spreadsheet receivables
+- [x] 1.2 Record the PM's answer on the credit lines (2026-12-02)
+- [ ] 1.3 Record the PM's answer on the spreadsheet receivables
 
 ## 2. Formatters
 
@@ -29,7 +30,7 @@
 
 ## 6. Awaiting the PM
 
-- [ ] 6.1 Credit breakdown lines
+- [ ] 6.1 Credit breakdown lines (decided 2026-12-02): Red, Green, Refactor, and the decision in `docs/changes/add-customer-search-and-profile.md`
 - [ ] 6.2 Spreadsheet receivables section
 
 ## 7. Routes and end-to-end (after S2-02 merges)
