@@ -3,6 +3,7 @@ import { formatCents } from "@/shared/lib/money";
 import { DataTable } from "@/shared/ui/data-table";
 import type { DataTableColumn } from "@/shared/ui/data-table";
 import { Section } from "@/shared/ui/section";
+import { Tag } from "@/shared/ui/tag";
 
 import type { OverdueReceivable } from "../types/customer";
 
@@ -16,8 +17,26 @@ function daysLabel(days: number) {
 }
 
 const columns: DataTableColumn<OverdueReceivable>[] = [
-  { key: "number", header: "Título", render: (row) => String(row.number) },
-  { key: "installment", header: "Parcela", render: (row) => row.installment },
+  {
+    key: "number",
+    header: "Título",
+    // Below 1024 px the "Origem" column goes away, so the source shows here
+    // (PM decision, 2026-12-04); from 1024 px the column shows it instead.
+    render: (row) => (
+      <span className="flex flex-col items-start gap-xs">
+        {String(row.number)}
+        <span className="desktop-sm:hidden">
+          <Tag>{SOURCES[row.source]}</Tag>
+        </span>
+      </span>
+    ),
+  },
+  {
+    key: "installment",
+    header: "Parcela",
+    secondary: true,
+    render: (row) => row.installment,
+  },
   {
     key: "amount",
     header: "Valor",
