@@ -73,6 +73,14 @@ customer (US-004, RN-01, RN-02).
   memory, next to the session: a reload starts empty, nothing goes to browser
   storage or the address, and signing out or an expired session erases it. No
   new business rule.
+- **Receivable tables on a phone (task owner, 2026-12-04):** a layout decision
+  for small screens, with no new business rule. Below 1024 px, "Títulos
+  vencidos" hides the "Parcela", "Vencimento", and "Origem" columns and shows
+  the due date and the source ("ERP" or "planilha", as a small tag) under each
+  receivable number; "Títulos antigos" hides "Vencimento" and the per-row
+  "fonte: planilha" tag, shows the due date under each number, and the sentence
+  "fonte: planilha, exportada em …" above the table covers the source. From
+  1024 px the columns show as before. The shared `DataTable` is not changed.
 - **Differences from the card (layout):** the notice uses the error tone and
   new wording instead of the card's attention notice; the
   empty overdue sentence is longer; the usage meter computes only the used
@@ -90,6 +98,8 @@ customer (US-004, RN-01, RN-02).
   encontrado" with a link back to the search.
 - "Títulos antigos" lists the spreadsheet receivables that are not overdue,
   with status words; overdue receivables show their source.
+- At 390 px both receivable tables fit the screen, with the due date (and, for
+  overdue receivables, the source) under each receivable number.
 - `/clientes` and `/clientes/:code` open for `SELLER`, `SALES_MANAGER`, and
   `FINANCE`, with "Clientes" in their menu; `ADMIN` gets the no-access page.
 - Tab or Escape closes the suggestion list.
@@ -110,19 +120,19 @@ customer (US-004, RN-01, RN-02).
 
 ## Validations executed
 
-Run on 2026-12-04 at the last code commit `14b7230`; every command exited
+Run on 2026-12-04 at the last code commit `6127b4f`; every command exited
 with code 0.
 
 - `pnpm format:check`: "All matched files use Prettier code style!"
 - `pnpm verify` (typecheck, lint, `pnpm test`, `pnpm spec:validate`,
-  `pnpm skills:check`): "Test Files 57 passed (57), Tests 1208 passed (1208)";
+  `pnpm skills:check`): "Test Files 57 passed (57), Tests 1210 passed (1210)";
   OpenSpec "Totals: 5 passed, 0 failed (5 items)"; the other checks printed no
   error.
-- `pnpm test:coverage`: "Tests 1208 passed (1208)"; all files 98.72%
+- `pnpm test:coverage`: "Tests 1210 passed (1210)"; all files 98.72%
   statements, 96.99% branches, 97.95% functions, 99.26% lines.
 - `pnpm build`: built with no error.
-- `pnpm test:e2e`: "119 passed", "6 skipped" (`real-api.spec.ts`, which runs
-  only with `E2E_API=real`), including the 11 tests of `e2e/customers.spec.ts`.
+- `pnpm test:e2e`: "120 passed", "6 skipped" (`real-api.spec.ts`, which runs
+  only with `E2E_API=real`), including the 12 tests of `e2e/customers.spec.ts`.
   Run with `VITE_APP_NAME=DistriLux` in the process, because the local `.env`
   (not committed, not changed) still sets the old name; CI has no `.env`.
 - `openspec validate add-customer-search-and-profile --strict`: valid.
