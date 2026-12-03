@@ -50,6 +50,28 @@ the field closes the list on Tab (WAI-ARIA combobox pattern). axe still reports
 contains links; the end-to-end check skips only that rule in that state, and a
 test proves the keyboard cannot reach the hidden links.
 
+### Profile layout (task owner, 2026-12-04)
+
+The profile follows the prototype more closely: a "‹ Clientes" link on top; the
+legal name with the status chip and a line with code · segment · city/state;
+the "Novo pedido" button with its reason on the right; a main column (the color
+field with the last sync badge, the five lines, overdue and old receivables)
+and, from the desktop width, a "Dados do ERP" side panel that stacks below on a
+phone. Differences recorded in the pull request:
+
+- The status chip (dot + word in a soft pill) differs from DESIGN.md
+  ("never inside a colored pill"); the word stays, as the card requires.
+- The notice for a customer that is not active uses the error tone and the
+  task owner's wording instead of the card's attention notice and sentences,
+  and adds "Fale com o financeiro." for sellers and sales managers only.
+- The empty overdue sentence is "Nenhum título vencido. O cliente está em dia."
+- The meter in the color field shows the limit already used (credit limit
+  minus available credit, both from the API); only this proportion is computed
+  on screen. The error red on navy is 2.42:1, below the 3:1 for graphics, so
+  the full bar above the limit has a white outline (15.7:1) and the state is also
+  in text.
+- The browser tab title becomes "DistriLux" (not part of the card).
+
 ### Pages and routes
 
 `src/app/routes/customers-page.tsx` and `customer-profile-page.tsx` read the role

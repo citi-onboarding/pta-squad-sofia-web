@@ -39,6 +39,7 @@
 - [x] 7.2 Write `e2e/customers.spec.ts`: axe on both screens, keyboard-only search, and no horizontal scroll at 390 px
 - [x] 7.3 Move `useDebouncedValue` to `src/shared/lib` with its tests
 - [x] 7.4 Close the suggestion list on Tab (found by the end-to-end axe check)
+- [ ] 7.5 Profile layout from the prototype (task owner, 2026-12-04): back link, header with status chip and summary line, error notice by status and role, badge with the credit, "disponível de", usage meter, one-sentence empty overdue state, "Dados do ERP" side panel, tab title; Red, Green, e2e
 
 ## 8. Consolidation
 

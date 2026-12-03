@@ -82,16 +82,25 @@ badge.
 
 ### Requirement: Customer profile header
 
-The profile SHALL show the legal name as the page title and the code, CNPJ,
-city and state, segment, and seller. The seller SHALL be shown by name, or by
-code when the API sends no name. The customer status SHALL be shown as a word
-with a color: "Ativo", "Bloqueado", or "Inativo". The profile SHALL show the
-"Atualizado em" badge.
+The profile SHALL start with a "Clientes" link back to `/clientes`. The page
+title SHALL be the legal name, with the customer status next to it as a word
+with a color ("Ativo", "Bloqueado", or "Inativo"), and below it one line with
+code · segment · city/state. A "Dados do ERP" panel SHALL list the CNPJ, city and
+state, segment, and seller, each label beside its value. The seller SHALL be
+shown by name, or by code when the API sends no name. The "Atualizado em" badge
+SHALL be shown with the available credit. On a wide screen the credit,
+breakdown, and receivables SHALL be the main column and "Dados do ERP" a side
+panel; at 390 px they SHALL stack without horizontal scroll.
 
 #### Scenario: Header data
 
 - **WHEN** the profile of Construtora Maracatu opens
-- **THEN** the screen shows its code, CNPJ, "Recife/PE", segment, the seller's name, and the status "Ativo"
+- **THEN** the title is "Construtora Maracatu Ltda" with the status "Ativo" next to it, the line below reads "C0001 · Construção · Recife/PE", and "Dados do ERP" shows the CNPJ, "Recife/PE", the segment, and the seller's name
+
+#### Scenario: Back to the customers
+
+- **WHEN** a person activates the "Clientes" link at the top of the profile
+- **THEN** the customer search opens at `/clientes`
 
 #### Scenario: Seller without a name
 
@@ -101,7 +110,7 @@ with a color: "Ativo", "Bloqueado", or "Inativo". The profile SHALL show the
 #### Scenario: Last sync badge on the profile
 
 - **WHEN** the profile opens and the last synchronization is known
-- **THEN** the screen shows "Atualizado em" with that date and time in Recife
+- **THEN** the screen shows "Atualizado em" with that date and time in Recife, with the available credit
 
 ### Requirement: Available credit
 
@@ -109,6 +118,24 @@ The profile SHALL show the available credit returned by the API in reais in
 the color field, without computing it (RN-01). A negative available credit
 SHALL show the minus sign and a red "Acima do limite" tag below the color
 field, keeping the color field navy so its text keeps WCAG AA contrast.
+
+Below the value, the color field SHALL read "disponível de R$ <credit limit>"
+and SHALL show a meter of the limit already used, the credit limit minus the
+available credit, both as the API returns them; the screen computes only this
+proportion and never the available credit itself (RN-01). The meter SHALL
+expose its value to assistive technology ("R$ <used> usados de R$ <limit>").
+With a negative available credit the meter SHALL be full, in the error tone,
+and say "acima do limite".
+
+#### Scenario: Limit and meter
+
+- **WHEN** the API returns a limit of 5,000,000 cents and an available credit of 2,200,000 cents
+- **THEN** the color field reads "disponível de R$ 50.000,00" and the meter shows R$ 28.000,00 used of R$ 50.000,00
+
+#### Scenario: Meter above the limit
+
+- **WHEN** the API returns a limit of 5,000,000 cents and an available credit of -150,000 cents
+- **THEN** the meter is full, in the error tone, and says R$ 51.500,00 used, above the limit
 
 #### Scenario: Available credit
 
@@ -150,7 +177,8 @@ SHALL NOT add, subtract, or split amounts (RN-01; PM decision, 2026-12-02).
 The profile SHALL list the overdue receivables the API returns, in the API's
 order, with number and installment, amount in reais aligned to the right, due
 date as `dd/mm/aaaa`, source ("ERP" or "planilha"), and days overdue. Without
-overdue receivables, the profile SHALL show "Nenhum título vencido".
+overdue receivables, the profile SHALL show the single sentence "Nenhum título
+vencido. O cliente está em dia."
 
 #### Scenario: Overdue receivable
 
@@ -160,7 +188,7 @@ overdue receivables, the profile SHALL show "Nenhum título vencido".
 #### Scenario: No overdue receivables
 
 - **WHEN** the API returns no overdue receivable
-- **THEN** the screen shows "Nenhum título vencido"
+- **THEN** the screen shows "Nenhum título vencido. O cliente está em dia."
 
 #### Scenario: Source of each overdue receivable
 
@@ -206,11 +234,12 @@ has no spreadsheet receivable, it SHALL NOT appear.
 ### Requirement: New order
 
 The "Novo pedido" button SHALL start a new order for an active customer (RN-02),
-leading to `/pedidos/novo?cliente=<code>`. For a blocked or inactive customer,
-the profile SHALL show an attention notice ("Cliente bloqueado no ERP. Novos
-pedidos estão suspensos." or "Cliente inativo no ERP. Novos pedidos estão
-suspensos.") and the button SHALL be disabled with the reason next to it. A
-finance user SHALL NOT see the button.
+leading to `/pedidos/novo?cliente=<code>`. For a customer that is not active,
+the profile SHALL show one notice in the error tone, titled "Este cliente não
+pode comprar agora", reading "Está bloqueado no ERP." or "Está inativo no ERP.",
+followed by "Fale com o financeiro." for a seller or sales manager and not for
+finance; the button SHALL be disabled with the reason next to it. A finance
+user SHALL NOT see the button. An active customer SHALL have no notice.
 
 #### Scenario: Active customer
 
@@ -220,12 +249,17 @@ finance user SHALL NOT see the button.
 #### Scenario: Blocked customer
 
 - **WHEN** a seller opens a blocked customer's profile
-- **THEN** the screen shows "Cliente bloqueado no ERP. Novos pedidos estão suspensos." and "Novo pedido" is disabled with the reason, and activating it starts nothing
+- **THEN** the notice "Este cliente não pode comprar agora" reads "Está bloqueado no ERP. Fale com o financeiro.", "Novo pedido" is disabled with the reason, and activating it starts nothing
 
 #### Scenario: Inactive customer
 
-- **WHEN** a seller opens an inactive customer's profile
-- **THEN** the screen shows "Cliente inativo no ERP. Novos pedidos estão suspensos." and "Novo pedido" is disabled with the reason
+- **WHEN** a sales manager opens an inactive customer's profile
+- **THEN** the notice reads "Está inativo no ERP. Fale com o financeiro." and "Novo pedido" is disabled with the reason
+
+#### Scenario: Notice for finance
+
+- **WHEN** a finance user opens a blocked customer's profile
+- **THEN** the notice reads "Está bloqueado no ERP." without "Fale com o financeiro."
 
 #### Scenario: Finance
 
@@ -241,6 +275,15 @@ with a link back to the search, the same for any reason the API had.
 
 - **WHEN** the profile request answers `404`
 - **THEN** the screen shows "Cliente não encontrado" and a link to `/clientes`
+
+### Requirement: Browser tab title
+
+The portal's browser tab SHALL read "DistriLux" (not part of the S2-05 card).
+
+#### Scenario: Tab title
+
+- **WHEN** any page of the portal opens
+- **THEN** the browser tab reads "DistriLux"
 
 ### Requirement: Money and calendar dates
 
