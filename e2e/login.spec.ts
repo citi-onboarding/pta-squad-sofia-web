@@ -271,15 +271,18 @@ test.describe("access by role", () => {
     await expect(page.getByText("Novo pedido")).toHaveCount(0);
   });
 
+  // Today only the customer screens (S2-05) are ready: Clientes for the three
+  // roles that use them, nothing for ADMIN.
   for (const role of Object.keys(PEOPLE) as Role[]) {
-    test(`shows ${role} its name and profile, and no menu item yet`, async ({
+    const items = role === "ADMIN" ? [] : ["Clientes"];
+    test(`shows ${role} its name and profile, and the menu of today`, async ({
       page,
     }) => {
       await open(page, role);
 
       const sidebar = page.getByRole("complementary");
       await expect(sidebar.getByText(PEOPLE[role].name)).toBeVisible();
-      await expect(sidebar.getByRole("link")).toHaveCount(0);
+      await expect(sidebar.getByRole("link")).toHaveText(items);
       await expect(sidebar.getByText(/^Atualizado em /)).toBeVisible();
     });
   }
