@@ -162,7 +162,10 @@ export function CustomerProfile({
         </Alert>
       ) : null}
       <Details profile={profile.data} />
-      <CreditSummary availableCreditCents={credit.availableCreditCents} />
+      <CreditSummary
+        credit={credit}
+        overdueReceivablesCents={profile.data.overdueReceivablesCents}
+      />
       <OverdueReceivables receivables={overdueReceivables} />
     </div>
   );

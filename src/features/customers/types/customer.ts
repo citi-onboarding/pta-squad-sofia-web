@@ -31,6 +31,8 @@ export const customerProfileSchema = z.object({
     approvedOrSendingOrdersCents: cents,
     availableCreditCents: cents,
   }),
+  // Information only, already inside the unpaid amount (PM decision, 2026-12-02).
+  overdueReceivablesCents: cents.nonnegative(),
   overdueReceivables: z.array(
     z.object({
       number: z.number().int(),

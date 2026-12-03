@@ -30,7 +30,7 @@
 
 ## 6. Awaiting the PM
 
-- [ ] 6.1 Credit breakdown lines (decided 2026-12-02): Red, Green, Refactor, and the decision in `docs/changes/add-customer-search-and-profile.md`
+- [x] 6.1 Credit breakdown lines (decided 2026-12-02): Red, Green, Refactor, and the decision in `docs/changes/add-customer-search-and-profile.md`
 - [ ] 6.2 Spreadsheet receivables section
 
 ## 7. Routes and end-to-end (after S2-02 merges)
