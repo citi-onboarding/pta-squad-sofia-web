@@ -18,8 +18,8 @@
 
 - [x] 4.1 Red: developer writes the editor tests: include with quantity and unit, subtotal, quantity rule, repeated product, change and remove with the version, every error code message, reload on conflict, `item_not_found`, and `not_draft`, no price sent, read-only order, limit notice rules (including empty and negative), summary and strip, send area slot, and no orange button; run them and confirm they fail
 - [x] 4.2 Green: add `order-items-table.tsx`, `order-summary.tsx`, and `order-editor.tsx`
-- [ ] 4.3 Red: developer writes the cancellation tests: reason required, request with the reason, `onCancelled` with the customer code; run them and confirm they fail
-- [ ] 4.4 Green: add `cancel-draft.tsx`
+- [x] 4.3 Red: developer writes the cancellation tests: reason required, request with the reason, `onCancelled` with the customer code; run them and confirm they fail
+- [x] 4.4 Green: add `cancel-draft.tsx`
 - [ ] 4.5 Refactor if needed
 
 ## 5. Pages and routes

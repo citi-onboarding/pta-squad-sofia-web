@@ -12,6 +12,7 @@ import { Section } from "@/shared/ui/section";
 import { Skeleton } from "@/shared/ui/skeleton";
 
 import { addItem } from "../api/add-item";
+import { cancelOrder } from "../api/cancel-order";
 import { changeItem } from "../api/change-item";
 import { orderErrorMessage, reloadsOrder } from "../api/order-errors";
 import { removeItem } from "../api/remove-item";
@@ -19,6 +20,7 @@ import { orderQueryKey, orderQueryOptions } from "../queries/orders-queries";
 import { DRAFT } from "../types/order";
 import type { Order } from "../types/order";
 
+import { CancelDraft } from "./cancel-draft";
 import { OrderItemsTable } from "./order-items-table";
 import { OrderSummary, SummaryStrip } from "./order-summary";
 import { ProductSearch } from "./product-search";
@@ -34,7 +36,12 @@ export type OrderEditorProps = {
 
 const NOT_DRAFT = "Só o rascunho pode ser editado";
 
-export function OrderEditor({ client, orderId, sendArea }: OrderEditorProps) {
+export function OrderEditor({
+  client,
+  orderId,
+  sendArea,
+  onCancelled,
+}: OrderEditorProps) {
   const queryClient = useQueryClient();
   const order = useQuery(orderQueryOptions(client, orderId));
   const [message, setMessage] = useState<string | undefined>();
@@ -148,6 +155,14 @@ export function OrderEditor({ client, orderId, sendArea }: OrderEditorProps) {
               }
             />
           </Section>
+          {editable ? (
+            <CancelDraft
+              onConfirm={async (reason) => {
+                await save(() => cancelOrder(client, orderId, reason));
+                onCancelled(current.customer.code);
+              }}
+            />
+          ) : null}
         </div>
         <aside
           aria-label="Resumo do pedido"
