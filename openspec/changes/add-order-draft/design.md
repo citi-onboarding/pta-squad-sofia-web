@@ -47,10 +47,14 @@ the draft directly.
 
 ### "Para qual cliente?" (task owner, 2026-12-03)
 
-Without `cliente`, `new-order-page.tsx` renders a page header "Novo pedido",
-the question "Para qual cliente?", and the S2-05 `CustomerSearch`, given the
-role and an `onSelect` that navigates with `replace` to
-`/pedidos/novo?cliente=<code>`. The page is in `src/app`, so neither feature
+Without `cliente`, `new-order-page.tsx` renders "Novo pedido" as an eyebrow
+and the S2-05 `CustomerSearch` titled "Para qual cliente?", given the role and
+an `onSelect` that navigates with `replace` to `/pedidos/novo?cliente=<code>`.
+`CustomerSearch` drew its own page title, "Clientes"; composing it as it was
+would give the page that title or two level-1 headings. It gains an optional
+`title` prop (default "Clientes"), so the customers screen does not change
+(task owner, 2026-12-03). Rejected: the same change in the S2-05 pull request
+(already open), and keeping "Clientes" as the title of this step. The page is in `src/app`, so neither feature
 imports the other. When creation fails (`customer_not_found`,
 `customer_not_active`, or an unknown failure), the page shows the message in an
 error notice above the same customer choice, so the person can choose another

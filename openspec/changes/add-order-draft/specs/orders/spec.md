@@ -34,7 +34,7 @@ customer SHALL replace the address with `/pedidos/novo?cliente=<code>`.
 #### Scenario: No customer
 
 - **WHEN** a seller opens `/pedidos/novo` from "Novo pedido" in the menu
-- **THEN** no draft is created, and the page asks "Para qual cliente?" with the customer search
+- **THEN** no draft is created, the page title is "Para qual cliente?" under "Novo pedido", and the customer search is there
 
 #### Scenario: Choosing the customer
 

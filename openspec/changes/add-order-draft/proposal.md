@@ -16,7 +16,9 @@ change in the API repository (S2-06 API pull request).
   with `/pedidos/<id>/editar`, so a reload creates no other draft.
 - `/pedidos/novo` without a customer asks "Para qual cliente?" with the S2-05
   customer search; choosing one continues to `/pedidos/novo?cliente=<code>`
-  (task owner's screen decision).
+  (task owner's screen decision). The S2-05 `CustomerSearch` gains an optional
+  title (default "Clientes"), so the customers screen does not change (task
+  owner, 2026-12-03).
 - `/pedidos/:id/editar`: the customer, the product search (Base UI combobox,
   as the S2-05 customer search) with the "Atualizado em" badge, the items table
   with quantity, sale unit, unit price, and subtotal, the total in the color
@@ -55,8 +57,9 @@ change.
 and any orange button (S2-07); cancelling blocked or refused orders and
 forwarding to finance (S2-08); "Meus pedidos", `/pedidos`, `/pedidos/:id`, and
 "Continuar" (S2-09); PDF orders and meters-to-rolls conversion (Sprint 3);
-discounts or typed prices (RN-04); changes to S2-01 shared components, to the
-customers feature, and to the mobile app.
+discounts or typed prices (RN-04); changes to S2-01 shared components and to
+the mobile app; any change to the customers feature beyond the optional title
+of `CustomerSearch`.
 
 ## Capabilities
 
@@ -74,6 +77,8 @@ None.
 
 - New feature `src/features/orders/`; two pages and two route map entries in
   `src/app`; the router gains both screens.
+- `src/features/customers/components/customer-search.tsx` (S2-05) gains an
+  optional `title` prop; without it the customers screen is unchanged.
 - Depends on #9 (S2-02) and the S2-05 web branch: this branch sits on
   `feat/s2-05-busca-ficha` to reuse `formatCents`, the date helpers,
   `useDebouncedValue`, and the customer search.
