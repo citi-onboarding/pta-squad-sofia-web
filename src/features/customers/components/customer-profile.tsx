@@ -176,7 +176,7 @@ export function CustomerProfile({
             <h1 className="text-display-mobile wrap-anywhere text-primary tablet:text-title-page">
               {customer.legalName}
             </h1>
-            <CustomerStatus status={customer.status} variant="chip" />
+            <CustomerStatus status={customer.status} />
           </div>
           <p className="text-body text-muted">
             {`${customer.code} · ${customer.segment} · ${customer.city}/${customer.state}`}
