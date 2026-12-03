@@ -308,6 +308,21 @@ describe("CustomerProfile", () => {
       expect(within(table).getByText(word)).toBeInTheDocument();
     });
 
+    it("shows an unknown status as the API sends it", async () => {
+      respondWith(
+        profileWith({
+          spreadsheetReceivables: [
+            { ...oldReceivables[0], status: "RENEGOCIADO" },
+          ],
+        }),
+      );
+      renderProfile();
+      await title();
+
+      const table = screen.getByRole("table", { name: "Títulos antigos" });
+      expect(within(table).getByText("RENEGOCIADO")).toBeInTheDocument();
+    });
+
     it("says the export date is still to be confirmed when the API has none", async () => {
       respondWith(
         profileWith({

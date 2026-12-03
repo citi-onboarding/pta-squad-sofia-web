@@ -17,6 +17,8 @@ import type { CustomerProfile as Profile, ViewerRole } from "../types/customer";
 import { CreditSummary } from "./credit-summary";
 import { CustomerStatus } from "./customer-status";
 import { OverdueReceivables } from "./overdue-receivables";
+import { SpreadsheetReceivables } from "./spreadsheet-receivables";
+import { spreadsheetSourceNote } from "./spreadsheet-source";
 
 export type CustomerProfileProps = {
   client: ApiClient;
@@ -132,7 +134,21 @@ export function CustomerProfile({
     );
   }
 
-  const { customer, credit, overdueReceivables } = profile.data;
+  const {
+    customer,
+    credit,
+    overdueReceivables,
+    spreadsheetReceivables,
+    spreadsheetExportedOn,
+  } = profile.data;
+  // PM decision, 2026-12-02: the source sentence goes with "Títulos antigos";
+  // without that section, with the overdue receivables if one came from the
+  // spreadsheet; otherwise nowhere.
+  const sourceNote = spreadsheetSourceNote(spreadsheetExportedOn);
+  const hasOldReceivables = spreadsheetReceivables.length > 0;
+  const hasOverdueFromSpreadsheet = overdueReceivables.some(
+    ({ source }) => source === "SPREADSHEET",
+  );
   const block = orderBlockOf(customer.status);
   const newOrder = ORDER_ROLES.includes(role) ? (
     <Button
@@ -166,7 +182,20 @@ export function CustomerProfile({
         credit={credit}
         overdueReceivablesCents={profile.data.overdueReceivablesCents}
       />
-      <OverdueReceivables receivables={overdueReceivables} />
+      <OverdueReceivables
+        receivables={overdueReceivables}
+        sourceNote={
+          !hasOldReceivables && hasOverdueFromSpreadsheet
+            ? sourceNote
+            : undefined
+        }
+      />
+      {hasOldReceivables ? (
+        <SpreadsheetReceivables
+          receivables={spreadsheetReceivables}
+          sourceNote={sourceNote}
+        />
+      ) : null}
     </div>
   );
 }

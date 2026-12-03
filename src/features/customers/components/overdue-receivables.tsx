@@ -8,7 +8,7 @@ import type { OverdueReceivable } from "../types/customer";
 
 const SOURCES: Record<OverdueReceivable["source"], string> = {
   ERP: "ERP",
-  SPREADSHEET: "Planilha",
+  SPREADSHEET: "planilha",
 };
 
 function daysLabel(days: number) {
@@ -45,11 +45,17 @@ const columns: DataTableColumn<OverdueReceivable>[] = [
 
 export function OverdueReceivables({
   receivables,
+  sourceNote,
 }: {
   receivables: OverdueReceivable[];
+  // The spreadsheet sentence, when it goes with the overdue receivables.
+  sourceNote?: string;
 }) {
   return (
     <Section title="Títulos vencidos">
+      {sourceNote ? (
+        <p className="mb-md text-small text-muted">{sourceNote}</p>
+      ) : null}
       <DataTable
         caption="Títulos vencidos"
         columns={columns}

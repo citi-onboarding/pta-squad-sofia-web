@@ -43,9 +43,21 @@ export const customerProfileSchema = z.object({
       daysOverdue: z.number().int().positive(),
     }),
   ),
+  // Spreadsheet receivables that are not overdue (PM decision, 2026-12-02).
+  spreadsheetReceivables: z.array(
+    z.object({
+      number: z.number().int(),
+      installment: z.string(),
+      amountCents: cents,
+      dueOn: calendarDate,
+      status: z.string(),
+    }),
+  ),
   spreadsheetExportedOn: calendarDate.nullable(),
 });
 
 export type CustomerSummary = z.infer<typeof customerSummarySchema>;
 export type CustomerProfile = z.infer<typeof customerProfileSchema>;
 export type OverdueReceivable = CustomerProfile["overdueReceivables"][number];
+export type SpreadsheetReceivable =
+  CustomerProfile["spreadsheetReceivables"][number];
