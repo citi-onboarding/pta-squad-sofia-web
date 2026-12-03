@@ -152,6 +152,12 @@ test.describe("customers", () => {
     await expectNoHorizontalScroll(page);
   });
 
+  test("names the browser tab DistriLux", async ({ page }) => {
+    await openAs(page, "SELLER", "/clientes");
+
+    await expect(page).toHaveTitle("DistriLux");
+  });
+
   test("does not offer a new order to finance", async ({ page }) => {
     await openAs(page, "FINANCE", "/clientes/C0001");
 

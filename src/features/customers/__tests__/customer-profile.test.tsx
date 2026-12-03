@@ -25,10 +25,7 @@ import {
 // receivables", "New order", and "Profile not found". The credit breakdown
 // lines and the spreadsheet section await PM confirmation.
 
-const BLOCKED_NOTICE =
-  "Cliente bloqueado no ERP. Novos pedidos estão suspensos.";
-const INACTIVE_NOTICE =
-  "Cliente inativo no ERP. Novos pedidos estão suspensos.";
+const NOTICE_TITLE = "Este cliente não pode comprar agora";
 
 function respondWith(body: JsonBodyType, code = "C0001") {
   server.use(
@@ -82,17 +79,31 @@ async function title() {
 
 describe("CustomerProfile", () => {
   describe("header", () => {
-    it("shows who the customer is, with the status as a word", async () => {
+    it("shows who the customer is: title, status, summary line, and the ERP data", async () => {
       respondWith(maracatuProfile);
       renderProfile();
 
       expect(await title()).toHaveTextContent("Construtora Maracatu Ltda");
-      expect(screen.getByText("C0001")).toBeInTheDocument();
-      expect(screen.getByText("12.345.678/0001-90")).toBeInTheDocument();
-      expect(screen.getByText("Recife/PE")).toBeInTheDocument();
-      expect(screen.getByText("Construção")).toBeInTheDocument();
-      expect(screen.getByText("Patrícia Lima")).toBeInTheDocument();
       expect(screen.getByText("Ativo")).toBeInTheDocument();
+      expect(
+        screen.getByText("C0001 · Construção · Recife/PE"),
+      ).toBeInTheDocument();
+      const erp = screen.getByRole("region", { name: "Dados do ERP" });
+      expect(within(erp).getByText("12.345.678/0001-90")).toBeInTheDocument();
+      expect(within(erp).getByText("Recife/PE")).toBeInTheDocument();
+      expect(within(erp).getByText("Construção")).toBeInTheDocument();
+      expect(within(erp).getByText("Patrícia Lima")).toBeInTheDocument();
+    });
+
+    it("links back to the customer search", async () => {
+      respondWith(maracatuProfile);
+      renderProfile();
+      await title();
+
+      expect(screen.getByRole("link", { name: "Clientes" })).toHaveAttribute(
+        "href",
+        "/clientes",
+      );
     });
 
     it.each([
@@ -114,12 +125,13 @@ describe("CustomerProfile", () => {
       expect(screen.getByText("V11")).toBeInTheDocument();
     });
 
-    it("shows the last sync badge", async () => {
+    it("shows the last sync badge with the available credit", async () => {
       respondWith(maracatuProfile);
       renderProfile();
 
+      const credit = await screen.findByRole("region", { name: "Crédito" });
       expect(
-        await screen.findByText("Atualizado em 01/12/2026, 11:00"),
+        await within(credit).findByText("Atualizado em 01/12/2026, 11:00"),
       ).toBeInTheDocument();
     });
   });
@@ -142,6 +154,48 @@ describe("CustomerProfile", () => {
 
       expect(screen.getByText("-R$ 1.500,00")).toBeInTheDocument();
       expect(screen.getByText("Acima do limite")).toBeInTheDocument();
+    });
+
+    it("says of how much the limit is the available credit", async () => {
+      respondWith(maracatuProfile);
+      renderProfile();
+      await title();
+
+      expect(
+        screen.getByText(
+          (_text, element) =>
+            element?.textContent?.replace(/\s/g, " ") ===
+            "disponível de R$ 50.000,00",
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it("shows how much of the limit is already used", async () => {
+      respondWith(maracatuProfile);
+      renderProfile();
+      await title();
+
+      const meter = screen.getByRole("meter", { name: "Limite usado" });
+      expect(meter).toHaveAttribute("aria-valuemin", "0");
+      expect(meter).toHaveAttribute("aria-valuemax", "5000000");
+      expect(meter).toHaveAttribute("aria-valuenow", "2800000");
+      expect(meter.getAttribute("aria-valuetext")?.replace(/\s/g, " ")).toBe(
+        "R$ 28.000,00 usados de R$ 50.000,00",
+      );
+      expect(meter).not.toHaveAttribute("data-over-limit");
+    });
+
+    it("fills the meter in the error tone above the limit", async () => {
+      respondWith(profileWith({ credit: { availableCreditCents: -150_000 } }));
+      renderProfile();
+      await title();
+
+      const meter = screen.getByRole("meter", { name: "Limite usado" });
+      expect(meter).toHaveAttribute("aria-valuenow", "5000000");
+      expect(meter).toHaveAttribute("data-over-limit", "true");
+      expect(meter.getAttribute("aria-valuetext")?.replace(/\s/g, " ")).toBe(
+        "R$ 51.500,00 usados de R$ 50.000,00, acima do limite",
+      );
     });
   });
 
@@ -246,7 +300,9 @@ describe("CustomerProfile", () => {
       renderProfile();
       await title();
 
-      expect(screen.getByText("Nenhum título vencido")).toBeInTheDocument();
+      expect(
+        screen.getByText("Nenhum título vencido. O cliente está em dia."),
+      ).toBeInTheDocument();
     });
   });
 
@@ -381,16 +437,35 @@ describe("CustomerProfile", () => {
     );
 
     it.each([
-      ["BLOQUEADO", BLOCKED_NOTICE, "Cliente bloqueado no ERP"],
-      ["INATIVO", INACTIVE_NOTICE, "Cliente inativo no ERP"],
-    ])(
-      "warns that a %s customer cannot start orders and disables the button with the reason",
-      async (status, notice, reason) => {
+      [
+        "BLOQUEADO",
+        "SELLER",
+        "Está bloqueado no ERP. Fale com o financeiro.",
+        "Cliente bloqueado no ERP",
+      ],
+      [
+        "INATIVO",
+        "SALES_MANAGER",
+        "Está inativo no ERP. Fale com o financeiro.",
+        "Cliente inativo no ERP",
+      ],
+    ] as const)(
+      "warns once that a %s customer cannot buy (%s) and disables the button with the reason",
+      async (status, role, notice, reason) => {
         respondWith(profileWith({ customer: { status } }));
-        const { onStartOrder, user } = renderProfile();
+        const { onStartOrder, user } = renderProfile({ role });
         await title();
 
-        expect(screen.getByRole("status")).toHaveTextContent(notice);
+        const alert = screen.getByRole("alert");
+        expect(within(alert).getByText(NOTICE_TITLE)).toBeInTheDocument();
+        expect(within(alert).getByText(notice)).toBeInTheDocument();
+        expect(
+          screen.getAllByText(
+            new RegExp(
+              `${status === "BLOQUEADO" ? "bloqueado" : "inativo"} no ERP\\.`,
+            ),
+          ),
+        ).toHaveLength(1);
         const button = screen.getByRole("button", { name: "Novo pedido" });
         expect(button).toHaveAttribute("aria-disabled", "true");
         expect(button).toHaveAccessibleDescription(reason);
@@ -409,6 +484,26 @@ describe("CustomerProfile", () => {
       expect(button).toHaveAttribute("aria-disabled", "true");
       await user.click(button);
       expect(onStartOrder).not.toHaveBeenCalled();
+    });
+
+    it("tells finance why without asking it to talk to finance", async () => {
+      respondWith(profileWith({ customer: { status: "BLOQUEADO" } }));
+      renderProfile({ role: "FINANCE" });
+      await title();
+
+      const alert = screen.getByRole("alert");
+      expect(
+        within(alert).getByText("Está bloqueado no ERP."),
+      ).toBeInTheDocument();
+      expect(alert).not.toHaveTextContent("Fale com o financeiro");
+    });
+
+    it("shows no notice for an active customer", async () => {
+      respondWith(maracatuProfile);
+      renderProfile();
+      await title();
+
+      expect(screen.queryByText(NOTICE_TITLE)).not.toBeInTheDocument();
     });
 
     it("does not show the button to finance", async () => {

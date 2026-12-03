@@ -115,6 +115,17 @@ describe("CustomerProfilePage", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("goes back to the customers from the link at the top", async () => {
+    const router = open("SELLER");
+
+    await userEvent
+      .setup()
+      .click(await screen.findByRole("link", { name: "Clientes" }));
+
+    expect(await screen.findByText("Busca")).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/clientes");
+  });
+
   it("goes back to the search from a customer that is not found", async () => {
     const router = open("SELLER", "C0099");
 
