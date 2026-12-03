@@ -8,7 +8,7 @@ import { Alert } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { LastSyncBadge } from "@/shared/ui/last-sync-badge";
-import { PageHeader } from "@/shared/ui/page-header";
+import { Section } from "@/shared/ui/section";
 import { Skeleton } from "@/shared/ui/skeleton";
 
 import { customerQueryOptions } from "../queries/customers-queries";
@@ -27,17 +27,20 @@ export type CustomerProfileProps = {
   onStartOrder: (code: string) => void;
 };
 
-// Only an active customer may start an order (RN-02).
+// Only an active customer may start an order (RN-02). The notice says why once;
+// the reason stays next to the disabled button.
 const ORDER_BLOCKS: Record<string, { notice: string; reason: string }> = {
   BLOQUEADO: {
-    notice: "Cliente bloqueado no ERP. Novos pedidos estão suspensos.",
+    notice: "Está bloqueado no ERP.",
     reason: "Cliente bloqueado no ERP",
   },
   INATIVO: {
-    notice: "Cliente inativo no ERP. Novos pedidos estão suspensos.",
+    notice: "Está inativo no ERP.",
     reason: "Cliente inativo no ERP",
   },
 };
+
+const NOTICE_TITLE = "Este cliente não pode comprar agora";
 
 // Finance reads the profile but does not create orders.
 const ORDER_ROLES: readonly ViewerRole[] = ["SELLER", "SALES_MANAGER"];
@@ -46,16 +49,15 @@ function orderBlockOf(status: string) {
   if (status === "ATIVO") return undefined;
   return (
     ORDER_BLOCKS[status] ?? {
-      notice: "Cliente sem status ativo no ERP. Novos pedidos estão suspensos.",
+      notice: "Não está ativo no ERP.",
       reason: "Cliente sem status ativo no ERP",
     }
   );
 }
 
-function Details({ profile }: { profile: Profile }) {
+function ErpData({ profile }: { profile: Profile }) {
   const { customer, seller } = profile;
   const items = [
-    ["Código", customer.code],
     ["CNPJ", customer.cnpj],
     ["Cidade", `${customer.city}/${customer.state}`],
     ["Segmento", customer.segment],
@@ -63,20 +65,21 @@ function Details({ profile }: { profile: Profile }) {
   ] as const;
 
   return (
-    <dl className="grid grid-cols-1 gap-md tablet:grid-cols-3">
-      {items.map(([term, value]) => (
-        <div key={term} className="flex min-w-0 flex-col gap-xs">
-          <dt className="text-eyebrow text-muted">{term}</dt>
-          <dd className="text-body wrap-anywhere text-primary">{value}</dd>
-        </div>
-      ))}
-      <div className="flex min-w-0 flex-col gap-xs">
-        <dt className="text-eyebrow text-muted">Status</dt>
-        <dd>
-          <CustomerStatus status={customer.status} />
-        </dd>
-      </div>
-    </dl>
+    <Section title="Dados do ERP">
+      <dl className="flex flex-col">
+        {items.map(([term, value]) => (
+          <div
+            key={term}
+            className="flex items-baseline justify-between gap-md border-b border-rule py-sm"
+          >
+            <dt className="text-body text-muted">{term}</dt>
+            <dd className="text-right text-body wrap-anywhere text-primary">
+              {value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </Section>
   );
 }
 
@@ -160,35 +163,55 @@ export function CustomerProfile({
 
   return (
     <div className="flex flex-col gap-xl">
-      <PageHeader
-        title={customer.legalName}
-        actions={
-          <div className="flex flex-col items-end gap-sm">
-            {badge}
-            {newOrder}
+      <Link
+        to="/clientes"
+        className="self-start text-body-strong text-primary underline-offset-4 hover:underline"
+      >
+        <span aria-hidden="true">‹ </span>
+        Clientes
+      </Link>
+      <div className="flex flex-wrap items-start justify-between gap-lg">
+        <div className="flex min-w-0 flex-col gap-sm">
+          <div className="flex flex-wrap items-center gap-md">
+            <h1 className="text-display-mobile wrap-anywhere text-primary tablet:text-title-page">
+              {customer.legalName}
+            </h1>
+            <CustomerStatus status={customer.status} variant="chip" />
           </div>
-        }
-      />
+          <p className="text-body text-muted">
+            {`${customer.code} · ${customer.segment} · ${customer.city}/${customer.state}`}
+          </p>
+        </div>
+        {newOrder ? (
+          <div className="flex flex-col items-end gap-sm">{newOrder}</div>
+        ) : null}
+      </div>
       {block ? (
-        <Alert tone="attention" title="Novos pedidos suspensos">
-          {block.notice}
+        <Alert tone="error" title={NOTICE_TITLE}>
+          {/* Finance does not create orders, so it is not sent to itself. */}
+          {`${block.notice}${ORDER_ROLES.includes(role) ? " Fale com o financeiro." : ""}`}
         </Alert>
       ) : null}
-      <Details profile={profile.data} />
-      <CreditSummary
-        credit={credit}
-        overdueReceivablesCents={profile.data.overdueReceivablesCents}
-      />
-      <OverdueReceivables
-        receivables={overdueReceivables}
-        sourceNote={notePlace === "overdue" ? sourceNote : undefined}
-      />
-      {notePlace === "old" ? (
-        <SpreadsheetReceivables
-          receivables={spreadsheetReceivables}
-          sourceNote={sourceNote}
-        />
-      ) : null}
+      <div className="grid grid-cols-1 gap-xl desktop:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="flex min-w-0 flex-col gap-xl">
+          <CreditSummary
+            credit={credit}
+            overdueReceivablesCents={profile.data.overdueReceivablesCents}
+            badge={badge}
+          />
+          <OverdueReceivables
+            receivables={overdueReceivables}
+            sourceNote={notePlace === "overdue" ? sourceNote : undefined}
+          />
+          {notePlace === "old" ? (
+            <SpreadsheetReceivables
+              receivables={spreadsheetReceivables}
+              sourceNote={sourceNote}
+            />
+          ) : null}
+        </div>
+        <ErpData profile={profile.data} />
+      </div>
     </div>
   );
 }

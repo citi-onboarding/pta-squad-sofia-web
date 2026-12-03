@@ -56,16 +56,22 @@ export function OverdueReceivables({
       {sourceNote ? (
         <p className="mb-md text-small text-muted">{sourceNote}</p>
       ) : null}
-      <DataTable
-        caption="Títulos vencidos"
-        columns={columns}
-        rows={receivables}
-        getRowKey={(row) => `${String(row.number)}-${row.installment}`}
-        emptyState={{
-          title: "Nenhum título vencido",
-          description: "Este cliente não tem títulos vencidos.",
-        }}
-      />
+      {receivables.length === 0 ? (
+        <p className="text-body text-ink">
+          Nenhum título vencido. O cliente está em dia.
+        </p>
+      ) : (
+        <DataTable
+          caption="Títulos vencidos"
+          columns={columns}
+          rows={receivables}
+          getRowKey={(row) => `${String(row.number)}-${row.installment}`}
+          emptyState={{
+            title: "Nenhum título vencido",
+            description: "O cliente está em dia.",
+          }}
+        />
+      )}
     </Section>
   );
 }
