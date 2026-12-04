@@ -178,39 +178,38 @@ function erpTotalText(erpTotalCents: number, differenceCents: number) {
   return `${registered}, ${formatCents(Math.abs(differenceCents))} ${side} que o portal`;
 }
 
-const CELL = "px-sm py-xs text-left align-top";
+const CELL = "px-xs py-xs text-left align-top break-words";
 
 function Items({ order }: { order: OrderDetail }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-small">
-        <caption className="text-left text-title text-ink">
-          Itens do pedido
-        </caption>
-        <thead>
-          <tr>
-            <th className={CELL}>Código</th>
-            <th className={CELL}>Descrição</th>
-            <th className={CELL}>Unidade</th>
-            <th className={CELL}>Qtd.</th>
-            <th className={CELL}>Preço</th>
-            <th className={CELL}>Subtotal</th>
+    <table className="w-full text-small">
+      <caption className="text-left text-title text-ink">
+        Itens do pedido
+      </caption>
+      <thead>
+        <tr>
+          <th className={CELL}>Código</th>
+          <th className={CELL}>Descrição</th>
+          <th className={CELL}>Qtd.</th>
+          <th className={CELL}>Preço</th>
+          <th className={CELL}>Subtotal</th>
+        </tr>
+      </thead>
+      <tbody>
+        {order.items.map((item) => (
+          <tr key={item.productCode}>
+            <td className={CELL}>{item.productCode}</td>
+            <td className={CELL}>
+              <span className="block">{item.description}</span>
+              <span className="block text-muted">{item.unit}</span>
+            </td>
+            <td className={CELL}>{item.quantity}</td>
+            <td className={CELL}>{formatCents(item.unitPriceCents)}</td>
+            <td className={CELL}>{formatCents(item.subtotalCents)}</td>
           </tr>
-        </thead>
-        <tbody>
-          {order.items.map((item) => (
-            <tr key={item.productCode}>
-              <td className={CELL}>{item.productCode}</td>
-              <td className={CELL}>{item.description}</td>
-              <td className={CELL}>{item.unit}</td>
-              <td className={CELL}>{item.quantity}</td>
-              <td className={CELL}>{formatCents(item.unitPriceCents)}</td>
-              <td className={CELL}>{formatCents(item.subtotalCents)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
@@ -248,34 +247,32 @@ function Receivables({ order }: { order: OrderDetail }) {
   }
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-small">
-        <caption className="text-left text-title text-ink">
-          Títulos gerados
-        </caption>
-        <thead>
-          <tr>
-            <th className={CELL}>Número</th>
-            <th className={CELL}>Parcela</th>
-            <th className={CELL}>Valor</th>
-            <th className={CELL}>Vencimento</th>
-            <th className={CELL}>Status</th>
+    <table className="w-full text-small">
+      <caption className="text-left text-title text-ink">
+        Títulos gerados
+      </caption>
+      <thead>
+        <tr>
+          <th className={CELL}>Número</th>
+          <th className={CELL}>Parcela</th>
+          <th className={CELL}>Valor</th>
+          <th className={CELL}>Vencimento</th>
+          <th className={CELL}>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {order.receivables.map((receivable) => (
+          <tr key={`${receivable.number}-${receivable.installment}`}>
+            <td className={CELL}>{receivable.number}</td>
+            <td className={CELL}>{receivable.installment}</td>
+            <td className={CELL}>{formatCents(receivable.amountCents)}</td>
+            <td className={CELL}>{formatCalendarDate(receivable.dueOn)}</td>
+            <td className={CELL}>
+              {RECEIVABLE_STATUSES[receivable.status] ?? receivable.status}
+            </td>
           </tr>
-        </thead>
-        <tbody>
-          {order.receivables.map((receivable) => (
-            <tr key={`${receivable.number}-${receivable.installment}`}>
-              <td className={CELL}>{receivable.number}</td>
-              <td className={CELL}>{receivable.installment}</td>
-              <td className={CELL}>{formatCents(receivable.amountCents)}</td>
-              <td className={CELL}>{formatCalendarDate(receivable.dueOn)}</td>
-              <td className={CELL}>
-                {RECEIVABLE_STATUSES[receivable.status] ?? receivable.status}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+        ))}
+      </tbody>
+    </table>
   );
 }
