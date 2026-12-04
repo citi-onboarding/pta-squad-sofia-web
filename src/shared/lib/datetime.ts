@@ -75,3 +75,28 @@ export function parseAbsolute(iso: string): number {
 
   return timestamp;
 }
+
+const CALENDAR_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+// A date without time (such as a due date) stays the same day in any time zone.
+export function formatCalendarDate(isoDate: string): string {
+  const match = isoDate.match(CALENDAR_DATE_PATTERN);
+
+  if (!match) {
+    throw new TypeError("Calendar dates must use YYYY-MM-DD.");
+  }
+
+  const [, year, month, day] = match;
+  // Throws a RangeError for a day that does not exist, such as 2026-02-30.
+  wallClockTimestamp({
+    year: Number(year),
+    month: Number(month),
+    day: Number(day),
+    hour: 0,
+    minute: 0,
+    second: 0,
+    millisecond: 0,
+  });
+
+  return `${day}/${month}/${year}`;
+}
