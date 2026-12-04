@@ -141,6 +141,8 @@ export function OrderItemsTable({
         <Button
           variant="danger"
           aria-label={`Remover ${item.description}`}
+          // The S2-01 Button wraps anywhere; at 390 px "Remover" broke in two.
+          className="whitespace-nowrap"
           onClick={() => void onRemove(item.productCode).catch(() => undefined)}
         >
           Remover
