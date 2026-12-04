@@ -73,6 +73,7 @@ export function createRoutes({
     "/pedidos/novo": <NewOrderPage apiClient={apiClient} />,
     "/pedidos/:id/editar": <OrderEditPage apiClient={apiClient} />,
     "/pedidos": <MyOrdersPage apiClient={apiClient} />,
+    "/pedidos/:id": <MyOrdersPage apiClient={apiClient} />,
   };
   const signOut = () => void session.signOut();
 

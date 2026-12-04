@@ -25,6 +25,13 @@ function ready(order: OrderDetail): OrderDetailView {
   return { kind: "ready", order };
 }
 
+// Base UI's focus guards sit at the panel's edges and send the focus back in
+// on the next tick, so the check waits for it.
+const stillInside = (dialog: HTMLElement) =>
+  vi.waitFor(() =>
+    expect(dialog).toContainElement(document.activeElement as HTMLElement),
+  );
+
 const panel = (name: string) => screen.findByRole("dialog", { name });
 
 describe("OrderDetailDrawer", () => {
@@ -178,11 +185,11 @@ describe("OrderDetailDrawer", () => {
 
     for (let press = 0; press < 8; press += 1) {
       await user.tab();
-      expect(dialog).toContainElement(document.activeElement as HTMLElement);
+      await stillInside(dialog);
     }
     for (let press = 0; press < 8; press += 1) {
       await user.tab({ shift: true });
-      expect(dialog).toContainElement(document.activeElement as HTMLElement);
+      await stillInside(dialog);
     }
   });
 
