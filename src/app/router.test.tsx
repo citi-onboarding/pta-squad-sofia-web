@@ -131,7 +131,8 @@ async function openAs(role: Role, ...entries: Entry[]) {
   answer("login", issued(role));
   const opened = open(...entries);
   await submit();
-  await screen.findByRole("banner");
+  // Hidden too: a modal panel (the order detail) may already cover the layout.
+  await screen.findByRole("banner", { hidden: true });
   return opened;
 }
 
@@ -393,13 +394,20 @@ describe("protected pages", () => {
 
       const { at } = await openAs(role, address);
 
-      const expected = roles.includes(role)
-        ? (screens[path] ?? NOT_AVAILABLE)
-        : NO_ACCESS;
-      expect(await heading(expected)).toBeInTheDocument();
-      expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-      expect(screen.getAllByRole("main")).toHaveLength(1);
-      expect(screen.getByRole("banner")).toBeInTheDocument();
+      const allowed = roles.includes(role);
+      const expected = allowed ? (screens[path] ?? NOT_AVAILABLE) : NO_ACCESS;
+      // The order panel is modal: the page behind it leaves the
+      // accessibility tree while it is open.
+      const hidden = allowed && path === "/pedidos/:id";
+      if (hidden) expect(await screen.findByRole("dialog")).toBeInTheDocument();
+      expect(
+        await screen.findByRole("heading", { name: expected, hidden }),
+      ).toBeInTheDocument();
+      expect(screen.getAllByRole("heading", { level: 1, hidden })).toHaveLength(
+        1,
+      );
+      expect(screen.getAllByRole("main", { hidden })).toHaveLength(1);
+      expect(screen.getByRole("banner", { hidden })).toBeInTheDocument();
       expect(at()).toBe(address);
     },
   );

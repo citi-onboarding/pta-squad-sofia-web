@@ -3,15 +3,25 @@ import {
   Link,
   useLocation,
   useNavigate,
+  useParams,
   useSearchParams,
 } from "react-router-dom";
 
+import { OrderDetailDrawer } from "@/features/my-orders/components/order-detail-drawer";
+import type { OrderDetailView } from "@/features/my-orders/components/order-detail-drawer";
 import { OrderFilters } from "@/features/my-orders/components/order-filters";
 import { OrdersTable } from "@/features/my-orders/components/orders-table";
-import { myOrdersQueryOptions } from "@/features/my-orders/queries/my-orders-queries";
-import type { OrderFilters as Filters } from "@/features/my-orders/types/my-orders";
+import {
+  myOrderQueryOptions,
+  myOrdersQueryOptions,
+} from "@/features/my-orders/queries/my-orders-queries";
+import type {
+  OrderDetail,
+  OrderFilters as Filters,
+} from "@/features/my-orders/types/my-orders";
 
 import type { ApiClient } from "@/shared/lib/api/create-client";
+import { ApiError } from "@/shared/lib/api/errors";
 import { useLastSync } from "@/shared/lib/sync-status/use-last-sync";
 import { Alert } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
@@ -50,19 +60,40 @@ function searchOf({ customer, status, page }: Filters) {
   return text ? `?${text}` : "";
 }
 
+function detailView(
+  id: string | undefined,
+  detail: { data?: OrderDetail; error: Error | null },
+): OrderDetailView {
+  if (id === undefined) return { kind: "closed" };
+  if (detail.data) return { kind: "ready", order: detail.data };
+  // Another person's order is a 404, the same as a missing one.
+  if (detail.error instanceof ApiError && detail.error.status === 404) {
+    return { kind: "not-found" };
+  }
+  return detail.error ? { kind: "error" } : { kind: "loading" };
+}
+
 // "Meus pedidos" (S2-09): the app layer gives the feature the address and the
 // navigation.
 export function MyOrdersPage({ apiClient }: MyOrdersPageProps) {
   const [searchParams] = useSearchParams();
   const { search } = useLocation();
   const navigate = useNavigate();
+  const { id } = useParams();
   const filters = filtersOf(searchParams);
   const list = useQuery(myOrdersQueryOptions(apiClient, filters));
+  // The open order is the path: /pedidos/<id> keeps the list behind the panel.
+  const detail = useQuery({
+    ...myOrderQueryOptions(apiClient, id ?? ""),
+    enabled: id !== undefined,
+  });
   const lastSyncAt = useLastSync(apiClient);
   const orders = list.data?.items ?? [];
   const pageCount = list.data
     ? Math.max(1, Math.ceil(list.data.total / list.data.pageSize))
     : 1;
+
+  const view = detailView(id, detail);
 
   function changeFilters(next: Partial<Filters>) {
     // A new filter starts again from page 1.
@@ -120,6 +151,11 @@ export function MyOrdersPage({ apiClient }: MyOrdersPageProps) {
           }
         />
       )}
+      <OrderDetailDrawer
+        view={view}
+        onClose={() => void navigate(`${LIST_PATH}${search}`)}
+        onRetry={() => void detail.refetch()}
+      />
     </main>
   );
 }
