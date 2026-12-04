@@ -168,7 +168,8 @@
   }
 }
 
-/* Opening of the sign-in page (S2-X1): the logo assembles in 2.5 s. */
+/* Opening of the sign-in page (S2-X1): the logo is whole at 2 s and stays
+   until the opening ends at 2.5 s. */
 .opening-logo {
   aspect-ratio: 720 / 150;
 }
@@ -185,13 +186,13 @@
 .opening-base {
   clip-path: inset(70% 90% 0 0);
   animation-name: opening-from-left;
-  animation-duration: 600ms;
+  animation-duration: 500ms;
 }
 
 .opening-mark {
   clip-path: polygon(0 0, 23% 0, 23% 100%, 10% 100%, 10% 70%, 0 70%);
   animation-name: opening-rise;
-  animation-delay: 400ms;
+  animation-delay: 250ms;
   animation-duration: 700ms;
 }
 
@@ -202,14 +203,14 @@
   width: 11%;
   height: 50%;
   opacity: 0;
-  animation: opening-light 800ms var(--ease-base) 1100ms both;
+  animation: opening-light 800ms var(--ease-base) 900ms both;
 }
 
 .opening-name {
   clip-path: inset(0 0 0 25%);
   animation-name: opening-appear;
-  animation-delay: 1700ms;
-  animation-duration: 600ms;
+  animation-delay: 1300ms;
+  animation-duration: 700ms;
 }
 
 @keyframes opening-from-left {
