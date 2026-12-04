@@ -1,4 +1,5 @@
 import { http, HttpResponse } from "msw";
+import type { JsonBodyType } from "msw";
 import { describe, expect, it } from "vitest";
 
 import { createApiClient } from "@/shared/lib/api/create-client";
@@ -18,7 +19,7 @@ import {
 // Spec: my-orders — "Listing one's own orders" and "Filtering and paging".
 const client = createApiClient({ baseUrl: API_URL });
 
-function capture(body: unknown) {
+function capture(body: JsonBodyType) {
   const seen: { url?: URL } = {};
   server.use(
     http.get(ORDERS_URL, ({ request }) => {

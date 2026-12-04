@@ -20,6 +20,7 @@ import type { RouteAccess } from "./route-access";
 import { AppLayout } from "./routes/app-layout";
 import { ContractsPlaceholderPage } from "./routes/contracts-placeholder-page";
 import { CustomerProfilePage } from "./routes/customer-profile-page";
+import { MyOrdersPage } from "./routes/my-orders-page";
 import { NewOrderPage } from "./routes/new-order-page";
 import { OrderEditPage } from "./routes/order-edit-page";
 import { CustomersPage } from "./routes/customers-page";
@@ -71,6 +72,7 @@ export function createRoutes({
     "/clientes/:code": <CustomerProfilePage apiClient={apiClient} />,
     "/pedidos/novo": <NewOrderPage apiClient={apiClient} />,
     "/pedidos/:id/editar": <OrderEditPage apiClient={apiClient} />,
+    "/pedidos": <MyOrdersPage apiClient={apiClient} />,
   };
   const signOut = () => void session.signOut();
 

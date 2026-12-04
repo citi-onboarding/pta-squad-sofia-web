@@ -45,7 +45,7 @@ export const routeAccess: readonly RouteAccess[] = [
   {
     path: "/pedidos",
     roles: ORDERS,
-    ready: false,
+    ready: true,
     menu: { label: "Meus pedidos", as: "item" },
   },
   { path: "/pedidos/:id", roles: ORDERS, ready: false },

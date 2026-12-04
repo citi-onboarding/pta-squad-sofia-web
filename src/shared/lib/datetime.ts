@@ -100,3 +100,35 @@ export function formatCalendarDate(isoDate: string): string {
 
   return `${day}/${month}/${year}`;
 }
+
+const RECIFE = "America/Recife";
+const recifeDate = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: RECIFE,
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+});
+const recifeDayTime = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: RECIFE,
+  day: "2-digit",
+  month: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+// An absolute API date (with Z or an offset) as the day in Recife: dd/mm/aaaa.
+export function formatRecifeDate(iso: string): string {
+  return recifeDate.format(parseAbsolute(iso));
+}
+
+// An absolute API date as day/month and time in Recife: dd/mm hh:mm.
+export function formatRecifeDayTime(iso: string): string {
+  const parts = Object.fromEntries(
+    recifeDayTime
+      .formatToParts(parseAbsolute(iso))
+      .map(({ type, value }) => [type, value]),
+  );
+
+  return `${parts.day}/${parts.month} ${parts.hour}:${parts.minute}`;
+}
