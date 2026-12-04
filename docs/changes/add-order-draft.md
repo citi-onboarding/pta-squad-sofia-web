@@ -1,6 +1,6 @@
 ---
 change_id: add-order-draft
-date: 2026-12-03
+date: 2026-12-04
 status: in-progress
 owners: [giovannareis7]
 tags: [web, orders, credit, sprint-2]
@@ -79,6 +79,9 @@ availableCents`; it blocks nothing.
   encontrado".
 - Finance has no "Novo pedido"; no button on the screen uses the orange
   variant (reserved for S2-07's "Enviar ao ERP").
+- At 390 px the page has no horizontal scroll, the items table fits, and
+  "Remover" stays on one line in each item (the S2-01 `Button` wraps anywhere;
+  the items table keeps this label whole, task owner, 2026-12-04).
 
 ## Impact
 
@@ -86,8 +89,8 @@ availableCents`; it blocks nothing.
   `feat/s2-05-busca-ficha` for `formatCents`, the date helpers,
   `useDebouncedValue`, the customer search, and the last sync query.
 - Consumes the S2-06 API routes (orders, items, cancel, products) as published
-  by the `[task:S2-06]` API pull request; working end to end also needs the
-  S2-05 API pull request (#18).
+  by `pta-squad-sofia-api` #21; working end to end also needs the S2-05 API
+  pull request, `pta-squad-sofia-api` #18.
 - Routes and navigation: `/pedidos/novo` and `/pedidos/:id/editar` are ready for
   sellers and sales managers; "Novo pedido" appears in their menu and phone tab
   bar. S2-02 tests that expected the menu without it were updated
@@ -103,8 +106,8 @@ availableCents`; it blocks nothing.
 
 ## Validations executed
 
-Run on 2026-12-03 in a clean worktree with no `.env`, at the code of
-`53a2247` (the last code commit is `f6c8c06`); every command exited with code 0.
+Run on 2026-12-04 in a clean worktree with no `.env`, at the last code commit
+`75c5a40`; every command exited with code 0.
 
 - `pnpm format:check`: "All matched files use Prettier code style!"
 - `pnpm verify` (typecheck, lint, `pnpm test`, `pnpm spec:validate`,
@@ -113,7 +116,7 @@ Run on 2026-12-03 in a clean worktree with no `.env`, at the code of
   error.
 - `pnpm test:coverage`: "Tests 1424 passed (1424)"; all files 98.72%
   statements, 97.06% branches, 98.38% functions, 99.42% lines.
-- `pnpm build`: "built in 1.02s", no error.
+- `pnpm build`: "built in 997ms", no error.
 - `pnpm test:e2e`: "137 passed", "6 skipped" (`real-api.spec.ts`, which runs
   only with real credentials), including the 17 tests of
   `e2e/new-order.spec.ts`.
