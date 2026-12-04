@@ -100,14 +100,41 @@ The app layer creates the API client once, in `src/app/api-client.ts`, and
 passes it to the features that need it:
 
 ```ts
-import { createBrowserApiClient } from "@/shared/lib/api/client";
-
-export const apiClient = createBrowserApiClient();
+export const { apiClient, session } = createPortalSession({ ... });
 ```
+
+Every call of `apiClient` carries the access token of the session and renews it
+when needed. Never create another client in a screen.
 
 Features validate API responses with Zod and expose TanStack Query options
 while keeping the API client injectable. See
 `src/features/api-connectivity/` for an example.
+
+## Sign-in and routes
+
+Everything except `/entrar` needs a session. The access token lives only in
+memory and the refresh token only in the tab's session storage, so each new tab
+asks to sign in. The session is renewed only when a call needs it, never by a
+timer. Read [ADR-0008](docs/adr/0008-portal-session.md).
+
+### How to register a new route
+
+1. In `src/app/route-access.ts`, find the route of your task, or add it, with the
+   roles that may open it. Every role outside the list sees "Você não tem acesso
+   a esta página" at the same address.
+2. Write the screen in `src/app/routes/` or in your feature, and add it to
+   `screens` in `createRoutes` (`src/app/router.tsx`).
+3. Set `ready: true` on the route. Until then, allowed roles see "Esta página
+   ainda não está disponível".
+4. For a menu item, give the route `menu: { label, as: "item" }`. The sidebar and
+   the tab bar read it; an icon for the path goes in
+   `src/app/routes/menu-icon.tsx`.
+5. In the screen, use `useSessionUser()` from `src/app/session-user.ts` to know
+   who is signed in, and the `apiClient` the app passes to call the API.
+6. Add a row for the route to the tests in `src/app/route-access.test.ts`.
+
+The protection in the portal only hides pages: the API checks the role again on
+every call.
 
 ## Design system
 
@@ -120,6 +147,12 @@ Run `pnpm dev` and open
 every piece and state. The page does not exist in the production build, so
 `pnpm test:e2e` starts two servers: the production build on port 4173 and Vite on
 port 4174 for the showcase.
+
+The end-to-end tests simulate the API in the browser (`e2e/support/`), so they
+need no backend; CI runs them on every pull request.
+`e2e/real-api.spec.ts` runs only against the real API with the seed accounts:
+set `E2E_API=real` and `E2E_SEED_PASSWORD` in the terminal, and allow
+`http://127.0.0.1:4173` in the API's `CORS_ORIGINS` for that run.
 
 ## Commands
 

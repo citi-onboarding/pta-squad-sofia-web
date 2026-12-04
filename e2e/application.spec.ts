@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-test("renders the home page without automatically detectable accessibility violations", async ({
+test("renders the sign-in page without automatically detectable accessibility violations", async ({
   page,
 }) => {
   await page.goto("/");
@@ -9,7 +9,7 @@ test("renders the home page without automatically detectable accessibility viola
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "Portal de pedidos",
+      name: "Entrar",
     }),
   ).toBeVisible();
 
@@ -25,9 +25,7 @@ test("serves the not-found route through the SPA fallback", async ({
 }) => {
   await page.goto("/missing-route");
 
-  await expect(
-    page.getByRole("heading", { name: "Page not found" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible();
 });
 
 test("reports static asset health", async ({ request }) => {
@@ -40,14 +38,12 @@ test("reports static asset health", async ({ request }) => {
   });
 });
 
-test("does not offer the showcase in the production build", async ({
+test("leads the showcase address to sign-in in the production build", async ({
   page,
 }) => {
   await page.goto("/design-system");
 
-  await expect(
-    page.getByRole("heading", { name: "Page not found" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible();
 });
 
 for (const path of ["/", "/missing-route"]) {

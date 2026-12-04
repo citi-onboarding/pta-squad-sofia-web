@@ -1,0 +1,29 @@
+const PATHS: Record<string, string> = {
+  "/clientes":
+    "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",
+  "/pedidos": "M8 4H5v17h14V4h-3M8 2h8v4H8zM8 11h8M8 16h5",
+  "/pedidos/novo": "M12 5v14M5 12h14",
+  "/aprovacoes": "M9 11l3 3 8-8M20 12v8H4V4h11",
+};
+const DEFAULT_PATH = "M4 6h16M4 12h16M4 18h16";
+
+type MenuIconProps = {
+  path: string;
+};
+
+export function MenuIcon({ path }: MenuIconProps) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="size-5 shrink-0"
+    >
+      <path d={PATHS[path] ?? DEFAULT_PATH} />
+    </svg>
+  );
+}

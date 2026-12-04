@@ -1,0 +1,110 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  EVERY_ROLE,
+  menuFor,
+  newOrderFor,
+  routeAccess,
+  SIGN_IN_PATH,
+} from "./route-access";
+import type { RouteAccess } from "./route-access";
+
+// The map as it will be when every screen exists.
+const allReady: RouteAccess[] = routeAccess.map((route) => ({
+  ...route,
+  ready: true,
+}));
+
+// The table of the task, route by route.
+const EXPECTED: [string, string[]][] = [
+  ["/", ["SELLER", "SALES_MANAGER", "FINANCE", "ADMIN"]],
+  ["/sem-acesso", ["SELLER", "SALES_MANAGER", "FINANCE", "ADMIN"]],
+  ["/clientes", ["SELLER", "SALES_MANAGER", "FINANCE"]],
+  ["/clientes/:code", ["SELLER", "SALES_MANAGER", "FINANCE"]],
+  ["/pedidos/novo", ["SELLER", "SALES_MANAGER"]],
+  ["/pedidos", ["SELLER", "SALES_MANAGER"]],
+  ["/pedidos/:id", ["SELLER", "SALES_MANAGER"]],
+  ["/aprovacoes", ["FINANCE"]],
+  ["/painel", ["SALES_MANAGER", "FINANCE"]],
+  ["/contratos", ["SALES_MANAGER"]],
+];
+
+const ROLES = ["SELLER", "SALES_MANAGER", "FINANCE", "ADMIN"] as const;
+
+describe("route map", () => {
+  it("has every route of the task and no other", () => {
+    expect(routeAccess.map((route) => route.path).sort()).toEqual(
+      EXPECTED.map(([path]) => path).sort(),
+    );
+  });
+
+  it.each(EXPECTED)("allows on %s only %j", (path, roles) => {
+    const route = routeAccess.find((candidate) => candidate.path === path);
+
+    expect([...(route?.roles ?? [])].sort()).toEqual([...roles].sort());
+  });
+
+  it("leaves the sign-in page out of the protected routes", () => {
+    expect(SIGN_IN_PATH).toBe("/entrar");
+    expect(routeAccess.map((route) => route.path)).not.toContain(SIGN_IN_PATH);
+  });
+
+  it("knows the four roles", () => {
+    expect([...EVERY_ROLE].sort()).toEqual([...ROLES].sort());
+  });
+});
+
+describe("menu", () => {
+  it.each([
+    [
+      "SELLER",
+      [
+        { path: "/clientes", label: "Clientes" },
+        { path: "/pedidos", label: "Meus pedidos" },
+      ],
+    ],
+    [
+      "SALES_MANAGER",
+      [
+        { path: "/clientes", label: "Clientes" },
+        { path: "/pedidos", label: "Meus pedidos" },
+      ],
+    ],
+    [
+      "FINANCE",
+      [
+        { path: "/clientes", label: "Clientes" },
+        { path: "/aprovacoes", label: "Aprovações" },
+      ],
+    ],
+    ["ADMIN", []],
+  ] as const)("lists only the items of %s", (role, items) => {
+    expect(menuFor(role, allReady)).toEqual(items);
+  });
+
+  it.each([
+    ["SELLER", { path: "/pedidos/novo", label: "Novo pedido" }],
+    ["SALES_MANAGER", { path: "/pedidos/novo", label: "Novo pedido" }],
+    ["FINANCE", null],
+    ["ADMIN", null],
+  ] as const)("offers the new order to %s as %j", (role, item) => {
+    expect(newOrderFor(role, allReady)).toEqual(item);
+  });
+
+  it("lists only the routes whose screen is ready", () => {
+    const onlyCustomers = routeAccess.map((route) => ({
+      ...route,
+      ready: route.path === "/clientes",
+    }));
+
+    expect(menuFor("SELLER", onlyCustomers)).toEqual([
+      { path: "/clientes", label: "Clientes" },
+    ]);
+    expect(newOrderFor("SELLER", onlyCustomers)).toBeNull();
+  });
+
+  it.each(ROLES)("is empty for %s while no screen is ready", (role) => {
+    expect(menuFor(role)).toEqual([]);
+    expect(newOrderFor(role)).toBeNull();
+  });
+});

@@ -1,0 +1,271 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+import { createMemoryRouter, RouterProvider } from "react-router-dom";
+import { describe, expect, it, vi } from "vitest";
+
+import { createApiClient } from "@/shared/lib/api/create-client";
+import { createQueryClient } from "@/shared/lib/query/create-query-client";
+import { server } from "@/shared/testing/msw/server";
+
+import { EVERY_ROLE, routeAccess } from "../route-access";
+import { SessionUserContext } from "../session-user";
+import { AppLayout } from "./app-layout";
+
+const API_URL = "http://localhost:3001";
+type Role = (typeof EVERY_ROLE)[number];
+
+// The map as it will be when every screen exists.
+const allReady = routeAccess.map((route) => ({ ...route, ready: true }));
+
+function setUp({
+  role = "SELLER" as Role,
+  name = "Patrícia Lins",
+  routes = allReady,
+  path = "/",
+} = {}) {
+  const onSignOut = vi.fn();
+  const user = {
+    id: "00000000-0000-4000-8000-000000000001",
+    name,
+    email: "person@example.com",
+    role,
+  };
+  const router = createMemoryRouter(
+    [
+      {
+        path: "*",
+        element: (
+          <AppLayout
+            apiClient={createApiClient({ baseUrl: API_URL })}
+            onSignOut={onSignOut}
+            routes={routes}
+          />
+        ),
+        children: [{ path: "*", element: <main>Page</main> }],
+      },
+    ],
+    { initialEntries: [path] },
+  );
+  render(
+    <QueryClientProvider client={createQueryClient()}>
+      <SessionUserContext value={user}>
+        <RouterProvider router={router} />
+      </SessionUserContext>
+    </QueryClientProvider>,
+  );
+  return { onSignOut, router };
+}
+
+const sidebar = () => within(screen.getByRole("complementary"));
+const strip = () => within(screen.getByRole("banner"));
+const tabs = () => within(screen.getByRole("navigation", { name: "Abas" }));
+const account = () => strip().getByRole("button", { name: /^Conta de / });
+
+function links(area: ReturnType<typeof within>) {
+  return area
+    .queryAllByRole("link")
+    .map((link: HTMLElement) => [link.getAttribute("href"), link.textContent]);
+}
+
+const CUSTOMERS = ["/clientes", "Clientes"];
+const ORDERS = ["/pedidos", "Meus pedidos"];
+const NEW_ORDER = ["/pedidos/novo", "Novo pedido"];
+const APPROVALS = ["/aprovacoes", "Aprovações"];
+
+describe("menu", () => {
+  it.each<[Role, string[][]]>([
+    ["SELLER", [NEW_ORDER, CUSTOMERS, ORDERS]],
+    ["SALES_MANAGER", [NEW_ORDER, CUSTOMERS, ORDERS]],
+    ["FINANCE", [CUSTOMERS, APPROVALS]],
+    ["ADMIN", []],
+  ])("in the sidebar has only the items of %s", (role, items) => {
+    setUp({ role });
+
+    expect(links(sidebar())).toEqual(items);
+  });
+
+  it.each<[Role, string[][]]>([
+    ["SELLER", [CUSTOMERS, NEW_ORDER, ORDERS]],
+    ["SALES_MANAGER", [CUSTOMERS, NEW_ORDER, ORDERS]],
+    ["FINANCE", [CUSTOMERS, APPROVALS]],
+  ])("in the tab bar has only the items of %s", (role, items) => {
+    setUp({ role });
+
+    expect(links(tabs())).toEqual(items);
+    expect(tabs().queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it.each(EVERY_ROLE)("has no items for %s in the map of today", (role) => {
+    setUp({ role, routes: [...routeAccess] });
+
+    expect(screen.queryAllByRole("link")).toEqual([]);
+  });
+
+  it("has no tab bar without items", () => {
+    setUp({ role: "ADMIN" });
+
+    expect(
+      screen.queryByRole("navigation", { name: "Abas" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["/", null],
+    ["/clientes", "Clientes"],
+    ["/clientes/C0001", "Clientes"],
+    ["/pedidos", "Meus pedidos"],
+    ["/pedidos/42", "Meus pedidos"],
+    ["/pedidos/novo", "Novo pedido"],
+  ])("at %s marks %j as the current page", (path, label) => {
+    setUp({ path });
+
+    for (const area of [sidebar(), tabs()]) {
+      const current = area
+        .getAllByRole("link")
+        .filter((link) => link.getAttribute("aria-current") === "page")
+        .map((link) => link.textContent);
+      expect(current).toEqual(label ? [label] : []);
+    }
+  });
+
+  it("opens the page of the item", async () => {
+    const { router } = setUp();
+
+    await userEvent.click(sidebar().getByRole("link", { name: "Clientes" }));
+
+    expect(router.state.location.pathname).toBe("/clientes");
+  });
+});
+
+describe("who is signed in", () => {
+  it.each<[Role, string]>([
+    ["SELLER", "Vendedor"],
+    ["SALES_MANAGER", "Gerente comercial"],
+    ["FINANCE", "Financeiro"],
+    ["ADMIN", "Administrador"],
+  ])("shows the name and the profile of %s", (role, label) => {
+    setUp({ role });
+
+    expect(sidebar().getByText("Patrícia Lins")).toBeInTheDocument();
+    expect(sidebar().getByText(label)).toBeInTheDocument();
+    expect(sidebar().getByText("P")).toBeInTheDocument();
+  });
+
+  it("signs out from the sidebar", async () => {
+    const { onSignOut } = setUp();
+
+    await userEvent.click(sidebar().getByRole("button", { name: "Sair" }));
+
+    expect(onSignOut).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("top strip", () => {
+  it.each([
+    ["Patrícia Lins", "P"],
+    ["érica", "É"],
+    ["  Sérgio", "S"],
+  ])(
+    "has the logo and the account of %j with the initial %s",
+    (name, initial) => {
+      setUp({ name });
+
+      for (const area of [strip(), sidebar()]) {
+        expect(area.getByRole("img", { name: "DistriLux" })).toHaveAttribute(
+          "src",
+          expect.stringContaining("logo-on-light"),
+        );
+      }
+      expect(account()).toHaveTextContent(new RegExp(`^${initial}$`));
+      expect(account()).toHaveAccessibleName(`Conta de ${name.trim()}`);
+    },
+  );
+
+  it("opens the name, the profile, and Sair only when asked", async () => {
+    setUp({ role: "FINANCE" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(account()).toHaveAttribute("aria-expanded", "false");
+
+    await userEvent.click(account());
+
+    const panel = within(await screen.findByRole("dialog"));
+    expect(panel.getByText("Patrícia Lins")).toBeInTheDocument();
+    expect(panel.getByText("Financeiro")).toBeInTheDocument();
+    expect(panel.getAllByRole("button")).toHaveLength(1);
+    expect(panel.getByRole("button", { name: "Sair" })).toBeInTheDocument();
+    expect(account()).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("signs out from the account", async () => {
+    const { onSignOut } = setUp();
+    await userEvent.click(account());
+    const panel = within(await screen.findByRole("dialog"));
+
+    await userEvent.click(panel.getByRole("button", { name: "Sair" }));
+
+    expect(onSignOut).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens, closes, and signs out with the keyboard alone", async () => {
+    const user = userEvent.setup();
+    const { onSignOut } = setUp();
+    account().focus();
+
+    await user.keyboard("{Enter}");
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    await waitFor(() => expect(account()).toHaveFocus());
+
+    await user.keyboard("{Enter}");
+    const panel = within(await screen.findByRole("dialog"));
+    const signOut = panel.getByRole("button", { name: "Sair" });
+    await waitFor(() => expect(signOut).toHaveFocus());
+    await user.keyboard("{Enter}");
+    expect(onSignOut).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("last synchronization", () => {
+  it("is read once and shown in the sidebar and right below the top strip", async () => {
+    const calls = vi.fn();
+    server.use(
+      http.get(`${API_URL}/api/v1/erp-sync/status`, () => {
+        calls();
+        return HttpResponse.json({
+          lastSuccessfulSyncAt: "2026-12-01T10:50:00Z",
+        });
+      }),
+    );
+    setUp();
+    const text = /^Atualizado em 01\/12\/2026, 07:50$/;
+
+    expect(await sidebar().findByText(text)).toBeInTheDocument();
+    expect(strip().queryByText(text)).not.toBeInTheDocument();
+    expect(screen.getByRole("banner").nextElementSibling).toHaveTextContent(
+      text,
+    );
+    expect(screen.getAllByText(text)).toHaveLength(2);
+    expect(calls).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the layout when the time cannot be read", async () => {
+    server.use(
+      http.get(
+        `${API_URL}/api/v1/erp-sync/status`,
+        () => new HttpResponse(null, { status: 404 }),
+      ),
+    );
+    setUp();
+
+    expect(
+      await sidebar().findByText("Atualizado em: sem informação"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("main")).toBeInTheDocument();
+    expect(sidebar().getByRole("button", { name: "Sair" })).toBeEnabled();
+  });
+});

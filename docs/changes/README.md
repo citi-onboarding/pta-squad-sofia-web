@@ -28,9 +28,10 @@ to date as the change evolves.
 
 ## Index
 
-| Change ID                                                       | Title                    | Status      | Related ADRs |
-| --------------------------------------------------------------- | ------------------------ | ----------- | ------------ |
-| [add-design-system-foundation](add-design-system-foundation.md) | Design system in the web | in-progress | ADR-0007     |
+| Change ID                                                       | Title                                              | Status      | Related ADRs |
+| --------------------------------------------------------------- | -------------------------------------------------- | ----------- | ------------ |
+| [add-sign-in-and-route-access](add-sign-in-and-route-access.md) | Sign-in, session, and access by role in the portal | in-progress | ADR-0008     |
+| [add-design-system-foundation](add-design-system-foundation.md) | Design system in the web                           | in-progress | ADR-0007     |
 
 <!--
 Add one row per change doc.

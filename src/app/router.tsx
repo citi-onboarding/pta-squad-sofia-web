@@ -1,10 +1,31 @@
+import type { ReactNode } from "react";
 import { createBrowserRouter } from "react-router-dom";
 import type { RouteObject } from "react-router-dom";
 
+import type { Session } from "@/features/auth/session/session";
+
+import type { ApiClient } from "@/shared/lib/api/create-client";
+
+import { apiClient, session } from "./api-client";
+import { RequireRole } from "./require-role";
+import {
+  EVERY_ROLE,
+  HOME_PATH,
+  routeAccess,
+  SIGN_IN_PATH,
+} from "./route-access";
+import type { RouteAccess } from "./route-access";
 import { AppLayout } from "./routes/app-layout";
-import { HomePage } from "./routes/home-page";
+import { ContractsPlaceholderPage } from "./routes/contracts-placeholder-page";
+import { DashboardPlaceholderPage } from "./routes/dashboard-placeholder-page";
+import { LoginPage } from "./routes/login-page";
+import { NoAccessPage } from "./routes/no-access-page";
+import { NotAvailablePage } from "./routes/not-available-page";
 import { NotFoundPage } from "./routes/not-found-page";
 import { RouteErrorPage } from "./routes/route-error-page";
+import { RoleHomePage } from "./routes/role-home-page";
+import { SessionRestoreFailed } from "./routes/session-restore-failed";
+import { SessionRestoring } from "./routes/session-restoring";
 
 const developmentRoutes: RouteObject[] = import.meta.env.DEV
   ? [
@@ -21,17 +42,65 @@ const developmentRoutes: RouteObject[] = import.meta.env.DEV
     ]
   : [];
 
-export const routes: RouteObject[] = [
-  ...developmentRoutes,
-  {
-    path: "/",
-    element: <AppLayout />,
-    errorElement: <RouteErrorPage />,
-    children: [
-      { index: true, element: <HomePage /> },
-      { path: "*", element: <NotFoundPage /> },
-    ],
-  },
-];
+type PortalServices = {
+  session: Session;
+  apiClient: ApiClient;
+};
 
-export const router = createBrowserRouter(routes);
+export function createRoutes({
+  session,
+  apiClient,
+}: PortalServices): RouteObject[] {
+  // The screen of each route of the map that is ready.
+  const screens: Record<string, ReactNode> = {
+    [HOME_PATH]: <RoleHomePage apiClient={apiClient} />,
+    "/sem-acesso": <NoAccessPage />,
+    "/painel": <DashboardPlaceholderPage />,
+    "/contratos": <ContractsPlaceholderPage />,
+  };
+  const signOut = () => void session.signOut();
+
+  const protect = (
+    route: Pick<RouteAccess, "roles" | "ready">,
+    page: ReactNode,
+  ) => (
+    <RequireRole
+      session={session}
+      route={route}
+      restoring={<SessionRestoring />}
+      restoreFailed={(retry) => (
+        <SessionRestoreFailed onRetry={retry} onSignOut={signOut} />
+      )}
+      noAccess={<NoAccessPage />}
+      notAvailable={<NotAvailablePage />}
+    >
+      {page}
+    </RequireRole>
+  );
+
+  return [
+    ...developmentRoutes,
+    {
+      path: SIGN_IN_PATH,
+      element: <LoginPage session={session} />,
+      errorElement: <RouteErrorPage />,
+    },
+    {
+      // The layout itself is only for people with a session.
+      element: protect(
+        { roles: EVERY_ROLE, ready: true },
+        <AppLayout apiClient={apiClient} onSignOut={signOut} />,
+      ),
+      errorElement: <RouteErrorPage />,
+      children: [
+        ...routeAccess.map((route) => ({
+          path: route.path,
+          element: protect(route, screens[route.path]),
+        })),
+        { path: "*", element: <NotFoundPage /> },
+      ],
+    },
+  ];
+}
+
+export const router = createBrowserRouter(createRoutes({ session, apiClient }));

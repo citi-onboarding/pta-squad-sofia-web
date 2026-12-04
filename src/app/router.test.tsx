@@ -1,56 +1,615 @@
+import { webcrypto } from "node:crypto";
+
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createQueryClient } from "@/shared/lib/query/create-query-client";
+import { server } from "@/shared/testing/msw/server";
 import { ToastProvider } from "@/shared/ui/toast";
 
-import { routes } from "./router";
+import { createPortalSession } from "./portal-session";
+import { EVERY_ROLE, routeAccess } from "./route-access";
+import { createRoutes } from "./router";
 
-function renderRoute(path: string) {
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
+const API_URL = "http://localhost:3001";
+const PASSWORD = "Fictitious#Pass1";
+// The titles of the messages; each one may have a sentence below.
+const REFUSED = "E-mail ou senha incorretos.";
+const TOO_MANY = "Muitas tentativas.";
+const UNAVAILABLE = "Não foi possível entrar agora.";
+const EXPIRED = "Sua sessão expirou";
+const HOME = "Portal de pedidos";
+const NO_ACCESS = "Você não tem acesso a esta página";
+const NOT_AVAILABLE = "Esta página ainda não está disponível";
+const EXPIRY = "2026-12-01T12:15:00.000Z";
+const LATER = "2026-12-01T12:30:00.000Z";
+type Role = (typeof EVERY_ROLE)[number];
 
+function problem(status: number) {
+  return () => HttpResponse.json({ status }, { status });
+}
+
+function issued(role: Role, accessTokenExpiresAt = EXPIRY) {
+  return () =>
+    HttpResponse.json({
+      accessToken: "access-token",
+      accessTokenExpiresAt,
+      refreshToken: "refresh-token",
+      refreshTokenExpiresAt: "2026-12-08T12:00:00.000Z",
+      user: {
+        id: "00000000-0000-4000-8000-000000000001",
+        name: "Fictitious Person",
+        email: "person@example.com",
+        role,
+      },
+    });
+}
+
+function answer(
+  path: "login" | "refresh" | "logout",
+  respond: () => Response | Promise<Response>,
+) {
+  const calls = vi.fn();
+  server.use(
+    http.post(`${API_URL}/api/v1/auth/${path}`, () => {
+      calls();
+      return respond();
+    }),
+  );
+  return calls;
+}
+
+function storeSession() {
+  window.sessionStorage.setItem(
+    "distrilux.session",
+    JSON.stringify({
+      refreshToken: "refresh-token",
+      refreshTokenExpiresAt: "2026-12-08T12:00:00.000Z",
+    }),
+  );
+}
+
+type Entry = string | { pathname: string; state: unknown };
+
+function open(...entries: Entry[]) {
+  let current = new Date("2026-12-01T12:00:00.000Z");
+  const queryClient = createQueryClient();
+  const { session, apiClient } = createPortalSession({
+    baseUrl: API_URL,
+    queryClient,
+    storage: window.sessionStorage,
+    now: () => current,
+    digest: (data) => webcrypto.subtle.digest("SHA-256", data),
+  });
+  const router = createMemoryRouter(createRoutes({ session, apiClient }), {
+    initialEntries: entries,
+  });
   render(
-    <QueryClientProvider client={createQueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <ToastProvider>
         <RouterProvider router={router} />
       </ToastProvider>
     </QueryClientProvider>,
   );
+  return {
+    router,
+    session,
+    queryClient,
+    at() {
+      const { pathname, search, hash } = router.state.location;
+      return `${pathname}${search}${hash}`;
+    },
+    async expire() {
+      answer("refresh", problem(401));
+      current = new Date(EXPIRY);
+      await act(async () => {
+        await session.getAuthHeaders().catch(() => undefined);
+      });
+    },
+  };
 }
 
-describe("application router", () => {
-  it("renders the home page inside the application layout", async () => {
-    renderRoute("/");
+const heading = (name: string) => screen.findByRole("heading", { name });
 
-    expect(
-      within(screen.getByRole("banner")).getByText("DistriLux"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "Portal de pedidos" }),
-    ).toBeInTheDocument();
-    expect(await screen.findByText("API online")).toBeInTheDocument();
+async function submit() {
+  const user = userEvent.setup();
+  const email = await screen.findByLabelText("E-mail");
+  const password = screen.getByLabelText("Senha");
+  // Pasting keeps each sign-in fast enough for the runs with coverage.
+  await user.clear(email);
+  await user.paste("person@example.com");
+  await user.clear(password);
+  await user.paste(PASSWORD);
+  await user.click(screen.getByRole("button", { name: "Entrar" }));
+}
+
+async function openAs(role: Role, ...entries: Entry[]) {
+  answer("login", issued(role));
+  const opened = open(...entries);
+  await submit();
+  await screen.findByRole("banner");
+  return opened;
+}
+
+const concrete = (path: string) =>
+  path.replace(":code", "C0001").replace(":id", "42");
+
+beforeEach(() => {
+  window.sessionStorage.clear();
+});
+
+describe("sign-in page", () => {
+  it("is shown outside the layout to a person without a session", async () => {
+    const { at } = open("/");
+
+    expect(await heading("Entrar")).toBeInTheDocument();
+    // The white logo, on the navy block.
+    expect(screen.getByRole("img", { name: "DistriLux" })).toHaveAttribute(
+      "src",
+      expect.stringContaining("logo-on-dark"),
+    );
+    expect(at()).toBe("/entrar");
+    expect(screen.queryByRole("banner")).not.toBeInTheDocument();
+    expect(screen.queryByText(EXPIRED)).not.toBeInTheDocument();
   });
 
-  it("offers the showcase in development, outside the application layout", async () => {
-    renderRoute("/design-system");
+  it.each(EVERY_ROLE)(
+    "takes %s to the home, inside the layout",
+    async (role) => {
+      const { at, router } = await openAs(role, "/entrar");
 
+      expect(await heading(HOME)).toBeInTheDocument();
+      expect(
+        within(screen.getByRole("banner")).getByRole("img", {
+          name: "DistriLux",
+        }),
+      ).toBeInTheDocument();
+      expect(at()).toBe("/");
+      // The sign-in page does not stay behind the home in the history.
+      expect(router.state.historyAction).toBe("REPLACE");
+    },
+  );
+
+  it("takes the person back to the whole address that was asked", async () => {
+    const { at, router } = await openAs(
+      "SELLER",
+      "/pedidos?status=aberto#lista",
+    );
+
+    expect(await heading(NOT_AVAILABLE)).toBeInTheDocument();
+    expect(at()).toBe("/pedidos?status=aberto#lista");
+    expect(router.state.historyAction).toBe("REPLACE");
+  });
+
+  it.each([
+    "//example.com",
+    "//",
+    "//[",
+    "//example.com/pedidos",
+    "/\\example.com",
+    "/..//example.com",
+    "/	/example.com",
+    "https://example.com",
+    "javascript:alert(1)",
+    "pedidos",
+    "",
+    "/entrar",
+    "/entrar?x=1",
+    "/Entrar/",
+    42,
+    null,
+  ])("takes the person home when the kept page is %j", async (from) => {
+    const { at } = await openAs("SELLER", {
+      pathname: "/entrar",
+      state: { from },
+    });
+
+    expect(await heading(HOME)).toBeInTheDocument();
+    expect(at()).toBe("/");
+  });
+
+  it("leads a signed-in person to the home", async () => {
+    const { at, router } = await openAs("SELLER", "/pedidos");
+
+    await act(() => router.navigate("/entrar"));
+
+    expect(await heading(HOME)).toBeInTheDocument();
+    expect(at()).toBe("/");
+  });
+
+  it("still shows the expired message when the sign-in page is reloaded", async () => {
+    open({ pathname: "/entrar", state: { reason: "expired" } });
+
+    expect(await screen.findByText(EXPIRED)).toBeInTheDocument();
+  });
+
+  it("ignores a navigation state it does not know", async () => {
+    open({ pathname: "/entrar", state: { reason: "other", extra: 1 } });
+
+    expect(await heading("Entrar")).toBeInTheDocument();
+    expect(screen.queryByText(EXPIRED)).not.toBeInTheDocument();
+  });
+
+  it("shows the same message to every refusal until the fifth", async () => {
+    answer("login", problem(401));
+    const { session } = open("/entrar");
+
+    for (let refusal = 1; refusal <= 4; refusal += 1) {
+      await submit();
+      expect((await screen.findByRole("status")).textContent).toBe(REFUSED);
+      expect(session.tooManyAttemptsTimeLeft()).toBe(0);
+    }
+    await submit();
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      `${TOO_MANY}Aguarde 15 minutos e tente de novo.`,
+    );
+    expect(session.tooManyAttemptsTimeLeft()).toBe(15 * 60 * 1000);
+  });
+
+  it("signs in during the too-many-attempts message", async () => {
+    answer("login", problem(401));
+    const { at } = open("/entrar");
+    for (let refusal = 1; refusal <= 5; refusal += 1) {
+      await submit();
+      await screen.findByText(refusal < 5 ? REFUSED : TOO_MANY);
+    }
+    expect(screen.getByText(TOO_MANY)).toBeInTheDocument();
+
+    answer("login", issued("SELLER"));
+    await submit();
+
+    expect(await heading(HOME)).toBeInTheDocument();
+    expect(at()).toBe("/");
+  });
+
+  it.each([400, 429, 500])(
+    "treats %i as an unavailable service",
+    async (status) => {
+      answer("login", problem(status));
+      open("/entrar");
+
+      await submit();
+
+      expect(await screen.findByText(UNAVAILABLE)).toBeInTheDocument();
+    },
+  );
+
+  it("treats no network as an unavailable service", async () => {
+    answer("login", () => HttpResponse.error());
+    open("/entrar");
+
+    await submit();
+
+    expect(await screen.findByText(UNAVAILABLE)).toBeInTheDocument();
+  });
+
+  it("shows nothing of an unexpected answer", async () => {
+    answer("login", () => HttpResponse.json({ accessToken: "leaked-token" }));
+    open("/entrar");
+
+    await submit();
+
+    expect(await screen.findByText(UNAVAILABLE)).toBeInTheDocument();
+    expect(document.body.innerHTML).not.toContain("leaked-token");
+  });
+
+  it("leaves the access token and the password out of everywhere", async () => {
+    const { at, router } = await openAs("SELLER", "/pedidos");
+
+    const everywhere = JSON.stringify([
+      { ...window.sessionStorage },
+      document.cookie,
+      at(),
+      router.state.location.state,
+      document.body.innerHTML,
+    ]);
+    expect(everywhere).not.toContain("access-token");
+    expect(everywhere).not.toContain(PASSWORD);
+    expect(Object.keys(window.sessionStorage)).toEqual(["distrilux.session"]);
+    expect(window.localStorage).toHaveLength(0);
+  });
+});
+
+describe("protected pages", () => {
+  const COMBINATIONS = routeAccess.flatMap((route) =>
+    EVERY_ROLE.map((role) => [role, route.path, route.roles] as const),
+  );
+
+  it.each(COMBINATIONS)(
+    "%s on %s gets what the map says, at the same address",
+    async (role, path, roles) => {
+      const screens: Record<string, string> = {
+        "/": HOME,
+        "/sem-acesso": NO_ACCESS,
+        "/painel": "Painel",
+        "/contratos": "Contratos",
+      };
+      const address = concrete(path);
+
+      const { at } = await openAs(role, address);
+
+      const expected = roles.includes(role)
+        ? (screens[path] ?? NOT_AVAILABLE)
+        : NO_ACCESS;
+      expect(await heading(expected)).toBeInTheDocument();
+      expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+      expect(screen.getAllByRole("main")).toHaveLength(1);
+      expect(screen.getByRole("banner")).toBeInTheDocument();
+      expect(at()).toBe(address);
+    },
+  );
+
+  it.each([
+    ["/painel", NO_ACCESS],
+    ["/pedidos", NOT_AVAILABLE],
+  ])("%s offers the way back to the home", async (path, title) => {
+    const { at } = await openAs("SELLER", path);
+    expect(await heading(title)).toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole("link", { name: "Voltar para a tela inicial" }),
+    );
+
+    expect(await heading(HOME)).toBeInTheDocument();
+    expect(at()).toBe("/");
+  });
+
+  it.each<[Role, string]>([
+    ["SELLER", "vendedor"],
+    ["SALES_MANAGER", "gerente comercial"],
+    ["FINANCE", "financeiro"],
+    ["ADMIN", "administrador"],
+  ])("tells %s which profile it entered with", async (role, label) => {
+    await openAs(role, role === "FINANCE" ? "/contratos" : "/aprovacoes");
+
+    const page = within(screen.getByRole("main"));
+    expect(await page.findByText("Acesso")).toBeInTheDocument();
     expect(
-      await screen.findByRole("heading", { name: "Design system" }),
+      page.getByText(
+        `Ela é de outro perfil. Você entrou como ${label}. Para pedir acesso, fale com a TI.`,
+      ),
     ).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Cores" })).toBeInTheDocument();
+  });
+
+  it("labels the page that is not available yet", async () => {
+    await openAs("SELLER", "/pedidos");
+
+    const page = within(screen.getByRole("main"));
+    expect(await page.findByText("Em breve")).toBeInTheDocument();
+  });
+
+  it("shows the not-found page inside the layout only after signing in", async () => {
+    open("/missing-route");
+    expect(await heading("Entrar")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Page not found" }),
+    ).not.toBeInTheDocument();
+
+    answer("login", issued("SELLER"));
+    await submit();
+
+    expect(await heading("Page not found")).toBeInTheDocument();
+    expect(screen.getByRole("banner")).toBeInTheDocument();
+  });
+
+  it("offers the showcase in development, without a session or the layout", async () => {
+    open("/design-system");
+
+    expect(await heading("Design system")).toBeInTheDocument();
+    expect(await heading("Cores")).toBeInTheDocument();
     expect(screen.queryByRole("banner")).not.toBeInTheDocument();
   });
+});
 
-  it("renders the not-found page inside the application layout", () => {
-    renderRoute("/missing-route");
+describe("reload", () => {
+  it.each([
+    ["/pedidos", NOT_AVAILABLE, "/pedidos"],
+    ["/entrar", HOME, "/"],
+  ])(
+    "shows neither the layout nor the form of %s before the session is restored",
+    async (path, title, address) => {
+      storeSession();
+      let finish: () => void = () => undefined;
+      const waiting = new Promise<void>((resolve) => {
+        finish = resolve;
+      });
+      answer("refresh", async () => {
+        await waiting;
+        return issued("SELLER")();
+      });
+      const { at } = open(path);
 
-    expect(
-      within(screen.getByRole("banner")).getByText("DistriLux"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "Page not found" }),
-    ).toBeInTheDocument();
+      expect(await screen.findByText("Abrindo o portal…")).toBeInTheDocument();
+      expect(screen.queryByRole("banner")).not.toBeInTheDocument();
+      expect(screen.queryByLabelText("Senha")).not.toBeInTheDocument();
+      finish();
+
+      expect(await heading(title)).toBeInTheDocument();
+      expect(at()).toBe(address);
+    },
+  );
+
+  it("restores once, with one protection inside the other", async () => {
+    storeSession();
+    const renewals = answer("refresh", issued("SELLER"));
+    open("/pedidos");
+
+    expect(await heading(NOT_AVAILABLE)).toBeInTheDocument();
+    expect(renewals).toHaveBeenCalledTimes(1);
   });
+
+  it.each(["/pedidos", "/entrar"])(
+    "asks to sign in at %s with the expired message when the renewal is refused",
+    async (path) => {
+      storeSession();
+      answer("refresh", problem(401));
+      const { at } = open(path);
+
+      expect(await screen.findByText(EXPIRED)).toBeInTheDocument();
+      expect(screen.getByLabelText("Senha")).toBeInTheDocument();
+      expect(at()).toBe("/entrar");
+      expect(window.sessionStorage).toHaveLength(0);
+    },
+  );
+
+  it.each(["/pedidos", "/entrar"])(
+    "offers to try again at %s when the service is unavailable",
+    async (path) => {
+      storeSession();
+      answer("refresh", problem(500));
+      open(path);
+      const retry = await screen.findByRole("button", {
+        name: "Tentar de novo",
+      });
+      expect(screen.queryByRole("banner")).not.toBeInTheDocument();
+      expect(screen.queryByLabelText("Senha")).not.toBeInTheDocument();
+      expect(window.sessionStorage).toHaveLength(1);
+
+      answer("refresh", issued("SELLER"));
+      await userEvent.click(retry);
+
+      expect(await screen.findByRole("banner")).toBeInTheDocument();
+    },
+  );
+
+  it.each(["/painel", "/entrar"])(
+    "offers to sign out at %s when the service is unavailable, forgetting the page",
+    async (path) => {
+      storeSession();
+      answer("refresh", problem(500));
+      const logouts = answer("logout", problem(500));
+      const { at } = open(path);
+
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Sair" }),
+      );
+
+      expect(await heading("Entrar")).toBeInTheDocument();
+      expect(screen.queryByText(EXPIRED)).not.toBeInTheDocument();
+      expect(logouts).toHaveBeenCalledTimes(1);
+      expect(window.sessionStorage).toHaveLength(0);
+      answer("login", issued("SELLER"));
+      await submit();
+      expect(await heading(HOME)).toBeInTheDocument();
+      expect(at()).toBe("/");
+    },
+  );
+});
+
+describe("session end", () => {
+  it("shows the expired message and returns to the page after signing in", async () => {
+    const { at, expire } = await openAs("SELLER", "/clientes/C0001");
+
+    await expire();
+
+    expect(await screen.findByText(EXPIRED)).toBeInTheDocument();
+    expect(at()).toBe("/entrar");
+    expect(screen.queryByRole("banner")).not.toBeInTheDocument();
+    answer("login", issued("SELLER", LATER));
+    await submit();
+    expect(await heading(NOT_AVAILABLE)).toBeInTheDocument();
+    expect(at()).toBe("/clientes/C0001");
+  });
+
+  it.each(["the sidebar", "the account"])(
+    "signs out from %s, erasing everything",
+    async (place) => {
+      const { at, queryClient, router } = await openAs("SELLER", "/pedidos");
+      queryClient.setQueryData(["orders"], ["order of the person"]);
+      const bodies: unknown[] = [];
+      server.use(
+        http.post(`${API_URL}/api/v1/auth/logout`, async ({ request }) => {
+          bodies.push(await request.json());
+          return new HttpResponse(null, { status: 204 });
+        }),
+      );
+
+      if (place === "the account") {
+        await userEvent.click(
+          screen.getByRole("button", { name: "Conta de Fictitious Person" }),
+        );
+      }
+      const area =
+        place === "the account"
+          ? await screen.findByRole("dialog")
+          : screen.getByRole("complementary");
+      await userEvent.click(within(area).getByRole("button", { name: "Sair" }));
+
+      expect(await heading("Entrar")).toBeInTheDocument();
+      expect(bodies).toEqual([{ refreshToken: "refresh-token" }]);
+      expect(window.sessionStorage).toHaveLength(0);
+      expect(queryClient.getQueryCache().getAll()).toEqual([]);
+      expect(screen.queryByText(EXPIRED)).not.toBeInTheDocument();
+      expect(screen.queryByText("Fictitious Person")).not.toBeInTheDocument();
+      expect(at()).toBe("/entrar");
+      await act(() => router.navigate(-1));
+      expect(await heading("Entrar")).toBeInTheDocument();
+    },
+  );
+
+  it("denies the next person who has no access to the kept page", async () => {
+    const { expire } = await openAs("FINANCE", "/painel");
+    await expire();
+
+    answer("login", issued("SELLER", LATER));
+    await submit();
+
+    expect(await heading(NO_ACCESS)).toBeInTheDocument();
+  });
+
+  it("does not take the next person to the page of who signed out", async () => {
+    const { at, session } = await openAs("SELLER", "/pedidos");
+    answer("logout", () => new HttpResponse(null, { status: 204 }));
+
+    await act(() => session.signOut());
+
+    expect(await heading("Entrar")).toBeInTheDocument();
+    expect(screen.queryByText(EXPIRED)).not.toBeInTheDocument();
+    answer("login", issued("SELLER"));
+    await submit();
+    expect(await heading(HOME)).toBeInTheDocument();
+    expect(at()).toBe("/");
+  });
+});
+
+describe("home and reserved pages", () => {
+  it.each<[Role, string, string]>([
+    ["SELLER", "Vendedor", "Consulte clientes e acompanhe os seus pedidos."],
+    [
+      "SALES_MANAGER",
+      "Gerente comercial",
+      "Consulte clientes e acompanhe pedidos, o painel e os contratos.",
+    ],
+    ["FINANCE", "Financeiro", "Consulte clientes e decida as aprovações."],
+    [
+      "ADMIN",
+      "Administrador",
+      "O portal ainda não tem telas para o seu perfil.",
+    ],
+  ])(
+    "the home of %s has its profile and sentence",
+    async (role, label, text) => {
+      await openAs(role, "/");
+
+      const home = within(screen.getByRole("main"));
+      expect(home.getByRole("heading", { name: HOME })).toBeInTheDocument();
+      expect(home.getByText(label)).toBeInTheDocument();
+      expect(home.getByText(text)).toBeInTheDocument();
+      expect(await home.findByText("API online")).toBeInTheDocument();
+    },
+  );
+
+  it.each(["/painel", "/contratos"])(
+    "%s says that its contents are not available yet",
+    async (path) => {
+      await openAs("SALES_MANAGER", path);
+
+      expect(screen.getByText(`${NOT_AVAILABLE}.`)).toBeInTheDocument();
+    },
+  );
 });

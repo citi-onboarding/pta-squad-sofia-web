@@ -95,4 +95,25 @@ describe("TextField", () => {
       "Nota da tela Ajuda",
     );
   });
+
+  it("keeps an action inside the field, after it in the keyboard order", async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    render(
+      <TextField
+        label="Senha"
+        action={<button onClick={onClick}>Mostrar</button>}
+      />,
+    );
+    const field = screen.getByLabelText("Senha");
+
+    field.focus();
+    await user.tab();
+    await user.keyboard("{Enter}");
+
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(field.parentElement).toContainElement(
+      screen.getByRole("button", { name: "Mostrar" }),
+    );
+  });
 });
