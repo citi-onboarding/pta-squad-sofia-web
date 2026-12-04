@@ -167,3 +167,76 @@
     transition-duration: 0s !important;
   }
 }
+
+/* Opening of the sign-in page (S2-X1): the logo assembles in 2.5 s. */
+.opening-logo {
+  aspect-ratio: 720 / 150;
+}
+
+.opening-part {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation-fill-mode: both;
+  animation-timing-function: var(--ease-base);
+}
+
+.opening-base {
+  clip-path: inset(70% 90% 0 0);
+  animation-name: opening-from-left;
+  animation-duration: 600ms;
+}
+
+.opening-mark {
+  clip-path: polygon(0 0, 23% 0, 23% 100%, 10% 100%, 10% 70%, 0 70%);
+  animation-name: opening-rise;
+  animation-delay: 400ms;
+  animation-duration: 700ms;
+}
+
+.opening-bolt {
+  position: absolute;
+  top: 24%;
+  left: 7%;
+  width: 11%;
+  height: 50%;
+  opacity: 0;
+  animation: opening-light 800ms var(--ease-base) 1100ms both;
+}
+
+.opening-name {
+  clip-path: inset(0 0 0 25%);
+  animation-name: opening-appear;
+  animation-delay: 1700ms;
+  animation-duration: 600ms;
+}
+
+@keyframes opening-from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-40%);
+  }
+}
+
+@keyframes opening-rise {
+  from {
+    opacity: 0;
+    transform: translateY(30%);
+  }
+}
+
+@keyframes opening-light {
+  50% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes opening-appear {
+  from {
+    opacity: 0;
+  }
+}
