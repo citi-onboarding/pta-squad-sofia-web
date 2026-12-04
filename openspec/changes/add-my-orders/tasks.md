@@ -7,7 +7,7 @@
 
 - [x] 2.1 Red: developer writes the MSW tests for the list call (path, `customer`, repeated `status`, `page`, Zod), the Recife date formatting, and the list query key with every filter and the page; then the screen tests: "Lista", "Continuar" (no panel), "Vazio", "Erro na lista", "Filtros" (address and no rows of the previous filter), "Cliente" (pause and 2 characters), "Paginação", "Filtros no endereço", the empty state with a filter set, the badge, and the route map for each role; run them and confirm they fail
 - [x] 2.2 Green: `datetime.ts` formatting, `types/my-orders.ts`, `api/list-my-orders.ts`, `queries/my-orders-queries.ts`, `components/order-filters.tsx`, `components/orders-table.tsx`, `my-orders-page.tsx`, the router screen, and the `/pedidos` entry made ready
-- [ ] 2.3 Refactor if needed; break proofs for "Continuar" without the panel and the query key with every filter
+- [x] 2.3 Refactor if needed; break proofs for "Continuar" without the panel and the query key with every filter
 
 ## 3. Detail panel
 
