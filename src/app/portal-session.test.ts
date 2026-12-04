@@ -210,6 +210,30 @@ describe("portal session", () => {
     expect(JSON.stringify(error)).not.toContain(USER.name);
   });
 
+  // Spec: "Search kept while the session lasts".
+  it("erases the remembered customer search on sign-out", async () => {
+    simulateApi();
+    const { searchMemory, session } = setUp();
+    await session.signIn(PATRICIA);
+    searchMemory.set("customers", "mara");
+
+    await session.signOut();
+
+    expect(searchMemory.get("customers")).toBe("");
+  });
+
+  it("erases the remembered customer search when the session expires", async () => {
+    simulateApi({ me: 401, refresh: 401 });
+    const { get, searchMemory, session } = setUp();
+    await session.signIn(PATRICIA);
+    searchMemory.set("customers", "mara");
+
+    await expect(get("refused")).rejects.toBeInstanceOf(ApiError);
+
+    expect(session.getSnapshot()).toMatchObject({ reason: "expired" });
+    expect(searchMemory.get("customers")).toBe("");
+  });
+
   it("erases every cached query on sign-out", async () => {
     const calls = simulateApi();
     const { queryClient, session } = setUp();

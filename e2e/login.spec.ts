@@ -193,7 +193,8 @@ test.describe("session", () => {
     // Every page call now needs a renewal first.
     api.accessTokenLifetime = 10 * 1000;
     api.refresh = 401;
-    await page.goto("/clientes");
+    // /pedidos is a page whose screen does not exist yet.
+    await page.goto("/pedidos");
     await signIn(page, "SELLER");
 
     await expect(page.getByText(EXPIRED)).toBeVisible();
@@ -204,7 +205,7 @@ test.describe("session", () => {
     api.accessTokenLifetime = 15 * 60 * 1000;
     await signIn(page, "SELLER");
     await expect(heading(page, NOT_AVAILABLE)).toBeVisible();
-    await expect(page).toHaveURL(/\/clientes$/);
+    await expect(page).toHaveURL(/\/pedidos$/);
   });
 
   test("stays on the same page after a reload", async ({ page }) => {
@@ -270,15 +271,25 @@ test.describe("access by role", () => {
     await expect(page.getByText("Novo pedido")).toHaveCount(0);
   });
 
+  // Today the customer screens (S2-05) and the new order (S2-06) are ready:
+  // Clientes for the three roles that use them, "Novo pedido" for sellers and
+  // sales managers, nothing for ADMIN.
+  const MENU_OF_TODAY: Record<Role, string[]> = {
+    SELLER: ["Novo pedido", "Clientes"],
+    SALES_MANAGER: ["Novo pedido", "Clientes"],
+    FINANCE: ["Clientes"],
+    ADMIN: [],
+  };
   for (const role of Object.keys(PEOPLE) as Role[]) {
-    test(`shows ${role} its name and profile, and no menu item yet`, async ({
+    const items = MENU_OF_TODAY[role];
+    test(`shows ${role} its name and profile, and the menu of today`, async ({
       page,
     }) => {
       await open(page, role);
 
       const sidebar = page.getByRole("complementary");
       await expect(sidebar.getByText(PEOPLE[role].name)).toBeVisible();
-      await expect(sidebar.getByRole("link")).toHaveCount(0);
+      await expect(sidebar.getByRole("link")).toHaveText(items);
       await expect(sidebar.getByText(/^Atualizado em /)).toBeVisible();
     });
   }
