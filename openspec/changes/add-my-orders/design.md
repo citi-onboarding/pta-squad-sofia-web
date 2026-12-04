@@ -1,0 +1,124 @@
+## Context
+
+The route map of S2-02 already lists `/pedidos` ("Meus pedidos" in the menu)
+and `/pedidos/:id` for `SELLER` and `SALES_MANAGER`, with `ready: false`. S2-01
+gives `DataTable` (a row button in the first cell, Enter works, clicks on other
+controls in the row do not open the row), `StatusBadge` with the 11 statuses,
+`PageHeader`, `EmptyState`, `Skeleton`, and `LastSyncBadge`. S2-05 gives the
+customer search pattern (300 ms pause, 2 characters) and `useLastSync`. S2-06
+gives `/pedidos/:id/editar`. The session clears the query cache and the search
+memory when it ends (S2-02). This branch sits on `feat/s2-06-montar-pedido`.
+See proposal.md for the motivation.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- One page for `/pedidos` and `/pedidos/:id`, whose state (filters, page, open
+  order) is entirely in the address.
+- A query key that changes with every input of the list request.
+- The detail in the Base UI Drawer, modal, so it traps the focus and closes on
+  Escape without code of ours.
+
+**Non-Goals:**
+
+- Any change to the S2-01 shared components or to the `orders` feature.
+- Showing actions (send, cancel) in the panel: S2-07 and S2-08.
+
+## Decisions
+
+### Feature `my-orders`, separate from `orders`
+
+`src/features/my-orders` has its own `types/my-orders.ts` (Zod schemas for the
+list and the detail), `api/list-my-orders.ts` and `api/get-my-order.ts`,
+`queries/my-orders-queries.ts`, and `components/orders-table.tsx`,
+`components/order-filters.tsx`, `components/order-detail-drawer.tsx`, as the
+card names them. Features do not import each other, so the detail schema repeats
+the S2-06 order fields it shows. Rejected: reading the order through the
+`orders` feature (a feature import) or moving the order schema to `shared`
+(changes S2-06 code for a reading screen).
+
+### The address is the state
+
+`my-orders-page.tsx` (app layer) reads `status`, `cliente`, and `pagina` from
+the search parameters and the order id from the path, and hands them to the
+feature with callbacks that write the address: a filter change replaces the
+address and drops `pagina`; a page change pushes it; opening a row pushes
+`/pedidos/<id>?<same search>`; closing pushes `/pedidos?<same search>`.
+`/pedidos` and `/pedidos/:id` both render this page. An invalid `status` or
+`pagina` in the address is ignored (all statuses, page 1) instead of asking the
+API for a `400`. Rejected: filter state in React state or in the S2-02 search
+memory (a reload would lose it; task owner, 2026-12-04: filters in the
+address).
+
+### Customer filter
+
+The field keeps what is typed; the address and the request get the text after a
+300 ms pause (`useDebouncedValue`) and only from 2 characters, as the S2-05
+customer search; the API ignores case and accents. Rejected: sending every
+keystroke.
+
+### Status filter
+
+A native `select` with "Todos os status" and the 11 labels from
+`ORDER_STATUSES`, one status at a time, as the prototype (task owner,
+2026-12-04). The API accepts several; one is enough for the card's scenarios.
+
+### Empty list
+
+The card's empty state ("Você ainda não fez pedidos" with "Buscar cliente") is
+shown whenever the API returns no order, filters or not (task owner,
+2026-12-04). Rejected: a separate "no orders with these filters" message.
+
+### "Só os meus" in the portal
+
+The owner filter is the API's (its "Só os meus" and "Dono" tests). The portal's
+part is never to show orders kept from the previous session: the session clears
+the query cache when it ends (S2-02), and the end-to-end test signs out Patrícia
+and signs in Fernanda (task owner, 2026-12-04).
+
+### Query key
+
+`["my-orders", "list", { customer, status, page }]` and
+`["my-orders", id]`. The list does not keep the previous page's data while the
+next loads (no `placeholderData`), so rows of another filter never show; the
+table shows its skeleton instead. A `404` on the detail is not retried.
+
+### Detail panel
+
+`Drawer.Root` controlled by the presence of the id in the path, modal (focus
+trap, Escape, backdrop), from the right on wide screens and full width at 390
+px; `Drawer.Title` names it after the customer, and a labelled close button.
+Closing through Base UI calls the page's close callback, which changes the
+address. The items, history, and receivables are lists of definitions and small
+tables that wrap within the panel width.
+
+### Dates in Recife
+
+`src/shared/lib/datetime.ts` gains `formatRecifeDate(iso)` (dd/mm/yyyy) and
+`formatRecifeDayTime(iso)` (dd/mm hh:mm), both parsing with `parseAbsolute`.
+Due dates use `formatCalendarDate`. Rejected: formatting in the feature (the
+Recife formatter of `LastSyncBadge` is private to it).
+
+### ERP difference text
+
+"O ERP registrou <ERP total>, <|difference|> a mais que o portal" when positive,
+"a menos" when negative, and "o mesmo total do portal" when zero; nothing when
+there is no ERP total (task owner, 2026-12-04).
+
+## Risks / Trade-offs
+
+- [The page remounts when the path changes between `/pedidos` and
+  `/pedidos/:id`, since they are two routes of the map] → the list comes from the
+  query cache, so it does not flash; the focus returns to the body. Acceptable for
+  this task.
+- [S2-07 and S2-08 may add fields to `GET /api/v1/orders/:id`] → the detail
+  schema is not strict, so new fields are ignored.
+- [Receivable statuses come as ERP words] → `PAGO`, `EM_ABERTO`, and `VENCIDO`
+  get Portuguese labels; any other word is shown as it came.
+
+## Migration Plan
+
+Front-end only. Deploy with the S2-09 API (the list route and the detail fields
+must exist first). Rollback: revert this change; `/pedidos` returns to "not
+available".

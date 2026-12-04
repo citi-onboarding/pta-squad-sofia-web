@@ -1,0 +1,28 @@
+## 1. SDD
+
+- [x] 1.1 Confirm the base (`feat/s2-06-montar-pedido`), the S2-09 API contract (pushed on `feat/s2-09-meus-pedidos` of the API), the S2-01 pieces, `route-access.ts`, and the prototype screens (read only)
+- [x] 1.2 Write the proposal, the `my-orders` spec, the design, and the tasks, with the card scenarios and the task owner's decisions (2026-12-04)
+
+## 2. List and filters
+
+- [ ] 2.1 Red: developer writes the MSW tests for the list call (path, `customer`, repeated `status`, `page`, Zod), the Recife date formatting, and the list query key with every filter and the page; then the screen tests: "Lista", "Continuar" (no panel), "Vazio", "Erro na lista", "Filtros" (address and no rows of the previous filter), "Cliente" (pause and 2 characters), "Paginação", "Filtros no endereço", the empty state with a filter set, the badge, and the route map for each role; run them and confirm they fail
+- [ ] 2.2 Green: `datetime.ts` formatting, `types/my-orders.ts`, `api/list-my-orders.ts`, `queries/my-orders-queries.ts`, `components/order-filters.tsx`, `components/orders-table.tsx`, `my-orders-page.tsx`, the router screen, and the `/pedidos` entry made ready
+- [ ] 2.3 Refactor if needed; break proofs for "Continuar" without the panel and the query key with every filter
+
+## 3. Detail panel
+
+- [ ] 3.1 Red: developer writes the MSW test of the detail call and the panel tests: "Detalhe" (items, history with "sistema", receivables, difference text in its three forms), "Sem total do ERP", "Pedido não encontrado", "Fecha no Esc", close button, "Foco preso", "Endereço" (page opened at `/pedidos/<id>`), and filters kept on open and close; run them and confirm they fail
+- [ ] 3.2 Green: `api/get-my-order.ts`, the detail query, `components/order-detail-drawer.tsx`, and the `/pedidos/:id` entry made ready
+- [ ] 3.3 Refactor if needed; break proofs for the panel closing on Escape and trapping the focus
+
+## 4. End to end
+
+- [ ] 4.1 Red: developer writes `e2e/my-orders.spec.ts` with a simulated list and detail API: list and badge, "Continuar", filters in the address and on reload, detail by click and Enter, Escape, reload of `/pedidos/<id>`, "Pedido não encontrado", "Só os meus" (sign out and in as another person), finance, empty, 390 px with no horizontal scroll, and axe with the panel closed and open; run it and confirm it fails
+- [ ] 4.2 Green: make it pass
+- [ ] 4.3 Refactor if needed; break proof for "Só os meus" (without clearing the cache at sign-out, the e2e fails)
+
+## 5. Consolidation
+
+- [ ] 5.1 Run `pnpm format:check`, `pnpm verify` (includes typecheck), `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e` (in a clean worktree without `.env`)
+- [ ] 5.2 Run `openspec validate add-my-orders --strict`
+- [ ] 5.3 Write `docs/changes/add-my-orders.md` and evaluate an ADR
