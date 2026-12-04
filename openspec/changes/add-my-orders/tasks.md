@@ -17,7 +17,7 @@
 
 ## 4. End to end
 
-- [ ] 4.1 Red: developer writes `e2e/my-orders.spec.ts` with a simulated list and detail API: list and badge, "Continuar", filters in the address and on reload, detail by click and Enter, Escape, reload of `/pedidos/<id>`, "Pedido não encontrado", "Só os meus" (sign out and in as another person), finance, empty, 390 px with no horizontal scroll, and axe with the panel closed and open; run it and confirm it fails
+- [x] 4.1 Red: developer writes `e2e/my-orders.spec.ts` with a simulated list and detail API: list and badge, "Continuar", filters in the address and on reload, detail by click and Enter, Escape, reload of `/pedidos/<id>`, "Pedido não encontrado", "Só os meus" (sign out and in as another person), finance, empty, 390 px with no horizontal scroll, and axe with the panel closed and open; run it and confirm it fails
 - [ ] 4.2 Green: make it pass
 - [ ] 4.3 Refactor if needed; break proof for "Só os meus" (without clearing the cache at sign-out, the e2e fails)
 
