@@ -463,6 +463,19 @@ test.describe("new order", () => {
 
     await expectNoHorizontalScroll(page);
     await expectTablesToFit(page);
+    // Task owner, 2026-12-04: "Remover" broke into "Rem / over" at 390 px.
+    const removeButtons = page.getByRole("button", { name: /^Remover / });
+    await expect(removeButtons).toHaveCount(6);
+    const lines = await removeButtons.evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const range = document.createRange();
+        range.selectNodeContents(button);
+        return new Set(
+          [...range.getClientRects()].map((rect) => Math.round(rect.top)),
+        ).size;
+      }),
+    );
+    expect(lines).toEqual([1, 1, 1, 1, 1, 1]);
     const strip = page.getByRole("region", { name: "Total e disponível" });
     const tabs = page.getByRole("navigation", { name: "Abas" });
     await page.evaluate(() => window.scrollTo(0, 0));

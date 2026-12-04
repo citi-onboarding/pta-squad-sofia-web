@@ -37,7 +37,7 @@
 - [x] 6.3 Manual timed script of 10 items (under 3 minutes), recorded in the pull request: 02:20 with the real API (task owner, 2026-12-03)
 - [x] 6.4 Red: the failure message stays in view and has "Fechar" (editor test), and the e2e conflict scrolls down to the items with 10 lines, on a phone and on a wide screen; run them and confirm they fail
 - [x] 6.5 Green: make the failure message sticky with "Fechar"
-- [ ] 6.6 Red: at 390 px, "Remover" stays on one line in each item and the table still fits (e2e); run it and confirm it fails
+- [x] 6.6 Red: at 390 px, "Remover" stays on one line in each item and the table still fits (e2e); run it and confirm it fails
 - [ ] 6.7 Green: keep the label of "Remover" on one line in the items table
 
 ## 7. Consolidation
