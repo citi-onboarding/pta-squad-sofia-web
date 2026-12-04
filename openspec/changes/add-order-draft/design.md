@@ -135,6 +135,11 @@ product column keeps the code and description, the quantity with its unit, the
 subtotal, and removal; the unit price goes under the description on small
 screens. Measured in the e2e at 390 px, as S2-05.
 
+The S2-01 `Button` wraps its label anywhere, so at 390 px the narrow removal
+column broke "Remover" inside the word (found in the pull request screenshots,
+task owner, 2026-12-04). The items table keeps the label on one line; the S2-01
+`Button` does not change.
+
 ### Routes
 
 `route-access.ts`: `/pedidos/novo` becomes ready (S2-02 already puts it in the

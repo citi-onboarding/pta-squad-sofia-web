@@ -298,7 +298,7 @@ and with the keyboard only for the search, the quantity, and the removal.
 #### Scenario: Phone
 
 - **WHEN** the new order flow and the edit page are shown at 390 px
-- **THEN** the page has no horizontal scroll and every table fits its area
+- **THEN** the page has no horizontal scroll, every table fits its area, and "Remover" stays on one line in each item
 
 #### Scenario: Accessibility
 
