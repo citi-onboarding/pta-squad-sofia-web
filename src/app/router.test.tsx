@@ -215,13 +215,14 @@ describe("sign-in page", () => {
   );
 
   it("takes the person back to the whole address that was asked", async () => {
+    // /aprovacoes is a page whose screen does not exist yet.
     const { at, router } = await openAs(
-      "SELLER",
-      "/pedidos?status=aberto#lista",
+      "FINANCE",
+      "/aprovacoes?status=aberto#lista",
     );
 
     expect(await heading(NOT_AVAILABLE)).toBeInTheDocument();
-    expect(at()).toBe("/pedidos?status=aberto#lista");
+    expect(at()).toBe("/aprovacoes?status=aberto#lista");
     expect(router.state.historyAction).toBe("REPLACE");
   });
 
@@ -400,11 +401,11 @@ describe("protected pages", () => {
     },
   );
 
-  it.each([
-    ["/painel", NO_ACCESS],
-    ["/pedidos", NOT_AVAILABLE],
-  ])("%s offers the way back to the home", async (path, title) => {
-    const { at } = await openAs("SELLER", path);
+  it.each<[Role, string, string]>([
+    ["SELLER", "/painel", NO_ACCESS],
+    ["FINANCE", "/aprovacoes", NOT_AVAILABLE],
+  ])("%s on %s gets the way back to the home", async (role, path, title) => {
+    const { at } = await openAs(role, path);
     expect(await heading(title)).toBeInTheDocument();
 
     await userEvent.click(
@@ -433,7 +434,7 @@ describe("protected pages", () => {
   });
 
   it("labels the page that is not available yet", async () => {
-    await openAs("SELLER", "/pedidos");
+    await openAs("FINANCE", "/aprovacoes");
 
     const page = within(screen.getByRole("main"));
     expect(await page.findByText("Em breve")).toBeInTheDocument();
@@ -464,7 +465,7 @@ describe("protected pages", () => {
 
 describe("reload", () => {
   it.each([
-    ["/pedidos", NOT_AVAILABLE, "/pedidos"],
+    ["/aprovacoes", NOT_AVAILABLE, "/aprovacoes"],
     ["/entrar", HOME, "/"],
   ])(
     "shows neither the layout nor the form of %s before the session is restored",
@@ -476,7 +477,7 @@ describe("reload", () => {
       });
       answer("refresh", async () => {
         await waiting;
-        return issued("SELLER")();
+        return issued("FINANCE")();
       });
       const { at } = open(path);
 
@@ -492,8 +493,8 @@ describe("reload", () => {
 
   it("restores once, with one protection inside the other", async () => {
     storeSession();
-    const renewals = answer("refresh", issued("SELLER"));
-    open("/pedidos");
+    const renewals = answer("refresh", issued("FINANCE"));
+    open("/aprovacoes");
 
     expect(await heading(NOT_AVAILABLE)).toBeInTheDocument();
     expect(renewals).toHaveBeenCalledTimes(1);
@@ -559,18 +560,18 @@ describe("reload", () => {
 
 describe("session end", () => {
   it("shows the expired message and returns to the page after signing in", async () => {
-    // /pedidos is a page whose screen does not exist yet.
-    const { at, expire } = await openAs("SELLER", "/pedidos");
+    // /aprovacoes is a page whose screen does not exist yet.
+    const { at, expire } = await openAs("FINANCE", "/aprovacoes");
 
     await expire();
 
     expect(await screen.findByText(EXPIRED)).toBeInTheDocument();
     expect(at()).toBe("/entrar");
     expect(screen.queryByRole("banner")).not.toBeInTheDocument();
-    answer("login", issued("SELLER", LATER));
+    answer("login", issued("FINANCE", LATER));
     await submit();
     expect(await heading(NOT_AVAILABLE)).toBeInTheDocument();
-    expect(at()).toBe("/pedidos");
+    expect(at()).toBe("/aprovacoes");
   });
 
   it.each(["the sidebar", "the account"])(
