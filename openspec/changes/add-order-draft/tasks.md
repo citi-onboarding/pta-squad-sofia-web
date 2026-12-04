@@ -35,6 +35,8 @@
 - [x] 6.1 Red: developer writes `e2e/new-order.spec.ts` with a simulated API: new order and reload, "Para qual cliente?", search and keyboard, 10 items, limit notice, conflict, cancellation, read-only, finance, 390 px (no horizontal scroll, tables fit, strip visible), and axe; run it and confirm it fails
 - [x] 6.2 Green: make it pass
 - [ ] 6.3 Manual timed script of 10 items (under 3 minutes), recorded in the pull request
+- [ ] 6.4 Red: the failure message stays in view and has "Fechar" (editor test), and the e2e conflict scrolls down to the items with 10 lines, on a phone and on a wide screen; run them and confirm they fail
+- [ ] 6.5 Green: make the failure message sticky with "Fechar"
 
 ## 7. Consolidation
 
