@@ -104,12 +104,16 @@ describe("menu", () => {
     expect(newOrderFor("SELLER", onlyCustomers)).toBeNull();
   });
 
-  // S2-05 and S2-06: the customer screens and the new order exist; "Meus
-  // pedidos" (S2-09) does not yet.
+  // S2-05, S2-06, and S2-09: the customer screens, the new order, and "Meus
+  // pedidos" exist.
   const NEW_ORDER = { path: "/pedidos/novo", label: "Novo pedido" };
+  const CUSTOMERS_AND_ORDERS = [
+    { path: "/clientes", label: "Clientes" },
+    { path: "/pedidos", label: "Meus pedidos" },
+  ];
   it.each([
-    ["SELLER", [{ path: "/clientes", label: "Clientes" }], NEW_ORDER],
-    ["SALES_MANAGER", [{ path: "/clientes", label: "Clientes" }], NEW_ORDER],
+    ["SELLER", CUSTOMERS_AND_ORDERS, NEW_ORDER],
+    ["SALES_MANAGER", CUSTOMERS_AND_ORDERS, NEW_ORDER],
     ["FINANCE", [{ path: "/clientes", label: "Clientes" }], null],
     ["ADMIN", [], null],
   ] as const)("offers %s only the ready screens", (role, items, newOrder) => {
@@ -122,6 +126,7 @@ describe("menu", () => {
     "/clientes/:code",
     "/pedidos/novo",
     "/pedidos/:id/editar",
+    "/pedidos",
   ])("marks %s as ready", (path) => {
     expect(routeAccess.find((route) => route.path === path)?.ready).toBe(true);
   });
