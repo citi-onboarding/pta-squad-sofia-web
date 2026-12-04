@@ -11,7 +11,7 @@
 
 ## 3. Detail panel
 
-- [ ] 3.1 Red: developer writes the MSW test of the detail call and the panel tests: "Detalhe" (items, history with "sistema", receivables, difference text in its three forms), "Sem total do ERP", "Pedido não encontrado", "Fecha no Esc", close button, "Foco preso", "Endereço" (page opened at `/pedidos/<id>`), and filters kept on open and close; run them and confirm they fail
+- [x] 3.1 Red: developer writes the MSW test of the detail call and the panel tests: "Detalhe" (items, history with "sistema", receivables, difference text in its three forms), "Sem total do ERP", "Erro no detalhe", "Pedido não encontrado", "Fecha no Esc", close button, "Foco preso", "Endereço" (page opened at `/pedidos/<id>`), and filters kept on open and close; run them and confirm they fail
 - [ ] 3.2 Green: `api/get-my-order.ts`, the detail query, `components/order-detail-drawer.tsx`, and the `/pedidos/:id` entry made ready
 - [ ] 3.3 Refactor if needed; break proofs for the panel closing on Escape and trapping the focus
 
