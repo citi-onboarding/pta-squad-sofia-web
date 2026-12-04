@@ -249,11 +249,87 @@ test.describe("new order", () => {
     await line.fill("30");
     await line.press("Enter");
 
-    await expect(page.getByRole("alert")).toHaveText(
+    await expect(page.getByRole("alert")).toContainText(
       "O pedido mudou em outra aba",
     );
     await expect(line).toHaveValue("40");
   });
+
+  // Task owner, 2026-12-03: the manual test with the real API found the
+  // message out of view when the page was scrolled down to the items.
+  for (const { name, width, height } of [
+    { name: "on a wide screen", width: 1280, height: 600 },
+    { name: "on a phone", width: 390, height: 844 },
+  ]) {
+    test(`another tab changed the order, seen from the last items ${name}: the message stays in view until "Fechar"`, async ({
+      page,
+    }) => {
+      const orders = await openAs(page, "SELLER", "/clientes");
+      await page.setViewportSize({ width, height });
+      const items = PRODUCTS.filter((product) => product.active)
+        .slice(0, 10)
+        .map(({ code, description, unit, listPriceCents }) => ({
+          productCode: code,
+          description,
+          unit,
+          unitPriceCents: listPriceCents,
+          quantity: 1,
+          subtotalCents: listPriceCents,
+        }));
+      const id = orders.seed({
+        status: "DRAFT",
+        contentVersion: 11,
+        customer: {
+          code: "C0001",
+          legalName: "Construtora Maracatu Ltda",
+          status: "ATIVO",
+        },
+        items,
+        totalCents: items.reduce((sum, item) => sum + item.subtotalCents, 0),
+        availableCents: 2_200_000,
+      });
+      await page.goto(`/pedidos/${id}/editar`);
+      await expect(itemRows(page)).toHaveCount(10);
+      await page.evaluate(() => {
+        window.scrollTo(0, document.body.scrollHeight);
+      });
+      orders.changeElsewhere(id, 7);
+
+      const last = items.at(-1);
+      const lastLine = page.getByRole("textbox", {
+        name: `Quantidade de ${last?.description ?? ""}`,
+      });
+      await lastLine.fill("8");
+      await lastLine.press("Enter");
+
+      const message = page.getByRole("alert");
+      await expect(message).toContainText("O pedido mudou em outra aba");
+      await expect(
+        page.getByRole("textbox", {
+          name: `Quantidade de ${items[0]?.description ?? ""}`,
+        }),
+      ).toHaveValue("7");
+      await expect(lastLine).toHaveValue("1");
+      await expect(message).toBeInViewport();
+      // Still in view while the person scrolls after the reload.
+      await page.evaluate(() => {
+        window.scrollTo(0, document.body.scrollHeight / 2);
+      });
+      await expect(message).toBeInViewport();
+      // Not under the phone header, which is sticky too.
+      const banner = page.getByRole("banner");
+      if ((await banner.count()) > 0) {
+        const header = await banner.boundingBox();
+        const box = await message.boundingBox();
+        expect(box?.y ?? 0).toBeGreaterThanOrEqual(
+          (header?.y ?? 0) + (header?.height ?? 0),
+        );
+      }
+
+      await message.getByRole("button", { name: "Fechar" }).click();
+      await expect(message).toHaveCount(0);
+    });
+  }
 
   test("cancels the draft with a reason and goes to the customer's profile", async ({
     page,
