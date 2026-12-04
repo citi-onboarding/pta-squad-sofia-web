@@ -111,6 +111,9 @@ checked on screen before any request. Each line SHALL show the sale unit of
 the catalog next to the quantity, without conversion, the unit price, and the
 subtotal returned by the API. The web SHALL NOT send a price. Every change
 SHALL send the order's current version and show the order the API returns.
+A failure message SHALL stay in view while the person scrolls the page, also
+after the order reloads, until the next change to the order or until the
+person closes it with "Fechar".
 
 #### Scenario: Subtotal
 
@@ -161,6 +164,16 @@ SHALL send the order's current version and show the order the API returns.
 
 - **WHEN** the API answers `409` with code `version_conflict`
 - **THEN** the screen shows "O pedido mudou em outra aba" and reloads the order
+
+#### Scenario: Conflict seen from the items
+
+- **WHEN** the page is scrolled down to the items and a change gets `409` with code `version_conflict`
+- **THEN** "O pedido mudou em outra aba" is in view, on a phone and on a wide screen, and stays in view after the order reloads
+
+#### Scenario: Closing the message
+
+- **WHEN** a failure message is shown and the person chooses "Fechar", or makes the next change
+- **THEN** the message goes away
 
 #### Scenario: Unknown failure
 

@@ -73,6 +73,18 @@ checked on screen with the same rule (integer 1–9999) before any request. The
 load failure follows the S2-05 profile: "Não foi possível abrir o pedido agora.
 Tente de novo." with "Tentar de novo".
 
+### Failure message in view (task owner, 2026-12-03)
+
+The manual test with the real API found the conflict message rendered at the
+top of the editor column, out of view when the page was scrolled down to the
+items: the order reloaded, but the person did not see why. The failure message
+is now sticky at the top of the view (below the phone header, which is sticky
+too), with a "Fechar" button, and it goes away at the next change or when
+closed. It applies to every failure message of the editor. Rejected: scrolling
+to the message and focusing it (the person loses their place in the list, and
+the message leaves the view when they scroll back), and moving it into the
+summary area (the phone strip would grow).
+
 ### Adding and changing items
 
 Choosing a product in the search shows it with a quantity field labeled with
