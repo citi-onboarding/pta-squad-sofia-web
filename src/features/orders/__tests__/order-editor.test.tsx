@@ -389,6 +389,48 @@ describe("OrderEditor", () => {
       await waitFor(() => expect(caboQuantity()).toHaveValue("40"));
     });
 
+    // Task owner, 2026-12-03: the message stays after the reload, until the
+    // next change or "Fechar".
+    it("keeps the conflict message after the reload until the person closes it", async () => {
+      const { user, replyWith, thenRead } = setup(draftWithCabo);
+      await opened();
+      replyWith(() =>
+        HttpResponse.json(problem(409, "version_conflict"), { status: 409 }),
+      );
+      thenRead(
+        orderWith({
+          contentVersion: 5,
+          items: [{ ...caboLine, quantity: 40, subtotalCents: 1_159_600 }],
+          totalCents: 1_159_600,
+        }),
+      );
+
+      await user.clear(caboQuantity());
+      await user.type(caboQuantity(), "30{Enter}");
+      await waitFor(() => expect(caboQuantity()).toHaveValue("40"));
+
+      const message = screen.getByRole("alert");
+      expect(message).toHaveTextContent("O pedido mudou em outra aba");
+      await user.click(within(message).getByRole("button", { name: "Fechar" }));
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("takes the message away at the next change", async () => {
+      const { user, replyWith } = setup(draftWithCabo);
+      await opened();
+      replyWith(() => new HttpResponse(null, { status: 500 }));
+      await include(user, "5");
+      expect(await screen.findByRole("alert")).toBeInTheDocument();
+
+      replyWith(() => HttpResponse.json(draftWithCabo as JsonBodyType));
+      await user.clear(caboQuantity());
+      await user.type(caboQuantity(), "30{Enter}");
+
+      await waitFor(() =>
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument(),
+      );
+    });
+
     it("reloads the order when the item is no longer in it", async () => {
       const { user, replyWith, thenRead } = setup(draftWithCabo);
       await opened();
