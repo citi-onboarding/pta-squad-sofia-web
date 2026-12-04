@@ -116,9 +116,24 @@ export function OrderEditor({
       <div className="grid grid-cols-1 gap-xl desktop:grid-cols-[minmax(0,1fr)_20rem] desktop:items-start">
         <div className="flex min-w-0 flex-col gap-xl">
           {message === undefined ? null : (
-            <Alert tone="error" title={message}>
-              {null}
-            </Alert>
+            // In view while the person scrolls, below the phone header (60 px),
+            // until the next change or "Fechar" (task owner, 2026-12-03).
+            <div className="sticky top-17 z-10 tablet:top-sm">
+              <Alert
+                tone="error"
+                title={message}
+                actions={
+                  <Button
+                    variant="secondary"
+                    onClick={() => setMessage(undefined)}
+                  >
+                    Fechar
+                  </Button>
+                }
+              >
+                {null}
+              </Alert>
+            </div>
           )}
           {editable ? (
             <Section title="Adicionar produto">
