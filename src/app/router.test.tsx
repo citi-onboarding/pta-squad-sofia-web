@@ -372,6 +372,7 @@ describe("protected pages", () => {
         "/clientes/:code": "Construtora Maracatu Ltda",
         "/pedidos/novo": "Para qual cliente?",
         "/pedidos/:id/editar": "Novo pedido",
+        "/pedidos": "Meus pedidos",
       };
       server.use(
         http.get(`${API_URL}/api/v1/customers/C0001`, () =>
@@ -379,6 +380,9 @@ describe("protected pages", () => {
         ),
         http.get(`${API_URL}/api/v1/orders/42`, () =>
           HttpResponse.json(ORDER_DRAFT),
+        ),
+        http.get(`${API_URL}/api/v1/orders`, () =>
+          HttpResponse.json({ items: [], page: 1, pageSize: 20, total: 0 }),
         ),
       );
       const address = concrete(path);
