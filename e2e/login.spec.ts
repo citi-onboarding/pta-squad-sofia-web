@@ -155,7 +155,11 @@ test.describe("session", () => {
       local: { ...window.localStorage },
       cookie: document.cookie,
     }));
-    expect(Object.keys(stored.session)).toEqual(["distrilux.session"]);
+    // The opening's mark (S2-X1) says nothing about the person.
+    expect(Object.keys(stored.session).sort()).toEqual([
+      "distrilux.opening-seen",
+      "distrilux.session",
+    ]);
     expect(JSON.stringify(stored)).not.toContain("access-");
     expect(stored.session["distrilux.session"]).toContain("refresh-1");
     expect(stored.local).toEqual({});
@@ -198,7 +202,9 @@ test.describe("session", () => {
 
     await expect(page.getByText(EXPIRED)).toBeVisible();
     await expect(page).toHaveURL(/\/entrar$/);
-    expect(await page.evaluate(() => window.sessionStorage.length)).toBe(0);
+    expect(
+      await page.evaluate(() => Object.keys(window.sessionStorage)),
+    ).toEqual(["distrilux.opening-seen"]);
     await expectNoViolations(page);
 
     api.accessTokenLifetime = 15 * 60 * 1000;
@@ -376,11 +382,50 @@ test.describe("sign out", () => {
     expect(api.of("/api/v1/auth/logout").map((call) => call.body)).toEqual([
       { refreshToken: "refresh-1" },
     ]);
-    expect(await page.evaluate(() => window.sessionStorage.length)).toBe(0);
+    expect(
+      await page.evaluate(() => Object.keys(window.sessionStorage)),
+    ).toEqual(["distrilux.opening-seen"]);
 
     await page.goBack();
     await expect(heading(page, "Entrar")).toBeVisible();
     await expect(page).toHaveURL(/\/entrar$/);
     await expect(heading(page, NOT_AVAILABLE)).toHaveCount(0);
+  });
+});
+
+test.describe("opening", () => {
+  const splash = (page: Page) => page.getByTestId("opening-splash");
+
+  test("runs once per tab and ends on the email field", async ({ page }) => {
+    await simulateApi(page, { opening: true });
+    await page.goto("/entrar");
+
+    await expect(splash(page)).toBeVisible();
+    await expectNoViolations(page);
+    await expect(splash(page)).toBeHidden({ timeout: 3000 });
+    await expect(page.getByLabel("E-mail")).toBeFocused();
+
+    await page.reload();
+    await expect(page.getByLabel("E-mail")).toBeFocused();
+    await expect(splash(page)).toHaveCount(0);
+  });
+
+  test("ends at once with a key", async ({ page }) => {
+    await simulateApi(page, { opening: true });
+    await page.goto("/entrar");
+
+    await expect(splash(page)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(splash(page)).toHaveCount(0);
+    await expect(page.getByLabel("E-mail")).toBeFocused();
+  });
+
+  test("does not run with reduced motion", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await simulateApi(page, { opening: true });
+    await page.goto("/entrar");
+
+    await expect(page.getByLabel("E-mail")).toBeFocused();
+    await expect(splash(page)).toHaveCount(0);
   });
 });

@@ -139,6 +139,8 @@ const concrete = (path: string) =>
   path.replace(":code", "C0001").replace(":id", "42");
 
 beforeEach(() => {
+  // The opening of S2-X1 has its own tests; these start without it.
+  window.matchMedia = vi.fn().mockReturnValue({ matches: true });
   window.sessionStorage.clear();
 });
 

@@ -186,6 +186,12 @@ export class SimulatedApi {
   }
 }
 
-export async function simulateApi(page: Page) {
+// The opening runs once per tab (S2-X1); other tests start as if it already ran.
+export async function simulateApi(page: Page, { opening = false } = {}) {
+  if (!opening) {
+    await page.addInitScript(() =>
+      sessionStorage.setItem("distrilux.opening-seen", "1"),
+    );
+  }
   return new SimulatedApi(page).start();
 }
