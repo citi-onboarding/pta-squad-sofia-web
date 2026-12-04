@@ -266,9 +266,10 @@ describe("MyOrdersPage", () => {
       const afterOneLetter = requests.length;
 
       await user.type(field, "araca");
-      await advance(299);
+      // Well inside the pause: the fake clock also moves with real time.
+      await advance(200);
       expect(requests).toHaveLength(afterOneLetter);
-      await advance(1);
+      await advance(100);
 
       expect(at()).toBe("/pedidos?cliente=maraca");
       expect(lastRequest()).toEqual({ customer: "maraca", page: "1" });
