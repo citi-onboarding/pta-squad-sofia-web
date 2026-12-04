@@ -124,6 +124,11 @@ this person, the panel SHALL show "Pedido não encontrado".
 - **WHEN** the order is a draft
 - **THEN** the panel shows no ERP total and no difference, and says no receivable was issued yet
 
+#### Scenario: Erro no detalhe
+
+- **WHEN** the detail request fails for another reason than a missing order
+- **THEN** the panel says the order could not be opened, and "Tentar de novo" asks again
+
 #### Scenario: Pedido não encontrado
 
 - **WHEN** Carlos opens `/pedidos/<id of Patrícia's order>`

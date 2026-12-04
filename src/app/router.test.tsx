@@ -374,6 +374,7 @@ describe("protected pages", () => {
         "/pedidos/novo": "Para qual cliente?",
         "/pedidos/:id/editar": "Novo pedido",
         "/pedidos": "Meus pedidos",
+        "/pedidos/:id": "Meus pedidos",
       };
       server.use(
         http.get(`${API_URL}/api/v1/customers/C0001`, () =>

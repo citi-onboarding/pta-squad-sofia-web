@@ -7,6 +7,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApiClient } from "@/shared/lib/api/create-client";
 import { createQueryClient } from "@/shared/lib/query/create-query-client";
 
+import {
+  draftDetail,
+  sentDetail,
+} from "@/features/my-orders/__tests__/my-orders-fixtures";
+
 import { MyOrdersPage } from "./my-orders-page";
 
 // Spec: my-orders — "Listing one's own orders" and "Filtering and paging one's
@@ -35,6 +40,12 @@ const DRAFT = {
   erpOrderNumber: null,
 };
 
+const DETAILS: Record<string, unknown> = {
+  [SENT_ID]: sentDetail,
+  [DRAFT_ID]: draftDetail,
+};
+const CARLOS_ORDER = "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d";
+
 type ListAnswer = (params: URLSearchParams) => Response | Promise<Response>;
 
 function page(items: unknown[], { page = 1, total = items.length } = {}) {
@@ -56,7 +67,14 @@ function open(
       requests.push(url.searchParams);
       return respond(url.searchParams);
     }
-    return new Response(null, { status: 404 });
+    // The API's owner rule: another person's order is a 404.
+    const detail = DETAILS[url.pathname.replace("/api/v1/orders/", "")];
+    return detail
+      ? Response.json(detail)
+      : Response.json(
+          { status: 404, code: "order_not_found" },
+          { status: 404 },
+        );
   });
   const apiClient = createApiClient({ baseUrl: API_URL, fetch: fetchMock });
   const router = createMemoryRouter(
@@ -84,6 +102,7 @@ function open(
     at: () =>
       `${router.state.location.pathname}${router.state.location.search}`,
     search: () => new URLSearchParams(router.state.location.search),
+    back: () => router.navigate(-1),
     respondWith(next: ListAnswer) {
       respond = next;
     },
@@ -340,6 +359,102 @@ describe("MyOrdersPage", () => {
       expect(
         screen.getByRole("combobox", { name: "Status" }),
       ).toHaveDisplayValue("Todos os status");
+    });
+  });
+
+  describe("detail panel", () => {
+    const dialog = (name: string) => screen.findByRole("dialog", { name });
+
+    it("Detalhe: a click on the row opens the panel, keeping the filters", async () => {
+      const { user, at } = open("/pedidos?status=INVOICED", () => page([SENT]));
+      const [sent] = await bodyRows();
+
+      await user.click(
+        within(sent!).getByRole("button", { name: /Construtora Maracatu/ }),
+      );
+
+      const panel = await dialog("Construtora Maracatu Ltda");
+      expect(at()).toBe(`/pedidos/${SENT_ID}?status=INVOICED`);
+      expect(
+        within(panel).getByText(
+          "O ERP registrou R$ 18.210,00, R$ 10,00 a mais que o portal",
+        ),
+      ).toBeInTheDocument();
+      expect(
+        within(panel).getByRole("table", { name: "Títulos gerados" }),
+      ).toHaveTextContent("905501");
+    });
+
+    it("Detalhe: Enter on the row opens the panel", async () => {
+      const { user } = open();
+      const [sent] = await bodyRows();
+
+      within(sent!)
+        .getByRole("button", { name: /Construtora Maracatu/ })
+        .focus();
+      await user.keyboard("{Enter}");
+
+      expect(await dialog("Construtora Maracatu Ltda")).toBeInTheDocument();
+    });
+
+    it("Fecha no Esc: Escape closes the panel and keeps the filters", async () => {
+      const { user, at } = open(`/pedidos/${SENT_ID}?status=INVOICED&pagina=2`);
+      await dialog("Construtora Maracatu Ltda");
+
+      await user.keyboard("{Escape}");
+
+      expect(at()).toBe("/pedidos?status=INVOICED&pagina=2");
+      await vi.waitFor(() =>
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
+    });
+
+    it("closes on its close button, keeping the filters", async () => {
+      const { user, at } = open(`/pedidos/${SENT_ID}?cliente=maraca`);
+
+      await user.click(
+        within(await dialog("Construtora Maracatu Ltda")).getByRole("button", {
+          name: "Fechar",
+        }),
+      );
+
+      expect(at()).toBe("/pedidos?cliente=maraca");
+    });
+
+    it("Endereço: opening /pedidos/<id> shows the list with the panel open", async () => {
+      open(`/pedidos/${DRAFT_ID}`);
+
+      expect(await dialog("Comercial Surubim Ltda")).toBeInTheDocument();
+      expect(
+        await screen.findByRole("table", {
+          name: "Meus pedidos",
+          hidden: true,
+        }),
+      ).toBeInTheDocument();
+    });
+
+    it("going back to /pedidos closes the panel", async () => {
+      const { user, back } = open("/pedidos");
+      const [sent] = await bodyRows();
+      await user.click(
+        within(sent!).getByRole("button", { name: /Construtora Maracatu/ }),
+      );
+      await dialog("Construtora Maracatu Ltda");
+
+      await act(async () => {
+        await back();
+        await vi.advanceTimersByTimeAsync(0);
+      });
+
+      await vi.waitFor(() =>
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
+    });
+
+    it("Pedido não encontrado: another person's order shows nothing of it", async () => {
+      open(`/pedidos/${CARLOS_ORDER}`);
+
+      expect(await dialog("Pedido não encontrado")).toBeInTheDocument();
     });
   });
 });
