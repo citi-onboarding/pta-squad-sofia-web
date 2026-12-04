@@ -40,6 +40,6 @@
 
 ## 7. Consolidation
 
-- [ ] 7.1 Run `pnpm format:check`, `pnpm verify` (includes typecheck), `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`
-- [ ] 7.2 Run `openspec validate add-order-draft --strict`
-- [ ] 7.3 Write `docs/changes/add-order-draft.md` and evaluate an ADR
+- [x] 7.1 Run `pnpm format:check`, `pnpm verify` (includes typecheck), `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e`
+- [x] 7.2 Run `openspec validate add-order-draft --strict`
+- [x] 7.3 Write `docs/changes/add-order-draft.md` and evaluate an ADR
