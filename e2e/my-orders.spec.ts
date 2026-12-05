@@ -536,13 +536,18 @@ test.describe("my orders", () => {
         totalCents: 579_800,
         availableCents: 2_200_000,
       });
+      // Only rows where hidden columns follow the last shown one: where the
+      // last column itself is shown, it has no space after it since S2-01.
       const lastShownEdges = () =>
         page.evaluate(() =>
-          [...document.querySelectorAll("tr")].map((row) => {
+          [...document.querySelectorAll("tr")].flatMap((row) => {
             const shown = [...row.children].filter(
               (cell) => cell.getClientRects().length > 0,
             );
-            return getComputedStyle(shown.at(-1)!).paddingRight;
+            const last = shown.at(-1);
+            return last === undefined || last === row.lastElementChild
+              ? []
+              : [getComputedStyle(last).paddingRight];
           }),
         );
 
