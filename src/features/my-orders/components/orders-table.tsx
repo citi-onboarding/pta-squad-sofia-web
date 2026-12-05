@@ -30,11 +30,11 @@ function ContinueButton({
 }) {
   return (
     // The S2-01 Button wraps anywhere; "Continuar" stays whole. Under the
-    // customer it sets that column's width, so it is 8 px narrower there: at
-    // 360 px the three columns then fit (task owner, 2026-12-05).
+    // customer it would set that column's width, so it is 24 px narrower there: at
+    // 360 px the three columns then fit, even with a total of R$ 150.000,00.
     <Button
       variant="secondary"
-      className={`whitespace-nowrap ${compact ? "px-md!" : ""}`}
+      className={`whitespace-nowrap ${compact ? "px-sm!" : ""}`}
       onClick={onClick}
     >
       Continuar
@@ -53,8 +53,12 @@ function columns(
       // they show here, as in the S2-05 tables (task owner, 2026-12-05).
       render: ({ customer, createdAt, erpOrderNumber }) => (
         <span className="flex flex-col">
-          {/* Breaks only between words; a long word widens the column. */}
-          <span className="wrap-break-word">{customer.legalName}</span>
+          {/* Breaks between words, and inside a word only when it alone does
+              not fit. Below 1024 px it adds nothing to the column's width, so
+              a long word never widens the table. */}
+          <span className="wrap-break-word max-desktop-sm:w-0 max-desktop-sm:min-w-full">
+            {customer.legalName}
+          </span>
           <span className="text-small font-normal text-muted">
             {customer.code}
             <span className="desktop-sm:hidden">
