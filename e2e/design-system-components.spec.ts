@@ -84,7 +84,7 @@ test("field: shape, label, focus, and error", async ({ page }) => {
   const invalid = fields.getByLabel("E-mail com erro", { exact: true });
 
   await expect(field).toHaveCSS("background-color", WHITE);
-  await expect(field).toHaveCSS("border-color", "rgb(213, 221, 231)");
+  await expect(field).toHaveCSS("border-color", "rgb(132, 148, 168)");
   await expect(field).toHaveCSS("border-radius", "12px");
   expect((await field.boundingBox())?.height).toBe(50);
   const label = fields.getByText("E-mail", { exact: true });

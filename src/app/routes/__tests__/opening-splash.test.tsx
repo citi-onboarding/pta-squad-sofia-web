@@ -2,7 +2,11 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { OPENING_SEEN_KEY, OpeningSplash } from "../opening-splash";
+import {
+  OPENING_ATTRIBUTE,
+  OPENING_SEEN_KEY,
+  OpeningSplash,
+} from "../opening-splash";
 
 function prefersReducedMotion(reduce: boolean) {
   window.matchMedia = vi.fn().mockReturnValue({ matches: reduce });
@@ -84,5 +88,14 @@ describe("OpeningSplash", () => {
       "aria-hidden",
       "true",
     );
+  });
+
+  it("marks the page while it runs, so the page plays its part", () => {
+    vi.useFakeTimers();
+    renderOverForm();
+
+    expect(document.documentElement).toHaveAttribute(OPENING_ATTRIBUTE);
+    act(() => vi.advanceTimersByTime(2500));
+    expect(document.documentElement).not.toHaveAttribute(OPENING_ATTRIBUTE);
   });
 });
