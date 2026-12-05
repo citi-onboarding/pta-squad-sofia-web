@@ -181,6 +181,14 @@ accessibility violation found by axe (WCAG 2.1 A and AA).
 - **WHEN** Patrícia uses the list and opens the panel at 360, 375, and 390 px
 - **THEN** neither the page, nor any table, nor the panel scrolls sideways
 
+#### Scenario: Outras tabelas como antes
+
+The change to the shared table is turned on only in this list (task owner,
+2026-12-05), so the S2-05 and S2-06 tables do not change on a phone.
+
+- **WHEN** Patrícia opens a customer's profile and an order she can only read, at 360 and 390 px
+- **THEN** the customer's títulos table and the order's items table keep 16 px after their last shown column, as before this change
+
 #### Scenario: Atualizado uma vez
 
 - **WHEN** Patrícia opens `/pedidos` at 390 px

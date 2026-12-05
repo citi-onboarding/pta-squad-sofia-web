@@ -24,9 +24,11 @@ See proposal.md for the motivation.
 
 - Any change to the S2-01 shared components or to the `orders` feature, except
   the two `DataTable` changes described below: the optional slot after the row
-  button and no space after the last shown column on narrow screens. The task
-  owner decided them in this task (2026-12-05); they were not agreed beforehand
-  with the design system's owner, who should review them in the pull request.
+  button and an option to keep no space after the last shown column on narrow
+  screens, turned on only by the "Meus pedidos" list. The task owner decided
+  them in this task (2026-12-05); they were not agreed beforehand with the
+  design system's owner, who should review them in the pull request. Without
+  the option, every other `DataTable` (S2-05, S2-06) looks as before.
 - Showing actions (send, cancel) in the panel: S2-07 and S2-08.
 
 ## Decisions
@@ -117,6 +119,15 @@ not fit. Never `word-break: break-all`, which would break words that fit. From
 column's minimum, so it has 8 px sides there instead of 20 (the shared Button
 has no smaller size); with it, the three columns fit at 360 px with a total of
 R$ 150.000,00.
+
+The last shown column ("Status") would keep 16 px after it, because the hidden
+"Ações" column is the last one, so the shared `last:pr-0` does not reach it.
+`DataTable` gains an option, `flushEndWhenNarrow`, that removes that space
+below 1024 px; only this list turns it on. Turned on for every table, it moved
+the columns of the S2-05 títulos table and of the S2-06 read-only items table
+by 12 to 17 px on a phone (measured before and after at 360 and 390 px), so the
+task owner kept it to this list (2026-12-05). Rejected: the change for every
+table (changes S2-05 and S2-06 screens without their owner).
 
 "Continuar" cannot sit inside the row button that fills the first cell, so
 `DataTable` gains an optional `after` render on its columns, drawn in the first
