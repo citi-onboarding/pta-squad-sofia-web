@@ -171,7 +171,14 @@ the panel cannot be closed through the tab bar.
 ### Requirement: Layout and accessibility of my orders
 
 At 360, 375, and 390 px nothing on the list or in the panel SHALL scroll
-sideways: not the page, not any table, not the panel. On a phone (below 760 px)
+sideways: not the page, not any table, not the panel. Below 760 px the panel's
+tables SHALL keep only their main columns and show the rest under the first
+column, as the list does: the items keep "Produto" (the description, with the
+code and the unit, and the quantity times the unit price under it) and
+"Subtotal"; the receivables keep "Número" (with the installment and the due
+date under it), "Valor", and "Status". At 360, 375, and 390 px each table of
+the panel SHALL need at least 16 px less than the width it has, with the fonts
+of any system the portal is tested on. On a phone (below 760 px)
 the "Atualizado em" badge SHALL appear once, in the portal's top bar, and not in
 the list header. The screen with the panel open or closed SHALL have no
 accessibility violation found by axe (WCAG 2.1 A and AA).
@@ -179,7 +186,7 @@ accessibility violation found by axe (WCAG 2.1 A and AA).
 #### Scenario: Celular
 
 - **WHEN** Patrícia uses the list and opens the panel at 360, 375, and 390 px
-- **THEN** neither the page, nor any table, nor the panel scrolls sideways
+- **THEN** neither the page, nor any table, nor the panel scrolls sideways, and each table of the panel needs at least 16 px less than the width it has
 
 #### Scenario: Outras tabelas como antes
 
