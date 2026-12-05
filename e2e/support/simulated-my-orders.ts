@@ -41,6 +41,11 @@ const SURUBIM = {
   legalName: "Comercial Surubim Ltda",
   status: "ATIVO",
 };
+const BOA_VISTA = {
+  code: "C0004",
+  legalName: "Supermercado Boa Vista Ltda",
+  status: "ATIVO",
+};
 const FREVO = {
   code: "C0003",
   legalName: "Elétrica Frevo Ltda",
@@ -64,6 +69,7 @@ export const SENT_ID = "0b6c3a52-7f0e-4d8a-9c1e-5a2b3c4d5e61";
 export const INVOICED_ID = "2d8e5c74-9b2a-4f0c-8e3a-7c4d5e6f7a83";
 export const DRAFT_ID = "1c7d4b63-8a1f-4e9b-8d2f-6b3c4d5e6f72";
 export const FERNANDA_ID = "3e9f6d85-ac3b-4a1d-9f4b-8d5e6f7a8b94";
+export const SEND_ERROR_ID = "4fa07e96-bd4c-4b2e-8a5c-9e6f7a8b9ca5";
 
 const blank = {
   contentVersion: 1,
@@ -147,6 +153,17 @@ function ordersOf(): Record<Role, Detail[]> {
             status: "EM_ABERTO",
           },
         ],
+      },
+      {
+        ...blank,
+        id: SEND_ERROR_ID,
+        status: "SEND_ERROR",
+        contentVersion: 2,
+        customer: BOA_VISTA,
+        items: [CABO],
+        totalCents: 1_400_000,
+        createdAt: "2026-11-27T13:00:00.000Z",
+        history: [created("2026-11-27T13:00:00.000Z", patricia)],
       },
     ],
     SALES_MANAGER: [

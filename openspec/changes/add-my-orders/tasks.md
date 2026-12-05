@@ -24,7 +24,7 @@
 ## 5. Phone layout and the panel layer (task owner's test, 2026-12-05)
 
 - [x] 5.1 Update the spec and design: the list below 1024 px, "Painel por cima", "Página livre depois de fechar", "Celular" at 360, 375, and 390 px, and "Atualizado uma vez"
-- [ ] 5.2 Red: developer writes the `DataTable` slot test, the list cell tests, and the end-to-end tests (columns and cell below and from 1024 px, words and "Continuar" whole, no element scrolling sideways at 360, 375, and 390 px, the panel above the bars, the page free after closing by Escape, "Fechar", and the tab bar area, no "Blocked aria-hidden" warning, and the badge once); run them and confirm they fail
+- [x] 5.2 Red: developer writes the `DataTable` slot test, the list cell tests, and the end-to-end tests (columns and cell below and from 1024 px, words and "Continuar" whole, no element scrolling sideways at 360, 375, and 390 px, the panel above the bars, the page free after closing by Escape, "Fechar", and the tab bar area, no "Blocked aria-hidden" warning, and the badge once); run them and confirm they fail
 - [ ] 5.3 Green: make them pass
 - [ ] 5.4 Refactor if needed; break proofs for the panel layer, the name breaking only between words, and the hidden list badge; check the customer profile and the order editor at 360, 375, and 390 px and report any cut name
 

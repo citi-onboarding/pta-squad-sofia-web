@@ -156,16 +156,43 @@ describe("MyOrdersPage", () => {
       expect(await screen.findByText(/Atualizado em/)).toBeInTheDocument();
     });
 
-    it("Continuar: a draft goes to its edit page without opening the detail", async () => {
-      const { user, at } = open();
-      const [, draft] = await bodyRows();
+    // Below 1024 px "Continuar" is under the customer; from 1024 px it is in
+    // the "Ações" column. CSS shows one of them.
+    it.each([
+      ["under the customer", 0],
+      ["in the Ações column", 1],
+    ])(
+      "Continuar (%s): a draft goes to its edit page without opening the detail",
+      async (_place, index) => {
+        const { user, at } = open();
+        const [, draft] = await bodyRows();
 
-      await user.click(
-        within(draft!).getByRole("button", { name: "Continuar" }),
-      );
+        await user.click(
+          within(draft!).getAllByRole("button", { name: "Continuar" })[index]!,
+        );
 
-      expect(await screen.findByText("Editar pedido")).toBeInTheDocument();
-      expect(at()).toBe(`/pedidos/${DRAFT_ID}/editar`);
+        expect(await screen.findByText("Editar pedido")).toBeInTheDocument();
+        expect(at()).toBe(`/pedidos/${DRAFT_ID}/editar`);
+      },
+    );
+
+    it("Lista no celular: the customer cell has the code, the date, the ERP number, and Continuar outside the row button", async () => {
+      open();
+      const [sent, draft] = await bodyRows();
+
+      const sentCustomer = within(sent!).getByRole("rowheader");
+      expect(sentCustomer).toHaveTextContent("C0001");
+      expect(sentCustomer).toHaveTextContent("01/12/2026");
+      expect(sentCustomer).toHaveTextContent("70412");
+
+      const draftCustomer = within(draft!).getByRole("rowheader");
+      const rowButton = within(draftCustomer).getByRole("button", {
+        name: /Comercial Surubim/,
+      });
+      const continuar = within(draftCustomer).getByRole("button", {
+        name: "Continuar",
+      });
+      expect(rowButton).not.toContainElement(continuar);
     });
 
     it("opens the detail address of a row, keeping the filters", async () => {
