@@ -28,7 +28,8 @@ function setUp({ timeLeft = 15 * MINUTE, expired = false } = {}) {
   return { signIn };
 }
 
-const email = () => screen.getByLabelText<HTMLInputElement>("E-mail");
+const email = () =>
+  screen.getByLabelText<HTMLInputElement>("E-mail de trabalho");
 const password = () => screen.getByLabelText<HTMLInputElement>("Senha");
 const button = () => screen.getByRole("button", { name: /^Entra/ });
 const toggle = () => screen.getByRole("button", { name: /senha$/ });
@@ -218,7 +219,7 @@ describe("LoginForm", () => {
       answer("refused");
       await Promise.resolve();
     });
-    expect(button()).toHaveAccessibleName("Entrar");
+    expect(button()).toHaveAccessibleName("Entrar no portal");
     expect(button()).not.toHaveAttribute("aria-busy");
   });
 
@@ -333,5 +334,56 @@ describe("LoginForm", () => {
     expect(email()).toHaveAttribute("autocomplete", "username");
     expect(password()).toHaveAttribute("autocomplete", "current-password");
     expect(password()).toHaveAttribute("type", "password");
+  });
+
+  it("says which fields have something typed, never what", async () => {
+    const onFilledChange = vi.fn();
+    render(
+      <LoginForm
+        session={{ signIn: vi.fn(), tooManyAttemptsTimeLeft: () => 0 }}
+        expired={false}
+        onFilledChange={onFilledChange}
+      />,
+    );
+    const user = userEvent.setup();
+
+    await user.type(email(), "p");
+    expect(onFilledChange).toHaveBeenLastCalledWith({
+      email: true,
+      password: false,
+    });
+    await user.type(password(), "x");
+    expect(onFilledChange).toHaveBeenLastCalledWith({
+      email: true,
+      password: true,
+    });
+    await user.clear(email());
+    expect(onFilledChange).toHaveBeenLastCalledWith({
+      email: false,
+      password: true,
+    });
+    expect(JSON.stringify(onFilledChange.mock.calls)).not.toContain("x");
+  });
+
+  it("empties the password's half after a refusal", async () => {
+    const onFilledChange = vi.fn();
+    const signIn = vi.fn<Session["signIn"]>().mockResolvedValue("refused");
+    render(
+      <LoginForm
+        session={{ signIn, tooManyAttemptsTimeLeft: () => 0 }}
+        expired={false}
+        onFilledChange={onFilledChange}
+      />,
+    );
+    const user = userEvent.setup();
+    await user.type(email(), EMAIL);
+    await user.type(password(), "wrong");
+
+    await submit();
+
+    expect(onFilledChange).toHaveBeenLastCalledWith({
+      email: true,
+      password: false,
+    });
   });
 });
