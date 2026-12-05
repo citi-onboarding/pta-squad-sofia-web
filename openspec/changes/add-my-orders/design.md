@@ -23,7 +23,10 @@ See proposal.md for the motivation.
 **Non-Goals:**
 
 - Any change to the S2-01 shared components or to the `orders` feature, except
-  the optional slot of `DataTable` described below (task owner, 2026-12-05).
+  the two `DataTable` changes described below: the optional slot after the row
+  button and no space after the last shown column on narrow screens. The task
+  owner decided them in this task (2026-12-05); they were not agreed beforehand
+  with the design system's owner, who should review them in the pull request.
 - Showing actions (send, cancel) in the panel: S2-07 and S2-08.
 
 ## Decisions
@@ -104,12 +107,22 @@ so a long word widens the column instead of breaking. Measured at 360 px (320
 px of content): longest word 100 + largest total 96 + widest badge word 90 +
 two 16 px gaps = 318.
 
+A word longer than the space left (such as "Eletrometalúrgica" next to a total
+of R$ 150.000,00 at 360 px) must still not widen the table. Below 1024 px the
+name is a block of width 0 and minimum width 100%: it adds nothing to the
+column's minimum or preferred width, takes the width the column gets, and
+`overflow-wrap: break-word` breaks inside a word only when that word alone does
+not fit. Never `word-break: break-all`, which would break words that fit. From
+1024 px the name keeps its natural width.
+
 "Continuar" cannot sit inside the row button that fills the first cell, so
 `DataTable` gains an optional `after` render on its columns, drawn in the first
 cell after the row button; a click on it does not open the row, as any control.
 Only below 1024 px; from 1024 px the "Ações" column shows it, so the button
-exists twice in the DOM and CSS shows one (task owner, 2026-12-05). Rejected:
-"Continuar" under the status badge (not where the task owner asked).
+exists twice in the DOM and CSS shows one. The place, under the customer, is
+the task owner's (2026-12-05); the slot and the two buttons are how this design
+gets there. Rejected: "Continuar" under the status badge (not where the task
+owner asked).
 
 ### Panel above the portal's bars
 
@@ -119,7 +132,9 @@ a higher layer, so they cover both bars. Before, the top bar covered "Fechar" at
 focused tab link sat inside a hidden `#root` (Chrome: "Blocked aria-hidden on an
 element because its descendant retained focus"). On a phone the panel takes the
 whole screen, so a tap where the tab bar is lands on the panel itself; on a wide
-screen a click on the backdrop closes it (task owner, 2026-12-05). On a phone
+screen a click on the backdrop closes it. The task owner chose the panel above
+the bars (2026-12-05); that the tab bar is then out of reach on a phone follows
+from it. On a phone
 the panel's side padding is 16 px and its table cells are 8 px apart, so at 360
 px the receivables table (325 px) fits in the 328 px left. Rejected:
 keeping the bars usable with a non-modal panel (a screen reader would reach the
