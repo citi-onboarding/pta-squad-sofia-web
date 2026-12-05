@@ -4,6 +4,8 @@ import type { Digest } from "@/features/auth/session/login-attempts";
 import { createSession } from "@/features/auth/session/session";
 import { createBrowserApiClient } from "@/shared/lib/api/client";
 
+import { createSearchMemory } from "./search-memory";
+
 type PortalSessionOptions = {
   baseUrl?: string;
   queryClient: QueryClient;
@@ -19,12 +21,14 @@ export function createPortalSession({
   queryClient,
   ...sessionOptions
 }: PortalSessionOptions) {
+  const searchMemory = createSearchMemory();
   const session = createSession({
     ...sessionOptions,
     client: createBrowserApiClient({ baseUrl }),
     clearData: () => {
       void queryClient.cancelQueries();
       queryClient.clear();
+      searchMemory.clear();
     },
   });
 
@@ -34,5 +38,5 @@ export function createPortalSession({
     onUnauthorized: session.handleUnauthorized,
   });
 
-  return { session, apiClient };
+  return { session, apiClient, searchMemory };
 }

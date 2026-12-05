@@ -24,6 +24,7 @@ const EXPECTED: [string, string[]][] = [
   ["/pedidos/novo", ["SELLER", "SALES_MANAGER"]],
   ["/pedidos", ["SELLER", "SALES_MANAGER"]],
   ["/pedidos/:id", ["SELLER", "SALES_MANAGER"]],
+  ["/pedidos/:id/editar", ["SELLER", "SALES_MANAGER"]],
   ["/aprovacoes", ["FINANCE"]],
   ["/painel", ["SALES_MANAGER", "FINANCE"]],
   ["/contratos", ["SALES_MANAGER"]],
@@ -103,8 +104,30 @@ describe("menu", () => {
     expect(newOrderFor("SELLER", onlyCustomers)).toBeNull();
   });
 
-  it.each(ROLES)("is empty for %s while no screen is ready", (role) => {
-    expect(menuFor(role)).toEqual([]);
-    expect(newOrderFor(role)).toBeNull();
+  // S2-05, S2-06, and S2-09: the customer screens, the new order, and "Meus
+  // pedidos" exist.
+  const NEW_ORDER = { path: "/pedidos/novo", label: "Novo pedido" };
+  const CUSTOMERS_AND_ORDERS = [
+    { path: "/clientes", label: "Clientes" },
+    { path: "/pedidos", label: "Meus pedidos" },
+  ];
+  it.each([
+    ["SELLER", CUSTOMERS_AND_ORDERS, NEW_ORDER],
+    ["SALES_MANAGER", CUSTOMERS_AND_ORDERS, NEW_ORDER],
+    ["FINANCE", [{ path: "/clientes", label: "Clientes" }], null],
+    ["ADMIN", [], null],
+  ] as const)("offers %s only the ready screens", (role, items, newOrder) => {
+    expect(menuFor(role)).toEqual(items);
+    expect(newOrderFor(role)).toEqual(newOrder);
+  });
+
+  it.each([
+    "/clientes",
+    "/clientes/:code",
+    "/pedidos/novo",
+    "/pedidos/:id/editar",
+    "/pedidos",
+  ])("marks %s as ready", (path) => {
+    expect(routeAccess.find((route) => route.path === path)?.ready).toBe(true);
   });
 });

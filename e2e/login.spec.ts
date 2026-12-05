@@ -47,10 +47,10 @@ test.describe("sign in", () => {
   });
 
   test("returns to the address that was asked", async ({ page }) => {
-    await open(page, "SELLER", "/pedidos?status=aberto#lista");
+    await open(page, "FINANCE", "/aprovacoes?status=aberto#lista");
 
     await expect(heading(page, NOT_AVAILABLE)).toBeVisible();
-    await expect(page).toHaveURL(/\/pedidos\?status=aberto#lista$/);
+    await expect(page).toHaveURL(/\/aprovacoes\?status=aberto#lista$/);
   });
 
   test("never leaves the portal for an address such as //example.com", async ({
@@ -193,8 +193,9 @@ test.describe("session", () => {
     // Every page call now needs a renewal first.
     api.accessTokenLifetime = 10 * 1000;
     api.refresh = 401;
-    await page.goto("/clientes");
-    await signIn(page, "SELLER");
+    // /aprovacoes is a page whose screen does not exist yet.
+    await page.goto("/aprovacoes");
+    await signIn(page, "FINANCE");
 
     await expect(page.getByText(EXPIRED)).toBeVisible();
     await expect(page).toHaveURL(/\/entrar$/);
@@ -202,9 +203,9 @@ test.describe("session", () => {
     await expectNoViolations(page);
 
     api.accessTokenLifetime = 15 * 60 * 1000;
-    await signIn(page, "SELLER");
+    await signIn(page, "FINANCE");
     await expect(heading(page, NOT_AVAILABLE)).toBeVisible();
-    await expect(page).toHaveURL(/\/clientes$/);
+    await expect(page).toHaveURL(/\/aprovacoes$/);
   });
 
   test("stays on the same page after a reload", async ({ page }) => {
@@ -270,15 +271,26 @@ test.describe("access by role", () => {
     await expect(page.getByText("Novo pedido")).toHaveCount(0);
   });
 
+  // Today the customer screens (S2-05), the new order (S2-06), and "Meus
+  // pedidos" (S2-09) are ready: Clientes for the three roles that use them,
+  // "Novo pedido" and "Meus pedidos" for sellers and sales managers, nothing
+  // for ADMIN.
+  const MENU_OF_TODAY: Record<Role, string[]> = {
+    SELLER: ["Novo pedido", "Clientes", "Meus pedidos"],
+    SALES_MANAGER: ["Novo pedido", "Clientes", "Meus pedidos"],
+    FINANCE: ["Clientes"],
+    ADMIN: [],
+  };
   for (const role of Object.keys(PEOPLE) as Role[]) {
-    test(`shows ${role} its name and profile, and no menu item yet`, async ({
+    const items = MENU_OF_TODAY[role];
+    test(`shows ${role} its name and profile, and the menu of today`, async ({
       page,
     }) => {
       await open(page, role);
 
       const sidebar = page.getByRole("complementary");
       await expect(sidebar.getByText(PEOPLE[role].name)).toBeVisible();
-      await expect(sidebar.getByRole("link")).toHaveCount(0);
+      await expect(sidebar.getByRole("link")).toHaveText(items);
       await expect(sidebar.getByText(/^Atualizado em /)).toBeVisible();
     });
   }
@@ -362,7 +374,7 @@ test.describe("sign out", () => {
   test("revokes the session, erases it, and the back button does not reopen the page", async ({
     page,
   }) => {
-    const api = await open(page, "SELLER", "/pedidos");
+    const api = await open(page, "FINANCE", "/aprovacoes");
     // A page of the portal before the one where the person signs out.
     await page
       .getByRole("link", { name: "Voltar para a tela inicial" })

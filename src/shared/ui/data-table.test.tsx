@@ -170,6 +170,34 @@ describe("DataTable", () => {
     expect(onRowClick).not.toHaveBeenCalled();
   });
 
+  it("draws a column's after content in the first cell, after the row button", () => {
+    const onRowClick = vi.fn();
+    const onAction = vi.fn();
+    const [customer, ...rest] = COLUMNS;
+    renderTable({
+      onRowClick,
+      columns: [
+        {
+          ...customer!,
+          after: (row) => (
+            <button onClick={onAction}>Continuar {row.customer}</button>
+          ),
+        },
+        ...rest,
+      ],
+    });
+
+    const after = screen.getByRole("button", { name: "Continuar Cliente 1" });
+    const rowButton = screen.getByRole("button", { name: "Cliente 1" });
+    expect(rowButton).not.toContainElement(after);
+    expect(rowButton.closest("th")).toContainElement(after);
+
+    fireEvent.click(after);
+
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(onRowClick).not.toHaveBeenCalled();
+  });
+
   it("does not open the row from other focusable elements inside it", async () => {
     const user = userEvent.setup();
     const onRowClick = vi.fn();
@@ -257,6 +285,38 @@ describe("DataTable", () => {
 
     expect(bodyRows()).toHaveLength(2);
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  // The hidden column is the last one, so the last shown column is "Total".
+  const LAST_HIDDEN: DataTableColumn<Order>[] = [
+    COLUMNS[0]!,
+    COLUMNS[2]!,
+    COLUMNS[1]!,
+  ];
+
+  it("keeps the space after the last shown column on narrow screens by default", () => {
+    renderTable({ columns: LAST_HIDDEN });
+
+    expect(screen.getByRole("columnheader", { name: "Total" })).not.toHaveClass(
+      "max-desktop-sm:pr-0",
+    );
+    expect(screen.getByText("R$ 1,00").closest("td")).not.toHaveClass(
+      "max-desktop-sm:pr-0",
+    );
+  });
+
+  it("drops the space after the last shown column on narrow screens when asked", () => {
+    renderTable({ columns: LAST_HIDDEN, flushEndWhenNarrow: true });
+
+    expect(screen.getByRole("columnheader", { name: "Total" })).toHaveClass(
+      "max-desktop-sm:pr-0",
+    );
+    expect(screen.getByText("R$ 1,00").closest("td")).toHaveClass(
+      "max-desktop-sm:pr-0",
+    );
+    expect(
+      screen.getByRole("columnheader", { name: "Cliente" }),
+    ).not.toHaveClass("max-desktop-sm:pr-0");
   });
 
   it("hides secondary columns on narrow screens", () => {
