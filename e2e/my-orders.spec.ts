@@ -74,6 +74,35 @@ async function expectNothingScrollsSideways(page: Page) {
   expect(offenders).toEqual([]);
 }
 
+// Each table of the open panel, at its narrowest, must need at least this much
+// less than the width it has: a few pixels are not a margin, because fonts
+// differ between systems (the Linux CI drew 5 px wider than Windows).
+const PANEL_MARGIN = 16;
+
+async function expectPanelTablesWithMargin(page: Page) {
+  const short = await page.getByRole("dialog").evaluate((dialog, margin) => {
+    const found: string[] = [];
+    for (const table of dialog.querySelectorAll("table")) {
+      const area = table.parentElement!;
+      const style = getComputedStyle(area);
+      const has =
+        area.clientWidth -
+        parseFloat(style.paddingLeft) -
+        parseFloat(style.paddingRight);
+      const width = table.style.width;
+      table.style.width = "min-content";
+      const needs = table.getBoundingClientRect().width;
+      table.style.width = width;
+      if (needs > has - margin) {
+        const name = table.querySelector("caption")?.textContent ?? "";
+        found.push(`table "${name}" needs ${needs} of ${has}`);
+      }
+    }
+    return found;
+  }, PANEL_MARGIN);
+  expect(short).toEqual([]);
+}
+
 // The words of the text that are broken across two lines.
 function brokenWords(page: Page, text: string) {
   return page.evaluate((whole) => {
@@ -417,7 +446,7 @@ test.describe("my orders", () => {
   });
 
   for (const width of [360, 375, 390]) {
-    test(`Celular at ${String(width)} px: nothing on the list or in the panel scrolls sideways`, async ({
+    test(`Celular at ${String(width)} px: nothing on the list or in the panel scrolls sideways, and the panel's tables keep a margin`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 800 });
@@ -434,6 +463,7 @@ test.describe("my orders", () => {
           detail.getByRole("table", { name: "Itens do pedido" }),
         ).toBeVisible();
         await expectNothingScrollsSideways(page);
+        await expectPanelTablesWithMargin(page);
         await page.keyboard.press("Escape");
         await expect(detail).toHaveCount(0);
       }

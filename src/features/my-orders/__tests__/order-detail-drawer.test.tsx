@@ -104,6 +104,58 @@ describe("OrderDetailDrawer", () => {
     },
   );
 
+  // Spec: my-orders — "Layout and accessibility of my orders". Below 760 px
+  // the secondary columns hide, and their content shows under the first one.
+  it("Celular: the panel's tables keep their main columns, with the rest under the first", async () => {
+    show(ready(sentDetail));
+    const dialog = await panel("Construtora Maracatu Ltda");
+    const narrowOnly = (text: string, scope: HTMLElement) =>
+      within(scope).getByText(text).closest(".tablet\\:hidden");
+
+    const items = within(dialog).getByRole("table", {
+      name: "Itens do pedido",
+    });
+    for (const header of ["Descrição", "Qtd.", "Preço"]) {
+      expect(
+        within(items).getByRole("columnheader", { name: header }),
+      ).toHaveClass("max-tablet:hidden");
+    }
+    expect(
+      within(items).getByRole("columnheader", { name: "Subtotal" }),
+    ).not.toHaveClass("max-tablet:hidden");
+    const [cabo] = within(items).getAllByRole("row").slice(1);
+    const product = within(cabo!).getAllByRole("cell")[0]!;
+    expect(narrowOnly("Produto", items)).not.toBeNull();
+    for (const text of [
+      "Cabo flexível 2,5 mm² 750 V",
+      "P0012 · rolo 100 m",
+      "50 × R$ 280,00",
+    ]) {
+      expect(narrowOnly(text, product)).not.toBeNull();
+    }
+
+    const receivables = within(dialog).getByRole("table", {
+      name: "Títulos gerados",
+    });
+    for (const header of ["Parcela", "Vencimento"]) {
+      expect(
+        within(receivables).getByRole("columnheader", { name: header }),
+      ).toHaveClass("max-tablet:hidden");
+    }
+    for (const header of ["Valor", "Status"]) {
+      expect(
+        within(receivables).getByRole("columnheader", { name: header }),
+      ).not.toHaveClass("max-tablet:hidden");
+    }
+    const [first] = within(receivables).getAllByRole("row").slice(1);
+    expect(
+      narrowOnly(
+        "Parcela 1/2 · vence 31/12/2026",
+        within(first!).getAllByRole("cell")[0]!,
+      ),
+    ).not.toBeNull();
+  });
+
   it("Sem total do ERP: a draft has no ERP total and no receivable yet", async () => {
     show(ready(draftDetail));
 
