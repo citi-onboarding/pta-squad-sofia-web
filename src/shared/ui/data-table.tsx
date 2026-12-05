@@ -23,6 +23,9 @@ export type DataTableProps<Row> = {
   emptyState: EmptyStateProps;
   loading?: boolean;
   onRowClick?: (row: Row) => void;
+  // Below 1024 px, no space after the last shown column even when hidden
+  // columns follow it. Off by default.
+  flushEndWhenNarrow?: boolean;
 };
 
 const MAX_ROWS = 50;
@@ -45,7 +48,11 @@ const isHiddenWhenNarrow = <Row,>(
   index: number,
 ) => secondary === true && index > 0;
 
-function columnClasses<Row>(columns: DataTableColumn<Row>[], index: number) {
+function columnClasses<Row>(
+  columns: DataTableColumn<Row>[],
+  index: number,
+  flushEndWhenNarrow = false,
+) {
   const column = columns[index]!;
   // The main column holds the keyboard access to the row, so it never hides.
   const isMain = index === 0;
@@ -58,7 +65,8 @@ function columnClasses<Row>(columns: DataTableColumn<Row>[], index: number) {
   const lastShown = columns.findLastIndex(
     (candidate, position) => !isHiddenWhenNarrow(candidate, position),
   );
-  const edge = index === lastShown ? "max-desktop-sm:pr-0" : "";
+  const edge =
+    flushEndWhenNarrow && index === lastShown ? "max-desktop-sm:pr-0" : "";
 
   return `${TEXT_CLASSES[kind]} ${hidden} ${edge}`;
 }
@@ -76,12 +84,17 @@ function ignoreHeldKey(event: KeyboardEvent) {
 
 type TableRowProps<Row> = Pick<
   DataTableProps<Row>,
-  "columns" | "onRowClick"
+  "columns" | "onRowClick" | "flushEndWhenNarrow"
 > & {
   row: Row;
 };
 
-function TableRow<Row>({ row, columns, onRowClick }: TableRowProps<Row>) {
+function TableRow<Row>({
+  row,
+  columns,
+  onRowClick,
+  flushEndWhenNarrow,
+}: TableRowProps<Row>) {
   function open(event: MouseEvent) {
     if (!isRepeatedClick(event)) {
       onRowClick?.(row);
@@ -107,7 +120,7 @@ function TableRow<Row>({ row, columns, onRowClick }: TableRowProps<Row>) {
       onClick={onRowClick ? openFromRow : undefined}
     >
       {columns.map((column, index) => {
-        const className = `border-b border-rule py-md pr-md align-top last:pr-0 ${columnClasses(columns, index)}`;
+        const className = `border-b border-rule py-md pr-md align-top last:pr-0 ${columnClasses(columns, index, flushEndWhenNarrow)}`;
 
         if (index > 0) {
           return (
@@ -155,6 +168,7 @@ export function DataTable<Row>({
   emptyState,
   loading = false,
   onRowClick,
+  flushEndWhenNarrow,
 }: DataTableProps<Row>) {
   if (!loading && rows.length === 0) {
     return <EmptyState {...emptyState} />;
@@ -174,7 +188,7 @@ export function DataTable<Row>({
                 <th
                   key={column.key}
                   scope="col"
-                  className={`border-b-2 border-primary pr-md pb-2.5 text-eyebrow text-muted last:pr-0 ${columnClasses(columns, index)}`}
+                  className={`border-b-2 border-primary pr-md pb-2.5 text-eyebrow text-muted last:pr-0 ${columnClasses(columns, index, flushEndWhenNarrow)}`}
                 >
                   {column.header}
                 </th>
@@ -188,7 +202,7 @@ export function DataTable<Row>({
                     {columns.map((column, index) => (
                       <td
                         key={column.key}
-                        className={`border-b border-rule py-md pr-md last:pr-0 ${columnClasses(columns, index)}`}
+                        className={`border-b border-rule py-md pr-md last:pr-0 ${columnClasses(columns, index, flushEndWhenNarrow)}`}
                       >
                         <Skeleton />
                       </td>
@@ -203,6 +217,7 @@ export function DataTable<Row>({
                       row={row}
                       columns={columns}
                       onRowClick={onRowClick}
+                      flushEndWhenNarrow={flushEndWhenNarrow}
                     />
                   ))}
           </tbody>

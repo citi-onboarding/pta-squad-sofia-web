@@ -131,6 +131,8 @@ export function OrdersTable({
         getRowKey={(order) => order.id}
         loading={loading}
         onRowClick={(order) => onOpen(order.id)}
+        // "Ações" is hidden on a phone, so "Status" ends the row there.
+        flushEndWhenNarrow
         emptyState={{
           title: "Você ainda não fez pedidos",
           description:
