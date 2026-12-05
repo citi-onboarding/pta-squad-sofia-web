@@ -12,7 +12,7 @@ import { PEOPLE } from "./simulated-api";
 // The S2-09 list and detail of one's own orders. Each person sees only their
 // own orders, as the API's owner rule; another person's order is a 404. The
 // portal's own schemas, made strict where they cover the whole answer, check
-// each answer.
+// each answer. Register it after the S2-06 simulation, which answers the rest.
 type Role = keyof typeof PEOPLE;
 type Detail = z.infer<typeof orderDetailSchema> &
   Pick<z.infer<typeof orderSchema>, "contentVersion" | "availableCents"> & {
@@ -228,19 +228,9 @@ export class SimulatedMyOrders {
     if (id === undefined) return this.list(route, url.searchParams);
 
     const order = this.mine().find((candidate) => candidate.id === id);
-    if (order === undefined) {
-      return route.fulfill({
-        status: 404,
-        contentType: "application/problem+json",
-        body: JSON.stringify({
-          type: "about:blank",
-          title: "Not Found",
-          status: 404,
-          detail: "Simulated.",
-          code: "order_not_found",
-        }),
-      });
-    }
+    // Not one of this person's orders here: the S2-06 simulation answers it
+    // (a draft the editor created there, or a 404 for anything else).
+    if (order === undefined) return route.fallback();
     orderDetailSchema.parse(order);
     return route.fulfill({ json: order });
   }
