@@ -13,7 +13,12 @@ The portal SHALL show exactly the orders the API returns for the signed-in
 person and SHALL never show orders kept from a previous session. When the API
 returns no order, with or without filters, it SHALL show "Você ainda não fez
 pedidos" with "Buscar cliente", which goes to `/clientes` (task owner,
-2026-12-04).
+2026-12-04). Below 1024 px the list SHALL keep only the customer, total, and
+status columns: the customer column SHALL show the legal name, breaking only
+between words, with the code, the creation date, and the ERP order number under
+it, and, for a draft, "Continuar" on a line of its own, its word whole on one
+line. From 1024 px the list SHALL show every column, as above (task owner,
+2026-12-05).
 
 #### Scenario: Lista
 
@@ -24,6 +29,11 @@ pedidos" with "Buscar cliente", which goes to `/clientes` (task owner,
 
 - **WHEN** Patrícia activates "Continuar" on her draft
 - **THEN** the portal goes to `/pedidos/<id>/editar` and the detail panel does not open
+
+#### Scenario: Lista no celular
+
+- **WHEN** Patrícia opens `/pedidos` below 1024 px
+- **THEN** the list shows the columns Cliente, Total, and Status; the customer column shows "Supermercado Boa Vista Ltda" broken only between words, the code, the date, and the ERP number under it, and "Continuar" whole on a line of its own for the draft; and from 1024 px the columns Data, Nº do ERP, and Ações are back
 
 #### Scenario: Só os meus
 
@@ -93,9 +103,13 @@ status history, oldest first, each with day/month and time in Recife, who made
 it ("sistema" when the system did), the change, and the reason when there is
 one; and the receivables the ERP issued for the order with number, installment,
 amount, due date, and status, or a line saying there are none yet. The panel
-SHALL keep the focus inside while open and SHALL close on its close button, on
-Escape, or by going back to `/pedidos`, returning to the list with the same
-filters. Opening `/pedidos/<id>` directly, or reloading it, SHALL show the list
+SHALL cover the whole screen, the portal's top bar and tab bar included, SHALL
+take the focus when it opens and keep it inside while open, and SHALL close on
+its close button, on Escape, on a tap outside it, or by going back to
+`/pedidos`, returning to the list with the same filters and the focus where it
+was. Once closed, no part of the page SHALL stay hidden from assistive
+technology or blocked, and no focused element SHALL ever be inside a part
+hidden from assistive technology (task owner, 2026-12-05). Opening `/pedidos/<id>` directly, or reloading it, SHALL show the list
 with the panel open. When the API answers that the order does not exist for
 this person, the panel SHALL show "Pedido não encontrado".
 
@@ -113,6 +127,16 @@ this person, the panel SHALL show "Pedido não encontrado".
 
 - **WHEN** the panel is open and Patrícia presses Tab repeatedly
 - **THEN** the focus stays inside the panel
+
+#### Scenario: Painel por cima
+
+- **WHEN** the panel is open at 390 px and Patrícia taps its close button, or taps where the tab bar is
+- **THEN** the close button is not covered by the top bar, the tap on the tab bar area closes the panel without following or focusing the tab, and the page stays at `/pedidos` with the same filters
+
+#### Scenario: Página livre depois de fechar
+
+- **WHEN** Patrícia opens the panel and closes it with Escape, with its close button, or with a tap on the tab bar area
+- **THEN** the focus entered the panel when it opened and goes back to the row that opened it, no part of the page stays hidden from assistive technology or blocked, and the browser reports no focused element inside a hidden part
 
 #### Scenario: Endereço
 
@@ -136,14 +160,21 @@ this person, the panel SHALL show "Pedido não encontrado".
 
 ### Requirement: Layout and accessibility of my orders
 
-At 390 px the list and the panel SHALL have no horizontal scroll, and the
-screen with the panel open or closed SHALL have no accessibility violation found
-by axe (WCAG 2.1 A and AA).
+At 360, 375, and 390 px nothing on the list or in the panel SHALL scroll
+sideways: not the page, not any table, not the panel. On a phone (below 760 px)
+the "Atualizado em" badge SHALL appear once, in the portal's top bar, and not in
+the list header. The screen with the panel open or closed SHALL have no
+accessibility violation found by axe (WCAG 2.1 A and AA).
 
 #### Scenario: Celular
 
-- **WHEN** Patrícia uses the list and opens the panel at 390 px
-- **THEN** neither the page nor the panel scrolls sideways
+- **WHEN** Patrícia uses the list and opens the panel at 360, 375, and 390 px
+- **THEN** neither the page, nor any table, nor the panel scrolls sideways
+
+#### Scenario: Atualizado uma vez
+
+- **WHEN** Patrícia opens `/pedidos` at 390 px
+- **THEN** "Atualizado em" appears once, in the top bar; and at 1280 px it appears in the list header
 
 #### Scenario: Acessibilidade
 
