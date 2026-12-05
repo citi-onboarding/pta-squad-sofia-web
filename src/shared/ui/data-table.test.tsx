@@ -287,6 +287,38 @@ describe("DataTable", () => {
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
+  // The hidden column is the last one, so the last shown column is "Total".
+  const LAST_HIDDEN: DataTableColumn<Order>[] = [
+    COLUMNS[0]!,
+    COLUMNS[2]!,
+    COLUMNS[1]!,
+  ];
+
+  it("keeps the space after the last shown column on narrow screens by default", () => {
+    renderTable({ columns: LAST_HIDDEN });
+
+    expect(screen.getByRole("columnheader", { name: "Total" })).not.toHaveClass(
+      "max-desktop-sm:pr-0",
+    );
+    expect(screen.getByText("R$ 1,00").closest("td")).not.toHaveClass(
+      "max-desktop-sm:pr-0",
+    );
+  });
+
+  it("drops the space after the last shown column on narrow screens when asked", () => {
+    renderTable({ columns: LAST_HIDDEN, flushEndWhenNarrow: true });
+
+    expect(screen.getByRole("columnheader", { name: "Total" })).toHaveClass(
+      "max-desktop-sm:pr-0",
+    );
+    expect(screen.getByText("R$ 1,00").closest("td")).toHaveClass(
+      "max-desktop-sm:pr-0",
+    );
+    expect(
+      screen.getByRole("columnheader", { name: "Cliente" }),
+    ).not.toHaveClass("max-desktop-sm:pr-0");
+  });
+
   it("hides secondary columns on narrow screens", () => {
     renderTable();
 
