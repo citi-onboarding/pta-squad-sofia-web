@@ -15,7 +15,8 @@ returns no order, with or without filters, it SHALL show "Você ainda não fez
 pedidos" with "Buscar cliente", which goes to `/clientes` (task owner,
 2026-12-04). Below 1024 px the list SHALL keep only the customer, total, and
 status columns: the customer column SHALL show the legal name, breaking only
-between words, with the code, the creation date, and the ERP order number under
+between words, and inside a word only when that word alone does not fit, never
+breaking a word that fits, with the code, the creation date, and the ERP order number under
 it, and, for a draft, "Continuar" on a line of its own, its word whole on one
 line. From 1024 px the list SHALL show every column, as above (task owner,
 2026-12-05).
@@ -34,6 +35,11 @@ line. From 1024 px the list SHALL show every column, as above (task owner,
 
 - **WHEN** Patrícia opens `/pedidos` below 1024 px
 - **THEN** the list shows the columns Cliente, Total, and Status; the customer column shows "Supermercado Boa Vista Ltda" broken only between words, the code, the date, and the ERP number under it, and "Continuar" whole on a line of its own for the draft; and from 1024 px the columns Data, Nº do ERP, and Ações are back
+
+#### Scenario: Nome com palavra longa
+
+- **WHEN** Patrícia opens `/pedidos` at 360 px and one of her orders, of R$ 150.000,00, is to "Eletrometalúrgica Nordestina Ltda"
+- **THEN** nothing scrolls sideways, "Eletrometalúrgica" may break inside because it does not fit alone, and "Nordestina" and "Ltda" stay whole
 
 #### Scenario: Só os meus
 
@@ -130,8 +136,9 @@ this person, the panel SHALL show "Pedido não encontrado".
 
 #### Scenario: Painel por cima
 
-On a phone the panel takes the whole screen, so the tab bar is under it
-(task owner, 2026-12-05).
+On a phone the panel takes the whole screen, so the tab bar is under it. This
+follows from the panel covering the bars (task owner, 2026-12-05): on a phone
+the panel cannot be closed through the tab bar.
 
 - **WHEN** the panel is open at 390 px and Patrícia taps where the tab bar is, then taps its close button
 - **THEN** the first tap neither follows nor focuses the tab and the panel stays open; the close button is not covered by the top bar and closes the panel, and the page stays at `/pedidos` with the same filters
