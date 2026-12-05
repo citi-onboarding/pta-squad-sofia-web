@@ -44,8 +44,8 @@
 
 ## 7. Panel tables with a real margin (CI on Linux, 2026-12-05)
 
-- [ ] 7.1 Reproduce the CI failure ("Celular at 360 px": the panel `362 > 360`) in the official Playwright Docker image, without `.env`
-- [ ] 7.2 Red: developer writes the panel test (secondary columns hidden below 760 px, their content under the first column) and the end-to-end check of at least 16 px left by each panel table at 360, 375, and 390 px; run them and confirm they fail, also on Windows
-- [ ] 7.3 Green: the panel's tables follow the list's pattern below 760 px
-- [ ] 7.4 Refactor if needed; break proof for a hidden column shown again on a phone
-- [ ] 7.5 Run the whole end-to-end suite in the Playwright Docker image, the gates in a clean worktree without `.env`, and `openspec validate add-my-orders --strict`; update `docs/changes/add-my-orders.md`
+- [x] 7.1 Reproduce the CI failure ("Celular at 360 px": the panel `362 > 360`) in the official Playwright Docker image, without `.env`
+- [x] 7.2 Red: developer writes the panel test (secondary columns hidden below 760 px, their content under the first column) and the end-to-end check of at least 16 px left by each panel table at 360, 375, and 390 px; run them and confirm they fail, also on Windows
+- [x] 7.3 Green: the panel's tables follow the list's pattern below 760 px
+- [x] 7.4 Refactor if needed; break proof for a hidden column shown again on a phone
+- [x] 7.5 Run the whole end-to-end suite in the Playwright Docker image, the gates in a clean worktree without `.env`, and `openspec validate add-my-orders --strict`; update `docs/changes/add-my-orders.md`

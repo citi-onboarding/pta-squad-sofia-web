@@ -33,6 +33,14 @@ happened to each order in the ERP.
   `z-20`). Its tables have no scrolling wrapper: the unit goes under the
   description. On a phone, the panel's sides are 16 px and its cells are 8 px
   apart.
+- Below 760 px the panel's tables follow the list's pattern: the items keep
+  "Produto" (the description, with "<code> · <unit>" and "<quantity> × <unit
+  price>" under it) and "Subtotal"; the receivables keep "Número" (with
+  "Parcela <installment> · vence <due date>" under it), "Valor", and "Status".
+  From 760 px they show every column, as before. Which columns are secondary
+  and the words under the first column are the developer's choice for this
+  fix, following the task owner's rule (the panel as the other tables, at
+  least 16 px left at 360 px).
 - Below 1024 px the list keeps Cliente, Total, and Status. "Data",
   "Nº do ERP", and "Ações" are secondary columns. The customer cell shows the
   code, the date, and the ERP number under the name. "Continuar" sits on a
@@ -122,46 +130,56 @@ happened to each order in the ERP.
 
 ## Validations executed
 
-Run on 2026-12-05 in a clean worktree with no `.env`, at commit `7007ec3`
+Run on 2026-12-05 in a clean worktree with no `.env`, at commit `77c89bc`
 (the last code commit; later commits change only documentation). Every
 command exited with code 0.
 
 - `pnpm format:check`: "All matched files use Prettier code style!"
 - `pnpm verify` (typecheck, lint, `pnpm test`, `pnpm spec:validate`,
-  `pnpm skills:check`): "Test Files 72 passed (72), Tests 1515 passed (1515)".
+  `pnpm skills:check`): "Test Files 72 passed (72), Tests 1516 passed (1516)".
   OpenSpec printed "Totals: 7 passed, 0 failed (7 items)". The other checks
   printed no error.
-- `pnpm test:coverage`: "Tests 1515 passed (1515)"; all files 98.7%
+- `pnpm test:coverage`: "Tests 1516 passed (1516)"; all files 98.7%
   statements, 96.69% branches, 98.14% functions, 99.31% lines.
-- `pnpm build`: "built in 932ms", no error.
-- `pnpm test:e2e`: "161 passed", "6 skipped" (`real-api.spec.ts`, which runs
-  only with real credentials). This includes the 24 tests of
+- `pnpm build`: "built in 1.04s", no error.
+- `pnpm test:e2e` on Windows: "161 passed", "6 skipped" (`real-api.spec.ts`,
+  which runs only with real credentials). This includes the 24 tests of
   `e2e/my-orders.spec.ts`.
+- The whole end-to-end suite in the official Playwright image
+  (`mcr.microsoft.com/playwright:v1.65.1-noble`, Linux, the project's
+  Playwright 1.65.1, `CI=1`, no retries, no `.env`): "161 passed", "6
+  skipped". Before the fix, the same image reproduced the CI failure: the
+  panel `362 > 360` at 360 px.
+- Measured at 360 px after the fix, at its narrowest: the receivables table
+  needs 207 px of 328 on Linux (206 on Windows), and the items table 153 px
+  on both.
 - `openspec validate add-my-orders --strict`: "Change 'add-my-orders' is
   valid".
 - Break proofs, each reverted after the run:
 
-  | Change made to the code                        | Test that failed                                                                |
-  | ---------------------------------------------- | ------------------------------------------------------------------------------- |
-  | `button` removed from the `DataTable` controls | "Continuar"                                                                     |
-  | `status` removed from the list key             | the key tests and "Filtros"                                                     |
-  | Escape ignored in the panel                    | "Fecha no Esc" (panel and page)                                                 |
-  | Drawer made non-modal                          | "Foco preso"                                                                    |
-  | Query cache kept at sign-out                   | the "Só os meus" end-to-end test                                                |
-  | Panel without its layer above the bars         | "Painel por cima"; closing with "Fechar"                                        |
-  | "Ações" shown on a phone                       | the phone list; "Celular" at 360, 375, 390 px                                   |
-  | List badge shown on a phone                    | "Atualizado uma vez"                                                            |
-  | Full-size "Continuar" under the customer       | "Celular" at 360 px                                                             |
-  | Panel sides back to 20 px                      | "Celular" at 360 px                                                             |
-  | `DataTable` without the `after` slot           | its test and the page tests                                                     |
-  | Name without width 0 below 1024 px             | "Nome com palavra longa" (348 > 320 px)                                         |
-  | Name with `word-break: break-all`              | "Lista no celular" and "Nome com palavra longa"                                 |
-  | "Continuar" with 16 px sides under the name    | "Nome com palavra longa" (323 > 320 px)                                         |
-  | The list without `flushEndWhenNarrow`          | "Nome com palavra longa" (323 > 320 px)                                         |
-  | The edge removed in every table, as before     | "Outras tabelas como antes" at 360 and 390 px, and the `DataTable` default test |
+  | Change made to the code                        | Test that failed                                                                                                |
+  | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+  | `button` removed from the `DataTable` controls | "Continuar"                                                                                                     |
+  | `status` removed from the list key             | the key tests and "Filtros"                                                                                     |
+  | Escape ignored in the panel                    | "Fecha no Esc" (panel and page)                                                                                 |
+  | Drawer made non-modal                          | "Foco preso"                                                                                                    |
+  | Query cache kept at sign-out                   | the "Só os meus" end-to-end test                                                                                |
+  | Panel without its layer above the bars         | "Painel por cima"; closing with "Fechar"                                                                        |
+  | "Ações" shown on a phone                       | the phone list; "Celular" at 360, 375, 390 px                                                                   |
+  | List badge shown on a phone                    | "Atualizado uma vez"                                                                                            |
+  | Full-size "Continuar" under the customer       | "Celular" at 360 px                                                                                             |
+  | Panel sides back to 20 px                      | "Celular" at 360 px                                                                                             |
+  | `DataTable` without the `after` slot           | its test and the page tests                                                                                     |
+  | Name without width 0 below 1024 px             | "Nome com palavra longa" (348 > 320 px)                                                                         |
+  | Name with `word-break: break-all`              | "Lista no celular" and "Nome com palavra longa"                                                                 |
+  | "Continuar" with 16 px sides under the name    | "Nome com palavra longa" (323 > 320 px)                                                                         |
+  | The list without `flushEndWhenNarrow`          | "Nome com palavra longa" (323 > 320 px)                                                                         |
+  | The edge removed in every table, as before     | "Outras tabelas como antes" at 360 and 390 px, and the `DataTable` default test                                 |
+  | Panel: every secondary column shown on a phone | "Celular" at 360, 375, and 390 px, on Linux and Windows (at 390 px the receivables need 350 of 358 px on Linux) |
+  | Panel: only "Vencimento" shown on a phone      | the panel's "Celular" unit test (the end-to-end test passes: that column alone still leaves the margin)         |
 
-  The proofs before `7007ec3` ran on the commit where each was added; the last
-  two ran at `7007ec3`.
+  The proofs before `7007ec3` ran on the commit where each was added; the
+  `DataTable` ones ran at `7007ec3`, and the panel ones at `77c89bc`.
 
 ## Related artifacts
 
@@ -193,9 +211,16 @@ that filter and the order's panel.
   open. The end-to-end tests turn it on through CDP (`Accessibility.enable`)
   and read the browser log. The warning came from the tab bar, which sat above
   the panel and took the focus while `#root` was `aria-hidden`.
+- Fonts differ between systems: the Linux CI drew the panel's receivables
+  table 5 px wider than Windows, and a fit of 3 px on Windows scrolled
+  sideways in CI. The end-to-end test therefore measures each panel table at
+  its narrowest (`width: min-content`) and requires 16 px less than the width
+  it has, so a tight fit fails on Windows too. The Playwright image reproduces
+  the CI fonts locally.
 - At 360 px the list fits with 0 to a few pixels to spare with a total of
-  R$ 150.000,00 and a word that alone does not fit. A total of R$ 1.000.000,00
-  or more was not measured.
+  R$ 150.000,00 and a word that alone does not fit; it passes in the Linux
+  image too. It has no margin check like the panel's. A total of
+  R$ 1.000.000,00 or more was not measured.
 - The new end-to-end test "Outras tabelas como antes" first looked at every
   row of the profile, including the overdue table, whose last column has had
   no space after it since S2-01; it was corrected (in its own commit) to look
