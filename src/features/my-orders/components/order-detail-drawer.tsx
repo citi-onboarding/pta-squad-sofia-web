@@ -53,9 +53,11 @@ export function OrderDetailDrawer({
       }}
     >
       <Drawer.Portal>
-        <Drawer.Backdrop className="fixed inset-0 bg-scrim" />
-        <Drawer.Viewport className="fixed inset-0 flex justify-end">
-          <Drawer.Popup className="flex h-full w-full flex-col gap-lg overflow-y-auto bg-surface px-page-x-mobile py-xl shadow-float tablet:w-144 tablet:px-xl">
+        {/* Above the portal's top bar and tab bar (z-20), so they cannot take a
+            tap or the focus while the page is hidden. */}
+        <Drawer.Backdrop className="fixed inset-0 z-30 bg-scrim" />
+        <Drawer.Viewport className="fixed inset-0 z-30 flex justify-end">
+          <Drawer.Popup className="flex h-full w-full flex-col gap-lg overflow-y-auto bg-surface px-md py-xl shadow-float tablet:w-144 tablet:px-xl">
             <Content view={view} onRetry={onRetry} />
           </Drawer.Popup>
         </Drawer.Viewport>
@@ -178,7 +180,9 @@ function erpTotalText(erpTotalCents: number, differenceCents: number) {
   return `${registered}, ${formatCents(Math.abs(differenceCents))} ${side} que o portal`;
 }
 
-const CELL = "px-xs py-xs text-left align-top break-words";
+// At 360 px the panel leaves 328 px: 8 px between cells and none after the
+// last keep the receivables table (325 px) inside it.
+const CELL = "py-xs pr-sm text-left align-top break-words last:pr-0";
 
 function Items({ order }: { order: OrderDetail }) {
   return (

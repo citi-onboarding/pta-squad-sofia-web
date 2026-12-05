@@ -10,6 +10,9 @@ export type DataTableColumn<Row> = {
   render: (row: Row) => ReactNode;
   align?: "left" | "right";
   secondary?: boolean;
+  // Only in the first column: drawn in its cell after the row button, for a
+  // control of the row that must not sit inside that button.
+  after?: (row: Row) => ReactNode;
 };
 
 export type DataTableProps<Row> = {
@@ -37,16 +40,27 @@ const TEXT_CLASSES = {
   other: "text-left wrap-break-word",
 } as const;
 
-function columnClasses<Row>(
-  { align, secondary }: DataTableColumn<Row>,
+const isHiddenWhenNarrow = <Row,>(
+  { secondary }: DataTableColumn<Row>,
   index: number,
-) {
+) => secondary === true && index > 0;
+
+function columnClasses<Row>(columns: DataTableColumn<Row>[], index: number) {
+  const column = columns[index]!;
   // The main column holds the keyboard access to the row, so it never hides.
   const isMain = index === 0;
-  const kind = align === "right" ? "value" : isMain ? "main" : "other";
-  const hidden = secondary && !isMain ? "max-desktop-sm:hidden" : "";
+  const kind = column.align === "right" ? "value" : isMain ? "main" : "other";
+  const hidden = isHiddenWhenNarrow(column, index)
+    ? "max-desktop-sm:hidden"
+    : "";
+  // Below 1024 px the last shown column keeps no space after it, as the last
+  // column does, even when hidden columns follow it.
+  const lastShown = columns.findLastIndex(
+    (candidate, position) => !isHiddenWhenNarrow(candidate, position),
+  );
+  const edge = index === lastShown ? "max-desktop-sm:pr-0" : "";
 
-  return `${TEXT_CLASSES[kind]} ${hidden}`;
+  return `${TEXT_CLASSES[kind]} ${hidden} ${edge}`;
 }
 
 // A second click of a double click, or Enter held down, chooses nothing new.
@@ -93,7 +107,7 @@ function TableRow<Row>({ row, columns, onRowClick }: TableRowProps<Row>) {
       onClick={onRowClick ? openFromRow : undefined}
     >
       {columns.map((column, index) => {
-        const className = `border-b border-rule py-md pr-md align-top last:pr-0 ${columnClasses(column, index)}`;
+        const className = `border-b border-rule py-md pr-md align-top last:pr-0 ${columnClasses(columns, index)}`;
 
         if (index > 0) {
           return (
@@ -125,6 +139,7 @@ function TableRow<Row>({ row, columns, onRowClick }: TableRowProps<Row>) {
             ) : (
               column.render(row)
             )}
+            {column.after?.(row)}
           </th>
         );
       })}
@@ -159,7 +174,7 @@ export function DataTable<Row>({
                 <th
                   key={column.key}
                   scope="col"
-                  className={`border-b-2 border-primary pr-md pb-2.5 text-eyebrow text-muted last:pr-0 ${columnClasses(column, index)}`}
+                  className={`border-b-2 border-primary pr-md pb-2.5 text-eyebrow text-muted last:pr-0 ${columnClasses(columns, index)}`}
                 >
                   {column.header}
                 </th>
@@ -173,7 +188,7 @@ export function DataTable<Row>({
                     {columns.map((column, index) => (
                       <td
                         key={column.key}
-                        className={`border-b border-rule py-md pr-md last:pr-0 ${columnClasses(column, index)}`}
+                        className={`border-b border-rule py-md pr-md last:pr-0 ${columnClasses(columns, index)}`}
                       >
                         <Skeleton />
                       </td>

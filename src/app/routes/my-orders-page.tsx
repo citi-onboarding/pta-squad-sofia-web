@@ -108,7 +108,10 @@ export function MyOrdersPage({ apiClient }: MyOrdersPageProps) {
         title="Meus pedidos"
         actions={
           lastSyncAt === undefined ? null : (
-            <LastSyncBadge lastSyncAt={lastSyncAt} />
+            // On a phone the portal's top bar already shows it.
+            <span className="max-tablet:hidden">
+              <LastSyncBadge lastSyncAt={lastSyncAt} />
+            </span>
           )
         }
       />
