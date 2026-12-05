@@ -21,6 +21,27 @@ export type OrdersTableProps = {
   onPageChange: (page: number) => void;
 };
 
+function ContinueButton({
+  onClick,
+  compact = false,
+}: {
+  onClick: () => void;
+  compact?: boolean;
+}) {
+  return (
+    // The S2-01 Button wraps anywhere; "Continuar" stays whole. Under the
+    // customer it sets that column's width, so it is 8 px narrower there: at
+    // 360 px the three columns then fit (task owner, 2026-12-05).
+    <Button
+      variant="secondary"
+      className={`whitespace-nowrap ${compact ? "px-md!" : ""}`}
+      onClick={onClick}
+    >
+      Continuar
+    </Button>
+  );
+}
+
 function columns(
   onContinue: (id: string) => void,
 ): DataTableColumn<ListedOrder>[] {
@@ -28,12 +49,29 @@ function columns(
     {
       key: "customer",
       header: "Cliente",
-      render: ({ customer }) => (
+      // Below 1024 px the date, ERP number, and actions columns go away, so
+      // they show here, as in the S2-05 tables (task owner, 2026-12-05).
+      render: ({ customer, createdAt, erpOrderNumber }) => (
         <span className="flex flex-col">
-          <span>{customer.legalName}</span>
-          <span className="text-small text-muted">{customer.code}</span>
+          {/* Breaks only between words; a long word widens the column. */}
+          <span className="wrap-break-word">{customer.legalName}</span>
+          <span className="text-small font-normal text-muted">
+            {customer.code}
+            <span className="desktop-sm:hidden">
+              {` · ${formatRecifeDate(createdAt)}`}
+              {erpOrderNumber === null
+                ? ""
+                : ` · ERP ${String(erpOrderNumber)}`}
+            </span>
+          </span>
         </span>
       ),
+      after: ({ id, status }) =>
+        status === "DRAFT" ? (
+          <span className="mt-sm flex desktop-sm:hidden">
+            <ContinueButton compact onClick={() => onContinue(id)} />
+          </span>
+        ) : null,
     },
     {
       key: "createdAt",
@@ -61,11 +99,10 @@ function columns(
     {
       key: "actions",
       header: "Ações",
+      secondary: true,
       render: ({ id, status }) =>
         status === "DRAFT" ? (
-          <Button variant="secondary" onClick={() => onContinue(id)}>
-            Continuar
-          </Button>
+          <ContinueButton onClick={() => onContinue(id)} />
         ) : null,
     },
   ];

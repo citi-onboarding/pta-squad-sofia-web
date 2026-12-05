@@ -119,8 +119,9 @@ a higher layer, so they cover both bars. Before, the top bar covered "Fechar" at
 focused tab link sat inside a hidden `#root` (Chrome: "Blocked aria-hidden on an
 element because its descendant retained focus"). On a phone the panel takes the
 whole screen, so a tap where the tab bar is lands on the panel itself; on a wide
-screen a click on the backdrop closes it. The viewport around the popup lets
-pointer events through, so they reach the backdrop (task owner, 2026-12-05). Rejected:
+screen a click on the backdrop closes it (task owner, 2026-12-05). On a phone
+the panel's side padding is 16 px and its table cells are 8 px apart, so at 360
+px the receivables table (325 px) fits in the 328 px left. Rejected:
 keeping the bars usable with a non-modal panel (a screen reader would reach the
 page behind it).
 
