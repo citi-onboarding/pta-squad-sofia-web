@@ -22,7 +22,8 @@ See proposal.md for the motivation.
 
 **Non-Goals:**
 
-- Any change to the S2-01 shared components or to the `orders` feature.
+- Any change to the S2-01 shared components or to the `orders` feature, except
+  the optional slot of `DataTable` described below (task owner, 2026-12-05).
 - Showing actions (send, cancel) in the panel: S2-07 and S2-08.
 
 ## Decisions
@@ -93,6 +94,39 @@ Closing through Base UI calls the page's close callback, which changes the
 address. The items, history, and receivables are lists of definitions and small
 tables that wrap within the panel width.
 
+### List below 1024 px
+
+Below 1024 px "Data", "Nº do ERP", and "Ações" are secondary columns, hidden as
+the S2-05 tables do; the customer cell shows the code, the date, and the ERP
+number under the name, only below 1024 px. The name breaks only between words
+(`overflow-wrap: break-word`, not the `anywhere` of the table's main column),
+so a long word widens the column instead of breaking. Measured at 360 px (320
+px of content): longest word 100 + largest total 96 + widest badge word 90 +
+two 16 px gaps = 318.
+
+"Continuar" cannot sit inside the row button that fills the first cell, so
+`DataTable` gains an optional `after` render on its columns, drawn in the first
+cell after the row button; a click on it does not open the row, as any control.
+Only below 1024 px; from 1024 px the "Ações" column shows it, so the button
+exists twice in the DOM and CSS shows one (task owner, 2026-12-05). Rejected:
+"Continuar" under the status badge (not where the task owner asked).
+
+### Panel above the portal's bars
+
+The layout's top bar and tab bar are `z-20`; the panel's backdrop and popup get
+a higher layer, so they cover both bars. Before, the top bar covered "Fechar" at
+390 px and the tab bar took taps while the page was `aria-hidden`, so the
+focused tab link sat inside a hidden `#root` (Chrome: "Blocked aria-hidden on an
+element because its descendant retained focus"). A tap where the tab bar is now
+lands on the backdrop and closes the panel (task owner, 2026-12-05). Rejected:
+keeping the bars usable with a non-modal panel (a screen reader would reach the
+page behind it).
+
+### "Atualizado em" once on a phone
+
+Below 760 px the layout's top bar already shows the badge, so the list header
+hides its own there (`max-tablet:hidden`).
+
 ### Dates in Recife
 
 `src/shared/lib/datetime.ts` gains `formatRecifeDate(iso)` (dd/mm/yyyy) and
@@ -108,10 +142,9 @@ there is no ERP total (task owner, 2026-12-04).
 
 ## Risks / Trade-offs
 
-- [The page remounts when the path changes between `/pedidos` and
-  `/pedidos/:id`, since they are two routes of the map] → the list comes from the
-  query cache, so it does not flash; the focus returns to the body. Acceptable for
-  this task.
+- [`/pedidos` and `/pedidos/:id` are two routes of the map] → React keeps the
+  same page between them (checked in the browser: closing returns the focus to
+  the row that opened the panel).
 - [S2-07 and S2-08 may add fields to `GET /api/v1/orders/:id`] → the detail
   schema is not strict, so new fields are ignored.
 - [Receivable statuses come as ERP words] → `PAGO`, `EM_ABERTO`, and `VENCIDO`
