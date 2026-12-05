@@ -41,14 +41,100 @@ async function expectNoViolations(page: Page) {
   expect(violations).toEqual([]);
 }
 
-async function expectNoSidewaysScroll(page: Page) {
-  const overflows = await page.evaluate(() =>
-    [
-      document.documentElement,
-      ...document.querySelectorAll('[role="dialog"]'),
-    ].map((area) => area.scrollWidth - area.clientWidth),
-  );
-  for (const overflow of overflows) expect(overflow).toBeLessThanOrEqual(0);
+// The page, every table (and the area around it), the panel, and anything that
+// scrolls by itself: none may be wider than its box.
+async function expectNothingScrollsSideways(page: Page) {
+  const offenders = await page.evaluate(() => {
+    const found: string[] = [];
+    const wide = (element: Element, label: string) => {
+      if (element.scrollWidth > element.clientWidth + 1) {
+        found.push(`${label}: ${element.scrollWidth} > ${element.clientWidth}`);
+      }
+    };
+    wide(document.documentElement, "page");
+    for (const table of document.querySelectorAll("table")) {
+      const label = `table "${table.querySelector("caption")?.textContent ?? ""}"`;
+      const area = table.parentElement ?? document.body;
+      wide(area, `${label} area`);
+      if (table.getBoundingClientRect().width > area.clientWidth + 1) {
+        found.push(`${label} is wider than its area`);
+      }
+    }
+    for (const panel of document.querySelectorAll('[role="dialog"]')) {
+      wide(panel, "panel");
+    }
+    for (const element of document.querySelectorAll("body *")) {
+      const { overflowX } = getComputedStyle(element);
+      if (overflowX === "auto" || overflowX === "scroll") {
+        wide(element, `${element.tagName.toLowerCase()} that scrolls`);
+      }
+    }
+    return found;
+  });
+  expect(offenders).toEqual([]);
+}
+
+// Each word of the text is on one line: a word broken in two has two boxes.
+async function expectWordsWhole(page: Page, text: string) {
+  const broken = await page.evaluate((whole) => {
+    const walker = document.createTreeWalker(
+      document.body,
+      NodeFilter.SHOW_TEXT,
+    );
+    const found: string[] = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const content = node.textContent ?? "";
+      if (!content.includes(whole)) continue;
+      const element = node.parentElement;
+      if (!element || element.getClientRects().length === 0) continue;
+      let start = content.indexOf(whole);
+      for (const word of whole.split(" ")) {
+        const range = document.createRange();
+        range.setStart(node, start);
+        range.setEnd(node, start + word.length);
+        if (range.getClientRects().length !== 1) found.push(word);
+        start += word.length + 1;
+      }
+    }
+    return found;
+  }, text);
+  expect(broken).toEqual([]);
+}
+
+// Chrome reports a focused element inside an aria-hidden part only while its
+// accessibility tree is on, as with DevTools open or a screen reader.
+async function watchHiddenFocus(page: Page) {
+  const warnings: string[] = [];
+  const session = await page.context().newCDPSession(page);
+  await session.send("Log.enable");
+  await session.send("Accessibility.enable");
+  session.on("Log.entryAdded", ({ entry }) => {
+    if (entry.text.includes("Blocked aria-hidden")) warnings.push(entry.text);
+  });
+  page.on("console", (message) => {
+    if (message.text().includes("Blocked aria-hidden")) {
+      warnings.push(message.text());
+    }
+  });
+  return warnings;
+}
+
+// Nothing blocked, and nothing hidden from assistive technology that a person
+// could reach.
+async function expectPageFree(page: Page) {
+  const blocked = await page.evaluate(() => {
+    const reachable =
+      'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])';
+    return [
+      ...[...document.querySelectorAll("[inert], [data-base-ui-inert]")].map(
+        (element) => `${element.tagName} ${element.id} is blocked`,
+      ),
+      ...[...document.querySelectorAll('[aria-hidden="true"]')]
+        .filter((element) => element.querySelector(reachable))
+        .map((element) => `${element.tagName} ${element.id} is aria-hidden`),
+    ];
+  });
+  expect(blocked).toEqual([]);
 }
 
 const title = (page: Page) =>
@@ -58,6 +144,11 @@ const rows = (page: Page) => list(page).locator("tbody tr");
 const rowOf = (page: Page, text: string) =>
   rows(page).filter({ hasText: text });
 const panel = (page: Page, name: string) => page.getByRole("dialog", { name });
+const PHONE = { width: 390, height: 844 };
+const invoicedButton = (page: Page) =>
+  rowOf(page, "70398").getByRole("button", { name: /Construtora Maracatu/ });
+const tabArea = (page: Page, path: string) =>
+  page.locator(`nav[aria-label="Abas"] a[href="${path}"]`);
 
 test.describe("my orders", () => {
   test("Lista: one's own orders, newest first, with the last sync", async ({
@@ -69,7 +160,7 @@ test.describe("my orders", () => {
     await expect(
       page.getByRole("main").getByText("Atualizado em 01/12/2026, 07:50"),
     ).toBeVisible();
-    await expect(rows(page)).toHaveCount(3);
+    await expect(rows(page)).toHaveCount(4);
     await expect(rowOf(page, "70412")).toContainText("Enviado ao ERP");
     await expect(rowOf(page, "70398")).toContainText("Faturado");
     await expect(rowOf(page, "Comercial Surubim")).toContainText("Rascunho");
@@ -92,7 +183,7 @@ test.describe("my orders", () => {
     page,
   }) => {
     const myOrders = await openAs(page, "SELLER", "/pedidos");
-    await expect(rows(page)).toHaveCount(3);
+    await expect(rows(page)).toHaveCount(4);
 
     await page.getByLabel("Status").selectOption({ label: "Faturado" });
     await expect(page).toHaveURL(/\/pedidos\?status=INVOICED$/);
@@ -178,7 +269,7 @@ test.describe("my orders", () => {
     page,
   }) => {
     await openAs(page, "SELLER", "/pedidos");
-    await expect(rows(page)).toHaveCount(3);
+    await expect(rows(page)).toHaveCount(4);
 
     // Within the same page, so only the sign-out may clear what was kept.
     await page.getByRole("button", { name: "Sair" }).first().click();
@@ -224,26 +315,188 @@ test.describe("my orders", () => {
     await expect(page).toHaveURL(/\/clientes$/);
   });
 
-  test("Celular and Acessibilidade: at 390 px nothing scrolls sideways, and axe finds nothing", async ({
+  test("Lista no celular: Cliente, Total, and Status, with the details and Continuar under the customer", async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize(PHONE);
     await openAs(page, "SELLER", "/pedidos");
-    await expect(rows(page)).toHaveCount(3);
+    await expect(rows(page)).toHaveCount(4);
 
-    await expectNoSidewaysScroll(page);
+    await expect(list(page).locator("thead th:visible")).toHaveText([
+      "Cliente",
+      "Total",
+      "Status",
+    ]);
+    const boaVista = rowOf(page, "Supermercado Boa Vista").getByRole(
+      "rowheader",
+    );
+    await expect(boaVista.getByText("C0004")).toBeVisible();
+    await expect(boaVista.getByText("27/11/2026")).toBeVisible();
+    await expect(
+      rowOf(page, "70412").getByRole("rowheader").getByText("70412"),
+    ).toBeVisible();
+    await expectWordsWhole(page, "Supermercado Boa Vista Ltda");
+
+    const draft = rowOf(page, "Comercial Surubim");
+    const continuar = draft.getByRole("button", { name: "Continuar" });
+    await expect(continuar).toHaveCount(1);
+    await expect(draft.getByRole("rowheader")).toContainText("Continuar");
+    await expectWordsWhole(page, "Continuar");
+    const name = await draft
+      .getByRole("button", { name: /Comercial Surubim/ })
+      .boundingBox();
+    const action = await continuar.boundingBox();
+    expect(action!.y).toBeGreaterThanOrEqual(name!.y + name!.height);
+  });
+
+  test("from 1024 px the list keeps every column, and the details only there", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await openAs(page, "SELLER", "/pedidos");
+    await expect(rows(page)).toHaveCount(4);
+
+    await expect(list(page).locator("thead th:visible")).toHaveText([
+      "Cliente",
+      "Data",
+      "Total",
+      "Status",
+      "Nº do ERP",
+      "Ações",
+    ]);
+    const boaVista = rowOf(page, "Supermercado Boa Vista");
+    await expect(
+      boaVista.getByRole("rowheader").getByText("27/11/2026"),
+    ).toBeHidden();
+    await expect(
+      boaVista.getByRole("cell", { name: "27/11/2026" }),
+    ).toBeVisible();
+    const draft = rowOf(page, "Comercial Surubim");
+    await expect(draft.getByRole("button", { name: "Continuar" })).toHaveCount(
+      1,
+    );
+    await expect(draft.getByRole("rowheader")).not.toContainText("Continuar");
+  });
+
+  for (const width of [360, 375, 390]) {
+    test(`Celular at ${String(width)} px: nothing on the list or in the panel scrolls sideways`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await openAs(page, "SELLER", "/pedidos");
+      await expect(rows(page)).toHaveCount(4);
+      await expectNothingScrollsSideways(page);
+
+      for (const erp of ["70398", "70412"]) {
+        await rowOf(page, erp)
+          .getByRole("button", { name: /Construtora Maracatu/ })
+          .click();
+        const detail = panel(page, "Construtora Maracatu Ltda");
+        await expect(
+          detail.getByRole("table", { name: "Itens do pedido" }),
+        ).toBeVisible();
+        await expectNothingScrollsSideways(page);
+        await page.keyboard.press("Escape");
+        await expect(detail).toHaveCount(0);
+      }
+    });
+  }
+
+  test("Painel por cima: Fechar is not covered, and a tap on the tab bar area only closes the panel", async ({
+    page,
+  }) => {
+    await page.setViewportSize(PHONE);
+    await openAs(page, "SELLER", "/pedidos?status=INVOICED");
+    await invoicedButton(page).click();
+    const detail = panel(page, "Construtora Maracatu Ltda");
+
+    await detail
+      .getByRole("button", { name: "Fechar" })
+      .click({ timeout: 5000 });
+    await expect(detail).toHaveCount(0);
+
+    await invoicedButton(page).click();
+    await expect(detail).toBeVisible();
+    const tab = (await tabArea(page, "/clientes").boundingBox())!;
+    await page.mouse.click(tab.x + tab.width / 2, tab.y + tab.height / 2);
+
+    await expect(detail).toHaveCount(0);
+    await expect(page).toHaveURL(/\/pedidos\?status=INVOICED$/);
+    await expect(tabArea(page, "/clientes")).not.toBeFocused();
+  });
+
+  for (const way of ["Escape", "Fechar", "the tab bar area"]) {
+    test(`Página livre depois de fechar (${way}): focus in and back, nothing hidden or blocked, no warning`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(PHONE);
+      const warnings = await watchHiddenFocus(page);
+      await openAs(page, "SELLER", "/pedidos");
+      await expect(rows(page)).toHaveCount(4);
+
+      await invoicedButton(page).click();
+      const detail = panel(page, "Construtora Maracatu Ltda");
+      await expect(detail).toBeVisible();
+      await expect
+        .poll(() =>
+          detail.evaluate((element) =>
+            element.contains(document.activeElement),
+          ),
+        )
+        .toBe(true);
+
+      if (way === "Escape") await page.keyboard.press("Escape");
+      if (way === "Fechar") {
+        await detail
+          .getByRole("button", { name: "Fechar" })
+          .click({ timeout: 5000 });
+      }
+      if (way === "the tab bar area") {
+        const tab = (await tabArea(page, "/pedidos").boundingBox())!;
+        await page.mouse.click(tab.x + tab.width / 2, tab.y + tab.height / 2);
+      }
+
+      await expect(detail).toHaveCount(0);
+      await expect(invoicedButton(page)).toBeFocused();
+      await expectPageFree(page);
+      expect(warnings).toEqual([]);
+    });
+  }
+
+  test("Atualizado uma vez: on a phone only the top bar has it; on a wide screen the list header has it", async ({
+    page,
+  }) => {
+    await page.setViewportSize(PHONE);
+    await openAs(page, "SELLER", "/pedidos");
+    await expect(rows(page)).toHaveCount(4);
+
+    await expect(
+      page.getByText(/^Atualizado em /).filter({ visible: true }),
+    ).toHaveCount(1);
+    await expect(
+      page.getByRole("main").getByText(/^Atualizado em /),
+    ).toBeHidden();
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(
+      page.getByRole("main").getByText(/^Atualizado em /),
+    ).toBeVisible();
+  });
+
+  test("Acessibilidade: axe finds nothing at 390 px, with the panel closed and open", async ({
+    page,
+  }) => {
+    await page.setViewportSize(PHONE);
+    await openAs(page, "SELLER", "/pedidos");
+    await expect(rows(page)).toHaveCount(4);
     await expectNoViolations(page);
 
-    await rowOf(page, "70398")
-      .getByRole("button", { name: /Construtora Maracatu/ })
-      .click();
+    await invoicedButton(page).click();
     await expect(
       panel(page, "Construtora Maracatu Ltda").getByRole("table", {
         name: "Títulos gerados",
       }),
     ).toBeVisible();
-
-    await expectNoSidewaysScroll(page);
     await expectNoViolations(page);
   });
 });

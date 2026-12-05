@@ -170,6 +170,34 @@ describe("DataTable", () => {
     expect(onRowClick).not.toHaveBeenCalled();
   });
 
+  it("draws a column's after content in the first cell, after the row button", () => {
+    const onRowClick = vi.fn();
+    const onAction = vi.fn();
+    const [customer, ...rest] = COLUMNS;
+    renderTable({
+      onRowClick,
+      columns: [
+        {
+          ...customer!,
+          after: (row) => (
+            <button onClick={onAction}>Continuar {row.customer}</button>
+          ),
+        },
+        ...rest,
+      ],
+    });
+
+    const after = screen.getByRole("button", { name: "Continuar Cliente 1" });
+    const rowButton = screen.getByRole("button", { name: "Cliente 1" });
+    expect(rowButton).not.toContainElement(after);
+    expect(rowButton.closest("th")).toContainElement(after);
+
+    fireEvent.click(after);
+
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(onRowClick).not.toHaveBeenCalled();
+  });
+
   it("does not open the row from other focusable elements inside it", async () => {
     const user = userEvent.setup();
     const onRowClick = vi.fn();
