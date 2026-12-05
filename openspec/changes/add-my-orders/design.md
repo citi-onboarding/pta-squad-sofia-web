@@ -117,8 +117,10 @@ The layout's top bar and tab bar are `z-20`; the panel's backdrop and popup get
 a higher layer, so they cover both bars. Before, the top bar covered "Fechar" at
 390 px and the tab bar took taps while the page was `aria-hidden`, so the
 focused tab link sat inside a hidden `#root` (Chrome: "Blocked aria-hidden on an
-element because its descendant retained focus"). A tap where the tab bar is now
-lands on the backdrop and closes the panel (task owner, 2026-12-05). Rejected:
+element because its descendant retained focus"). On a phone the panel takes the
+whole screen, so a tap where the tab bar is lands on the panel itself; on a wide
+screen a click on the backdrop closes it. The viewport around the popup lets
+pointer events through, so they reach the backdrop (task owner, 2026-12-05). Rejected:
 keeping the bars usable with a non-modal panel (a screen reader would reach the
 page behind it).
 
