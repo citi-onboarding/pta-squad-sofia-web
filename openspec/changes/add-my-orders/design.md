@@ -149,10 +149,32 @@ whole screen, so a tap where the tab bar is lands on the panel itself; on a wide
 screen a click on the backdrop closes it. The task owner chose the panel above
 the bars (2026-12-05); that the tab bar is then out of reach on a phone follows
 from it. On a phone
-the panel's side padding is 16 px and its table cells are 8 px apart, so at 360
-px the receivables table (325 px) fits in the 328 px left. Rejected:
+the panel's side padding is 16 px and its table cells are 8 px apart. Rejected:
 keeping the bars usable with a non-modal panel (a screen reader would reach the
 page behind it).
+
+### Panel tables below 760 px
+
+With five columns, the receivables table needed 325 px of the 328 px the panel
+leaves at 360 px on Windows, and 330 px with the fonts of the Linux CI, so it
+scrolled sideways there (`362 > 360`). Measuring pixel by pixel on one system
+is not a margin. Below 760 px the panel's tables follow the list's pattern: the
+secondary columns are hidden and their content goes under the first column.
+
+- Items: "Produto" (the description; under it the code and the unit, and
+  "<quantity> × <unit price>") and "Subtotal". From 760 px: "Código",
+  "Descrição", "Qtd.", "Preço", and "Subtotal", as before.
+- Receivables: "Número" (under it "Parcela <installment> · vence <due date>"),
+  "Valor", and "Status". From 760 px: "Número", "Parcela", "Valor",
+  "Vencimento", and "Status", as before.
+
+Which columns are secondary, and the words under the first column, are the
+developer's choice for this fix (2026-12-05), following the task owner's rule:
+the panel as the other tables, with at least 16 px left at 360 px. The
+end-to-end test measures each panel table at its narrowest (`width:
+min-content`) and requires at least 16 px less than the width it has, so a
+table that fits by a few pixels fails on any system. The S2-01 `DataTable` and
+the S2-05 and S2-06 tables do not change: the panel's tables are its own.
 
 ### "Atualizado em" once on a phone
 
