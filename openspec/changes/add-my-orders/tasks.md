@@ -23,6 +23,6 @@
 
 ## 5. Consolidation
 
-- [ ] 5.1 Run `pnpm format:check`, `pnpm verify` (includes typecheck), `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e` (in a clean worktree without `.env`)
-- [ ] 5.2 Run `openspec validate add-my-orders --strict`
-- [ ] 5.3 Write `docs/changes/add-my-orders.md` and evaluate an ADR
+- [x] 5.1 Run `pnpm format:check`, `pnpm verify` (includes typecheck), `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e` (in a clean worktree without `.env`)
+- [x] 5.2 Run `openspec validate add-my-orders --strict`
+- [x] 5.3 Write `docs/changes/add-my-orders.md` and evaluate an ADR
