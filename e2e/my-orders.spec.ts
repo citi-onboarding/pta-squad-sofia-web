@@ -74,9 +74,9 @@ async function expectNothingScrollsSideways(page: Page) {
   expect(offenders).toEqual([]);
 }
 
-// Each word of the text is on one line: a word broken in two has two boxes.
-async function expectWordsWhole(page: Page, text: string) {
-  const broken = await page.evaluate((whole) => {
+// The words of the text that are broken across two lines.
+function brokenWords(page: Page, text: string) {
+  return page.evaluate((whole) => {
     const walker = document.createTreeWalker(
       document.body,
       NodeFilter.SHOW_TEXT,
@@ -98,7 +98,11 @@ async function expectWordsWhole(page: Page, text: string) {
     }
     return found;
   }, text);
-  expect(broken).toEqual([]);
+}
+
+// Each word of the text is on one line: a word broken in two has two boxes.
+async function expectWordsWhole(page: Page, text: string) {
+  expect(await brokenWords(page, text)).toEqual([]);
 }
 
 // Chrome reports a focused element inside an aria-hidden part only while its
@@ -349,6 +353,36 @@ test.describe("my orders", () => {
       .boundingBox();
     const action = await continuar.boundingBox();
     expect(action!.y).toBeGreaterThanOrEqual(details!.y + details!.height);
+  });
+
+  test("Nome com palavra longa: at 360 px a word that does not fit breaks, the others stay whole, and nothing scrolls sideways", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    const myOrders = await openAs(page, "SELLER", "/pedidos");
+    await expect(rows(page)).toHaveCount(4);
+    const [model] = myOrders.orders.SELLER;
+    myOrders.orders.SELLER.push({
+      ...model!,
+      id: "5ab18fa7-ce4d-4c3f-9b6d-af7a8b9cadb6",
+      status: "SENT_TO_ERP",
+      customer: {
+        code: "C0005",
+        legalName: "Eletrometalúrgica Nordestina Ltda",
+        status: "ATIVO",
+      },
+      totalCents: 15_000_000,
+      erpOrderNumber: 70_455,
+    });
+    await page.reload();
+
+    await expect(rowOf(page, "R$ 150.000,00")).toContainText(
+      "Eletrometalúrgica Nordestina Ltda",
+    );
+    await expectNothingScrollsSideways(page);
+    const broken = await brokenWords(page, "Eletrometalúrgica Nordestina Ltda");
+    expect(broken).not.toContain("Nordestina");
+    expect(broken).not.toContain("Ltda");
   });
 
   test("from 1024 px the list keeps every column, and the details only there", async ({
