@@ -35,15 +35,30 @@ happened to each order in the ERP.
   apart.
 - Below 1024 px the list keeps Cliente, Total, and Status. "Data",
   "Nº do ERP", and "Ações" are secondary columns. The customer cell shows the
-  code, the date, and the ERP number under the name. The name breaks only
-  between words. "Continuar" sits on a line of its own under them.
-- The S2-01 `DataTable` gained two things:
-  - an optional `after` render, drawn in the first cell after the row button,
-    because a button cannot sit inside that button;
-  - no space after the last shown column below 1024 px, even when hidden
-    columns follow it.
-
-  Tables whose last column is never hidden look the same as before.
+  code, the date, and the ERP number under the name. "Continuar" sits on a
+  line of its own under them, with 8 px sides there.
+- The customer name breaks only between words (`overflow-wrap: break-word`,
+  never `word-break: break-all`). Below 1024 px the name is a block of width 0
+  and minimum width 100%, so it adds nothing to the column's width: a word
+  breaks inside only when it alone does not fit, as "Eletrometalúrgica" next to
+  a total of R$ 150.000,00 at 360 px.
+- **Change to the S2-01 `DataTable` (shared design system), decided by the
+  task owner in this task on 2026-12-05, not agreed beforehand with the design
+  system's owner:**
+  - an optional `after` render on a column, drawn in the first cell after the
+    row button. Why: "Continuar" must sit under the customer on a phone, and a
+    button cannot sit inside the row button. Tables that do not pass it render
+    the same HTML as before;
+  - an option, `flushEndWhenNarrow` (off by default), that removes the 16 px
+    after the last shown column below 1024 px when hidden columns follow it.
+    Why: in this list "Ações" is hidden on a phone, so "Status" kept 16 px after
+    it, and at 360 px the list scrolled sideways. Only "Meus pedidos" turns it
+    on.
+  - A first version removed that space in every table. Measured before and
+    after, it moved the columns of the S2-05 títulos table and of the S2-06
+    read-only items table by 12 to 17 px on a phone, so the task owner kept it
+    to this list. With the option, those tables are identical to before (see
+    "Impact").
 
 - The list header hides "Atualizado em" below 760 px, where the layout's top
   bar already shows it.
@@ -87,9 +102,16 @@ happened to each order in the ERP.
   `GET /api/v1/orders` with filters and pages, and the new detail fields of
   `GET /api/v1/orders/:id`. Against an older API, the list answers `404`, and
   the panel fails its Zod check and shows "Pedido indisponível".
-- `DataTable` (S2-01) gained an optional slot and a narrow-screen edge fix. Its
-  other uses (S2-05, S2-06) look the same, because their last column is never
-  hidden. No change to the `orders` feature.
+- `DataTable` (S2-01) gained an optional slot and an option for the
+  narrow-screen edge, both off unless a table passes them. Only "Meus pedidos"
+  passes them. No change to the `orders` or `customers` features.
+- The S2-05 and S2-06 tables do not change. Every cell of the customer
+  profile's two tables (C0001) and of a read-only order's items table was
+  measured (position and width of the cell and of its text, 21 cells) before
+  (`9fa6d9e`) and after (`7007ec3`): identical at 360, 390, and 1280 px. The
+  end-to-end test "Outras tabelas como antes" keeps it so at 360 and 390 px.
+  The `/design-system` page and the overdue table are not affected: their last
+  column is never hidden.
 - Checked at 360, 375, and 390 px with the simulated data:
   - the customer profile (S2-05) and the order editor (S2-06, with two items)
     do not scroll sideways;
@@ -100,42 +122,46 @@ happened to each order in the ERP.
 
 ## Validations executed
 
-Run on 2026-12-05 in a clean worktree with no `.env`, at commit `f806124`.
-Every command exited with code 0.
+Run on 2026-12-05 in a clean worktree with no `.env`, at commit `7007ec3`
+(the last code commit; later commits change only documentation). Every
+command exited with code 0.
 
 - `pnpm format:check`: "All matched files use Prettier code style!"
 - `pnpm verify` (typecheck, lint, `pnpm test`, `pnpm spec:validate`,
-  `pnpm skills:check`): "Test Files 72 passed (72), Tests 1513 passed (1513)".
+  `pnpm skills:check`): "Test Files 72 passed (72), Tests 1515 passed (1515)".
   OpenSpec printed "Totals: 7 passed, 0 failed (7 items)". The other checks
   printed no error.
-- `pnpm test:coverage`: "Tests 1513 passed (1513)"; all files 98.7%
-  statements, 96.68% branches, 98.14% functions, 99.31% lines.
-- `pnpm build`: "built in 2.54s", no error.
-- `pnpm test:e2e`: "158 passed", "6 skipped" (`real-api.spec.ts`, which runs
-  only with real credentials). This includes the 21 tests of
+- `pnpm test:coverage`: "Tests 1515 passed (1515)"; all files 98.7%
+  statements, 96.69% branches, 98.14% functions, 99.31% lines.
+- `pnpm build`: "built in 932ms", no error.
+- `pnpm test:e2e`: "161 passed", "6 skipped" (`real-api.spec.ts`, which runs
+  only with real credentials). This includes the 24 tests of
   `e2e/my-orders.spec.ts`.
 - `openspec validate add-my-orders --strict`: "Change 'add-my-orders' is
   valid".
 - Break proofs, each reverted after the run:
 
-  | Change made to the code                        | Test that failed                              |
-  | ---------------------------------------------- | --------------------------------------------- |
-  | `button` removed from the `DataTable` controls | "Continuar"                                   |
-  | `status` removed from the list key             | the key tests and "Filtros"                   |
-  | Escape ignored in the panel                    | "Fecha no Esc" (panel and page)               |
-  | Drawer made non-modal                          | "Foco preso"                                  |
-  | Query cache kept at sign-out                   | the "Só os meus" end-to-end test              |
-  | Panel without its layer above the bars         | "Painel por cima"; closing with "Fechar"      |
-  | "Ações" shown on a phone                       | the phone list; "Celular" at 360, 375, 390 px |
-  | List badge shown on a phone                    | "Atualizado uma vez"                          |
-  | No edge after the last shown column            | "Celular" at 360 px                           |
-  | Full-size "Continuar" under the customer       | "Celular" at 360 px                           |
-  | Panel sides back to 20 px                      | "Celular" at 360 px                           |
-  | `DataTable` without the `after` slot           | its test and the page tests                   |
+  | Change made to the code                        | Test that failed                                                                |
+  | ---------------------------------------------- | ------------------------------------------------------------------------------- |
+  | `button` removed from the `DataTable` controls | "Continuar"                                                                     |
+  | `status` removed from the list key             | the key tests and "Filtros"                                                     |
+  | Escape ignored in the panel                    | "Fecha no Esc" (panel and page)                                                 |
+  | Drawer made non-modal                          | "Foco preso"                                                                    |
+  | Query cache kept at sign-out                   | the "Só os meus" end-to-end test                                                |
+  | Panel without its layer above the bars         | "Painel por cima"; closing with "Fechar"                                        |
+  | "Ações" shown on a phone                       | the phone list; "Celular" at 360, 375, 390 px                                   |
+  | List badge shown on a phone                    | "Atualizado uma vez"                                                            |
+  | Full-size "Continuar" under the customer       | "Celular" at 360 px                                                             |
+  | Panel sides back to 20 px                      | "Celular" at 360 px                                                             |
+  | `DataTable` without the `after` slot           | its test and the page tests                                                     |
+  | Name without width 0 below 1024 px             | "Nome com palavra longa" (348 > 320 px)                                         |
+  | Name with `word-break: break-all`              | "Lista no celular" and "Nome com palavra longa"                                 |
+  | "Continuar" with 16 px sides under the name    | "Nome com palavra longa" (323 > 320 px)                                         |
+  | The list without `flushEndWhenNarrow`          | "Nome com palavra longa" (323 > 320 px)                                         |
+  | The edge removed in every table, as before     | "Outras tabelas como antes" at 360 and 390 px, and the `DataTable` default test |
 
-  Letting the customer name break anywhere fails no test. With three columns,
-  the name has room at these widths, so the rule only guards a word longer than
-  the space left.
+  The proofs before `7007ec3` ran on the commit where each was added; the last
+  two ran at `7007ec3`.
 
 ## Related artifacts
 
@@ -167,10 +193,13 @@ that filter and the order's panel.
   open. The end-to-end tests turn it on through CDP (`Accessibility.enable`)
   and read the browser log. The warning came from the tab bar, which sat above
   the panel and took the focus while `#root` was `aria-hidden`.
-- At 360 px the list and the panel fit with a few pixels to spare, measured
-  with the test data (totals up to R$ 14.010,00). A total of R$ 100.000,00 or
-  more, with a long word in the name, may make a 360 px phone scroll the list
-  sideways.
+- At 360 px the list fits with 0 to a few pixels to spare with a total of
+  R$ 150.000,00 and a word that alone does not fit. A total of R$ 1.000.000,00
+  or more was not measured.
+- The new end-to-end test "Outras tabelas como antes" first looked at every
+  row of the profile, including the overdue table, whose last column has had
+  no space after it since S2-01; it was corrected (in its own commit) to look
+  only at rows where hidden columns follow the last shown one.
 - Receivable statuses `PAGO`, `EM_ABERTO`, and `VENCIDO` get Portuguese labels.
   Any other status is shown as it came.
 - History times use "dd/mm hh:mm" in Recife, as the card asks. Due dates are
