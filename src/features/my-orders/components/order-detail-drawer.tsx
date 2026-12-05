@@ -180,9 +180,11 @@ function erpTotalText(erpTotalCents: number, differenceCents: number) {
   return `${registered}, ${formatCents(Math.abs(differenceCents))} ${side} que o portal`;
 }
 
-// At 360 px the panel leaves 328 px: 8 px between cells and none after the
-// last keep the receivables table (325 px) inside it.
 const CELL = "py-xs pr-sm text-left align-top break-words last:pr-0";
+// Below 760 px a secondary column hides, and its content shows under the first
+// column, as in the list.
+const WIDE_CELL = `${CELL} max-tablet:hidden`;
+const NARROW = "tablet:hidden";
 
 function Items({ order }: { order: OrderDetail }) {
   return (
@@ -192,23 +194,33 @@ function Items({ order }: { order: OrderDetail }) {
       </caption>
       <thead>
         <tr>
-          <th className={CELL}>Código</th>
-          <th className={CELL}>Descrição</th>
-          <th className={CELL}>Qtd.</th>
-          <th className={CELL}>Preço</th>
+          <th className={CELL}>
+            <span className="max-tablet:hidden">Código</span>
+            <span className={NARROW}>Produto</span>
+          </th>
+          <th className={WIDE_CELL}>Descrição</th>
+          <th className={WIDE_CELL}>Qtd.</th>
+          <th className={WIDE_CELL}>Preço</th>
           <th className={CELL}>Subtotal</th>
         </tr>
       </thead>
       <tbody>
         {order.items.map((item) => (
           <tr key={item.productCode}>
-            <td className={CELL}>{item.productCode}</td>
             <td className={CELL}>
+              <span className="max-tablet:hidden">{item.productCode}</span>
+              <span className={NARROW}>
+                <span className="block">{item.description}</span>
+                <span className="block text-muted">{`${item.productCode} · ${item.unit}`}</span>
+                <span className="block text-muted">{`${String(item.quantity)} × ${formatCents(item.unitPriceCents)}`}</span>
+              </span>
+            </td>
+            <td className={WIDE_CELL}>
               <span className="block">{item.description}</span>
               <span className="block text-muted">{item.unit}</span>
             </td>
-            <td className={CELL}>{item.quantity}</td>
-            <td className={CELL}>{formatCents(item.unitPriceCents)}</td>
+            <td className={WIDE_CELL}>{item.quantity}</td>
+            <td className={WIDE_CELL}>{formatCents(item.unitPriceCents)}</td>
             <td className={CELL}>{formatCents(item.subtotalCents)}</td>
           </tr>
         ))}
@@ -258,19 +270,26 @@ function Receivables({ order }: { order: OrderDetail }) {
       <thead>
         <tr>
           <th className={CELL}>Número</th>
-          <th className={CELL}>Parcela</th>
+          <th className={WIDE_CELL}>Parcela</th>
           <th className={CELL}>Valor</th>
-          <th className={CELL}>Vencimento</th>
+          <th className={WIDE_CELL}>Vencimento</th>
           <th className={CELL}>Status</th>
         </tr>
       </thead>
       <tbody>
         {order.receivables.map((receivable) => (
           <tr key={`${receivable.number}-${receivable.installment}`}>
-            <td className={CELL}>{receivable.number}</td>
-            <td className={CELL}>{receivable.installment}</td>
+            <td className={CELL}>
+              {receivable.number}
+              <span className={`block text-muted ${NARROW}`}>
+                {`Parcela ${receivable.installment} · vence ${formatCalendarDate(receivable.dueOn)}`}
+              </span>
+            </td>
+            <td className={WIDE_CELL}>{receivable.installment}</td>
             <td className={CELL}>{formatCents(receivable.amountCents)}</td>
-            <td className={CELL}>{formatCalendarDate(receivable.dueOn)}</td>
+            <td className={WIDE_CELL}>
+              {formatCalendarDate(receivable.dueOn)}
+            </td>
             <td className={CELL}>
               {RECEIVABLE_STATUSES[receivable.status] ?? receivable.status}
             </td>
