@@ -30,7 +30,7 @@
 
 - [x] 5.5 Red: developer writes the end-to-end test at 360 px with "Eletrometalúrgica Nordestina Ltda" and a total of R$ 150.000,00 (nothing scrolls sideways; "Nordestina" and "Ltda" whole); run it and confirm it fails
 - [x] 5.6 Green: the name adds nothing to the column's width below 1024 px and breaks a word only when it alone does not fit
-- [ ] 5.7 Refactor if needed; break proofs for the name widening the column and for `word-break: break-all`
+- [x] 5.7 Refactor if needed; break proofs for the name widening the column and for `word-break: break-all`
 
 ## 6. Consolidation
 
