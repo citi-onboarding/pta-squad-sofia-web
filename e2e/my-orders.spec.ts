@@ -506,6 +506,61 @@ test.describe("my orders", () => {
     });
   }
 
+  for (const width of [360, 390]) {
+    test(`Outras tabelas como antes at ${String(width)} px: the títulos and the items keep the space after their last shown column`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await simulateApi(page);
+      await simulateCustomers(page);
+      const orders = await simulateOrders(page);
+      await simulateMyOrders(page);
+      const id = orders.seed({
+        status: "CREDIT_BLOCKED",
+        contentVersion: 3,
+        customer: {
+          code: "C0001",
+          legalName: "Construtora Maracatu Ltda",
+          status: "ATIVO",
+        },
+        items: [
+          {
+            productCode: "P0012",
+            description: "Cabo flexível 2,5 mm² 750 V",
+            unit: "rolo 100 m",
+            unitPriceCents: 28_990,
+            quantity: 20,
+            subtotalCents: 579_800,
+          },
+        ],
+        totalCents: 579_800,
+        availableCents: 2_200_000,
+      });
+      const lastShownEdges = () =>
+        page.evaluate(() =>
+          [...document.querySelectorAll("tr")].map((row) => {
+            const shown = [...row.children].filter(
+              (cell) => cell.getClientRects().length > 0,
+            );
+            return getComputedStyle(shown.at(-1)!).paddingRight;
+          }),
+        );
+
+      await page.goto("/clientes/C0001");
+      await signIn(page, "SELLER");
+      await expect(page.getByRole("table").first()).toBeVisible();
+      const titulos = await lastShownEdges();
+      expect(titulos.length).toBeGreaterThan(1);
+      expect(new Set(titulos)).toEqual(new Set(["16px"]));
+
+      await page.goto(`/pedidos/${id}/editar`);
+      await expect(page.getByRole("table").first()).toBeVisible();
+      const items = await lastShownEdges();
+      expect(items.length).toBeGreaterThan(1);
+      expect(new Set(items)).toEqual(new Set(["16px"]));
+    });
+  }
+
   test("Atualizado uma vez: on a phone only the top bar has it; on a wide screen the list header has it", async ({
     page,
   }) => {
