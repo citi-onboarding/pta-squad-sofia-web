@@ -32,6 +32,10 @@
 - [x] 5.6 Green: the name adds nothing to the column's width below 1024 px and breaks a word only when it alone does not fit
 - [x] 5.7 Refactor if needed; break proofs for the name widening the column and for `word-break: break-all`
 
+- [ ] 5.8 Red: developer writes the `DataTable` tests (by default the last shown column keeps its space on narrow screens; with `flushEndWhenNarrow` it has none) and the end-to-end test "Outras tabelas como antes" (the customer's títulos table and a read-only order's items table at 360 and 390 px); run them and confirm they fail
+- [ ] 5.9 Green: the option, turned on only in the "Meus pedidos" list
+- [ ] 5.10 Refactor if needed; break proofs for the option turned off in the list and for the old behavior; measure the S2-05 and S2-06 tables before (`9fa6d9e`) and after at 360, 390, and 1280 px
+
 ## 6. Consolidation
 
 - [ ] 6.1 Run `pnpm format:check`, `pnpm verify` (includes typecheck), `pnpm test:coverage`, `pnpm build`, and `pnpm test:e2e` (in a clean worktree without `.env`)
