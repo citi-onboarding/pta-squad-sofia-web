@@ -113,7 +113,10 @@ name is a block of width 0 and minimum width 100%: it adds nothing to the
 column's minimum or preferred width, takes the width the column gets, and
 `overflow-wrap: break-word` breaks inside a word only when that word alone does
 not fit. Never `word-break: break-all`, which would break words that fit. From
-1024 px the name keeps its natural width.
+1024 px the name keeps its natural width. "Continuar" under the customer then sets that
+column's minimum, so it has 8 px sides there instead of 20 (the shared Button
+has no smaller size); with it, the three columns fit at 360 px with a total of
+R$ 150.000,00.
 
 "Continuar" cannot sit inside the row button that fills the first cell, so
 `DataTable` gains an optional `after` render on its columns, drawn in the first
