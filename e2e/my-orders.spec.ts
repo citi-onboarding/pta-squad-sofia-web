@@ -342,11 +342,13 @@ test.describe("my orders", () => {
     await expect(continuar).toHaveCount(1);
     await expect(draft.getByRole("rowheader")).toContainText("Continuar");
     await expectWordsWhole(page, "Continuar");
-    const name = await draft
-      .getByRole("button", { name: /Comercial Surubim/ })
+    // On a line of its own, under the code and the date.
+    const details = await draft
+      .getByRole("rowheader")
+      .getByText("C0002")
       .boundingBox();
     const action = await continuar.boundingBox();
-    expect(action!.y).toBeGreaterThanOrEqual(name!.y + name!.height);
+    expect(action!.y).toBeGreaterThanOrEqual(details!.y + details!.height);
   });
 
   test("from 1024 px the list keeps every column, and the details only there", async ({
@@ -375,7 +377,9 @@ test.describe("my orders", () => {
     await expect(draft.getByRole("button", { name: "Continuar" })).toHaveCount(
       1,
     );
-    await expect(draft.getByRole("rowheader")).not.toContainText("Continuar");
+    await expect(
+      draft.getByRole("rowheader").getByRole("button", { name: "Continuar" }),
+    ).toHaveCount(0);
   });
 
   for (const width of [360, 375, 390]) {
@@ -402,34 +406,40 @@ test.describe("my orders", () => {
     });
   }
 
-  test("Painel por cima: Fechar is not covered, and a tap on the tab bar area only closes the panel", async ({
+  test("Painel por cima: the tab bar area is under the panel, and Fechar is not covered", async ({
     page,
   }) => {
     await page.setViewportSize(PHONE);
     await openAs(page, "SELLER", "/pedidos?status=INVOICED");
     await invoicedButton(page).click();
     const detail = panel(page, "Construtora Maracatu Ltda");
+    await expect(detail).toBeVisible();
+
+    const tab = (await tabArea(page, "/clientes").boundingBox())!;
+    await page.mouse.click(tab.x + tab.width / 2, tab.y + tab.height / 2);
+
+    await expect(detail).toBeVisible();
+    await expect(page).toHaveURL(/\/pedidos\/[0-9a-f-]{36}\?status=INVOICED$/);
+    await expect(tabArea(page, "/clientes")).not.toBeFocused();
 
     await detail
       .getByRole("button", { name: "Fechar" })
       .click({ timeout: 5000 });
     await expect(detail).toHaveCount(0);
-
-    await invoicedButton(page).click();
-    await expect(detail).toBeVisible();
-    const tab = (await tabArea(page, "/clientes").boundingBox())!;
-    await page.mouse.click(tab.x + tab.width / 2, tab.y + tab.height / 2);
-
-    await expect(detail).toHaveCount(0);
     await expect(page).toHaveURL(/\/pedidos\?status=INVOICED$/);
-    await expect(tabArea(page, "/clientes")).not.toBeFocused();
   });
 
-  for (const way of ["Escape", "Fechar", "the tab bar area"]) {
+  const WAYS = [
+    ["Escape", PHONE],
+    ["Fechar", PHONE],
+    ["the browser's back", PHONE],
+    ["a click outside", { width: 1280, height: 800 }],
+  ] as const;
+  for (const [way, size] of WAYS) {
     test(`Página livre depois de fechar (${way}): focus in and back, nothing hidden or blocked, no warning`, async ({
       page,
     }) => {
-      await page.setViewportSize(PHONE);
+      await page.setViewportSize(size);
       const warnings = await watchHiddenFocus(page);
       await openAs(page, "SELLER", "/pedidos");
       await expect(rows(page)).toHaveCount(4);
@@ -451,12 +461,11 @@ test.describe("my orders", () => {
           .getByRole("button", { name: "Fechar" })
           .click({ timeout: 5000 });
       }
-      if (way === "the tab bar area") {
-        const tab = (await tabArea(page, "/pedidos").boundingBox())!;
-        await page.mouse.click(tab.x + tab.width / 2, tab.y + tab.height / 2);
-      }
+      if (way === "the browser's back") await page.goBack();
+      if (way === "a click outside") await page.mouse.click(200, 400);
 
       await expect(detail).toHaveCount(0);
+      await expect(page).toHaveURL(/\/pedidos$/);
       await expect(invoicedButton(page)).toBeFocused();
       await expectPageFree(page);
       expect(warnings).toEqual([]);

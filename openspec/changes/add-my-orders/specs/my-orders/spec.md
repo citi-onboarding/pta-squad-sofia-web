@@ -105,8 +105,8 @@ one; and the receivables the ERP issued for the order with number, installment,
 amount, due date, and status, or a line saying there are none yet. The panel
 SHALL cover the whole screen, the portal's top bar and tab bar included, SHALL
 take the focus when it opens and keep it inside while open, and SHALL close on
-its close button, on Escape, on a tap outside it, or by going back to
-`/pedidos`, returning to the list with the same filters and the focus where it
+its close button, on Escape, on a click outside it where the screen leaves room
+around it, or by going back to `/pedidos`, returning to the list with the same filters and the focus where it
 was. Once closed, no part of the page SHALL stay hidden from assistive
 technology or blocked, and no focused element SHALL ever be inside a part
 hidden from assistive technology (task owner, 2026-12-05). Opening `/pedidos/<id>` directly, or reloading it, SHALL show the list
@@ -130,12 +130,15 @@ this person, the panel SHALL show "Pedido não encontrado".
 
 #### Scenario: Painel por cima
 
-- **WHEN** the panel is open at 390 px and Patrícia taps its close button, or taps where the tab bar is
-- **THEN** the close button is not covered by the top bar, the tap on the tab bar area closes the panel without following or focusing the tab, and the page stays at `/pedidos` with the same filters
+On a phone the panel takes the whole screen, so the tab bar is under it
+(task owner, 2026-12-05).
+
+- **WHEN** the panel is open at 390 px and Patrícia taps where the tab bar is, then taps its close button
+- **THEN** the first tap neither follows nor focuses the tab and the panel stays open; the close button is not covered by the top bar and closes the panel, and the page stays at `/pedidos` with the same filters
 
 #### Scenario: Página livre depois de fechar
 
-- **WHEN** Patrícia opens the panel and closes it with Escape, with its close button, or with a tap on the tab bar area
+- **WHEN** Patrícia opens the panel at 390 px and closes it with Escape, with its close button, or with the browser's back, or opens it at 1280 px and clicks outside it
 - **THEN** the focus entered the panel when it opened and goes back to the row that opened it, no part of the page stays hidden from assistive technology or blocked, and the browser reports no focused element inside a hidden part
 
 #### Scenario: Endereço
