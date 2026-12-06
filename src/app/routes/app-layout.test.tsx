@@ -97,10 +97,15 @@ describe("menu", () => {
     expect(tabs().queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it.each(EVERY_ROLE)("has no items for %s in the map of today", (role) => {
+  it.each<[Role, string[][]]>([
+    ["SELLER", []],
+    ["SALES_MANAGER", []],
+    ["FINANCE", [APPROVALS]],
+    ["ADMIN", []],
+  ])("has only the ready items for %s in the map of today", (role, items) => {
     setUp({ role, routes: [...routeAccess] });
 
-    expect(screen.queryAllByRole("link")).toEqual([]);
+    expect(links(sidebar())).toEqual(items);
   });
 
   it("has no tab bar without items", () => {

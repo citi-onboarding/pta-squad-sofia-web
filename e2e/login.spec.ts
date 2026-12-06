@@ -271,14 +271,16 @@ test.describe("access by role", () => {
   });
 
   for (const role of Object.keys(PEOPLE) as Role[]) {
-    test(`shows ${role} its name and profile, and no menu item yet`, async ({
+    // S2-08: "Aprovações" is the only ready menu item, and only for finance.
+    const items = role === "FINANCE" ? ["Aprovações"] : [];
+    test(`shows ${role} its name and profile, and only the ready menu items`, async ({
       page,
     }) => {
       await open(page, role);
 
       const sidebar = page.getByRole("complementary");
       await expect(sidebar.getByText(PEOPLE[role].name)).toBeVisible();
-      await expect(sidebar.getByRole("link")).toHaveCount(0);
+      await expect(sidebar.getByRole("link")).toHaveText(items);
       await expect(sidebar.getByText(/^Atualizado em /)).toBeVisible();
     });
   }
