@@ -328,8 +328,14 @@ describe("protected pages", () => {
         "/sem-acesso": NO_ACCESS,
         "/painel": "Painel",
         "/contratos": "Contratos",
+        "/aprovacoes": "Aprovações",
       };
       const address = concrete(path);
+      server.use(
+        http.get(`${API_URL}/api/v1/approvals`, () =>
+          HttpResponse.json({ items: [] }),
+        ),
+      );
 
       const { at } = await openAs(role, address);
 

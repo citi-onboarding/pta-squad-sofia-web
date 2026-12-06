@@ -103,8 +103,16 @@ describe("menu", () => {
     expect(newOrderFor("SELLER", onlyCustomers)).toBeNull();
   });
 
-  it.each(ROLES)("is empty for %s while no screen is ready", (role) => {
-    expect(menuFor(role)).toEqual([]);
-    expect(newOrderFor(role)).toBeNull();
-  });
+  it.each(ROLES)(
+    "has only the ready screens for %s in the map of today",
+    (role) => {
+      // S2-08: the finance queue is the first ready screen of the menu.
+      expect(menuFor(role)).toEqual(
+        role === "FINANCE"
+          ? [{ path: "/aprovacoes", label: "Aprovações" }]
+          : [],
+      );
+      expect(newOrderFor(role)).toBeNull();
+    },
+  );
 });
