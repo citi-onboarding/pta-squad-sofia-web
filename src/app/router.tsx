@@ -18,6 +18,7 @@ import {
 } from "./route-access";
 import type { RouteAccess } from "./route-access";
 import { AppLayout } from "./routes/app-layout";
+import { ApprovalsPage } from "./routes/approvals-page";
 import { ContractsPlaceholderPage } from "./routes/contracts-placeholder-page";
 import { CustomerProfilePage } from "./routes/customer-profile-page";
 import { MyOrdersPage } from "./routes/my-orders-page";
@@ -76,6 +77,7 @@ export function createRoutes({
     "/pedidos": <MyOrdersPage apiClient={apiClient} />,
     "/pedidos/:id": <MyOrdersPage apiClient={apiClient} />,
     "/triagem": <TriagePage apiClient={apiClient} />,
+    "/aprovacoes": <ApprovalsPage apiClient={apiClient} />,
   };
   const signOut = () => void session.signOut();
 

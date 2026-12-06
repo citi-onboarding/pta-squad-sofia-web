@@ -1,0 +1,33 @@
+## Why
+
+Today the finance team only checks an order blocked by credit when the seller
+asks, by WhatsApp or email, with no record. S2-08 gives the blocked order a way
+out: the seller forwards it with a justification, finance decides in a queue
+within 3 business days, and an approved order goes to the ERP by itself.
+
+## What Changes
+
+- New feature `finance-approval`: the `forward`, `cancel-blocked`, `approvals`,
+  `approve`, and `refuse` calls, with Zod for every answer.
+- "Encaminhar ao financeiro" and "Cancelar pedido" for the `blockedActions`
+  slot of the S2-07 send block, and a notice with the approval state for the
+  order page (awaiting finance, refused with the reason, approval validity).
+- The `/aprovacoes` screen for `FINANCE`: the queue with the decision deadline,
+  overdue orders and the excess highlighted, and the approve and refuse dialogs.
+- `/aprovacoes` becomes ready in the route map, so finance sees "Aprovações" in
+  the menu.
+
+## Capabilities
+
+### New Capabilities
+
+- `finance-approval`: forwarding a credit-blocked order to finance, the finance
+  queue and decision, and cancelling a blocked or refused order.
+
+## Impact
+
+- Web only. Calls the API change `add-finance-approval`.
+- The feature imports only `src/shared`. The order page of S2-06 and the send
+  block of S2-07 are not in `develop` yet, so the forward, cancel, and notice
+  components ship with their own tests, and whoever merges last puts them in the
+  page (see design).

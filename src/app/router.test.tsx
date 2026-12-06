@@ -416,6 +416,7 @@ describe("protected pages", () => {
         "/pedidos": "Meus pedidos",
         "/pedidos/:id": "Meus pedidos",
         "/triagem": "Triagem de documentos",
+        "/aprovacoes": "Aprovações",
       };
       server.use(
         http.get(`${API_URL}/api/v1/customers/C0001`, () =>
@@ -432,6 +433,11 @@ describe("protected pages", () => {
         ),
       );
       const address = concrete(path);
+      server.use(
+        http.get(`${API_URL}/api/v1/approvals`, () =>
+          HttpResponse.json({ items: [] }),
+        ),
+      );
 
       const { at } = await openAs(role, address);
 

@@ -284,7 +284,7 @@ test.describe("access by role", () => {
   const MENU_OF_TODAY: Record<Role, string[]> = {
     SELLER: ["Novo pedido", "Clientes", "Meus pedidos", "Triagem"],
     SALES_MANAGER: ["Novo pedido", "Clientes", "Meus pedidos", "Triagem"],
-    FINANCE: ["Clientes"],
+    FINANCE: ["Clientes", "Aprovações"],
     ADMIN: [],
   };
   for (const role of Object.keys(PEOPLE) as Role[]) {

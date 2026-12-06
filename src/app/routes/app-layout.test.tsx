@@ -98,8 +98,8 @@ describe("menu", () => {
     expect(tabs().queryByRole("button")).not.toBeInTheDocument();
   });
 
-  // Today the customer screens (S2-05), the new order (S2-06), "Meus
-  // pedidos" (S2-09), and the triage (S3-02a) are ready.
+  // Today the customer screens (S2-05), the new order (S2-06), the finance
+  // queue (S2-08), "Meus pedidos" (S2-09), and the triage (S3-02a) are ready.
   it.each<[Role, string[][], string[][]]>([
     [
       "SELLER",
@@ -111,7 +111,7 @@ describe("menu", () => {
       [NEW_ORDER, CUSTOMERS, ORDERS, TRIAGE],
       [CUSTOMERS, ORDERS, NEW_ORDER, TRIAGE],
     ],
-    ["FINANCE", [CUSTOMERS], [CUSTOMERS]],
+    ["FINANCE", [CUSTOMERS, APPROVALS], [CUSTOMERS, APPROVALS]],
   ])(
     "offers %s only the ready screens in the map of today",
     (role, side, tabItems) => {
