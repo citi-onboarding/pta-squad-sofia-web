@@ -484,7 +484,7 @@ The sidebar becomes a bottom tab bar with up to 5 items. 20px margins. The two d
 
 **Manager app**
 
-Three tabs: Início, Clientes em risco, and Avisos. Touch targets at 44px minimum. Same tokens as the portal; titles in `display-mobile`.
+Three tabs: Início, Clientes em risco, and Avisos. Touch targets at 44px minimum. Same tokens as the portal; titles in `display-mobile`. Sign-in uses the phone version of the opening composition. No field takes the focus by itself, so the keyboard stays closed until the person taps a field.
 
 **Breakpoints**
 
@@ -548,6 +548,7 @@ Motion confirms an action. The exception is the opening, when arriving at the po
 
 - 120ms for color and focus changes; 180ms to open a drawer, menu, or dropdown.
 - **Opening.** The first time a tab opens the sign-in screen, before the form: the DistriLux logo turns into the sign-in screen in 2.5 seconds. The whole logo shows in the middle over navy; the D is sliced into the bars of the ball around its bolt, which stays still; the name is drawn out into lines that close into the rings, and the orange base into the orange ring; then the ball grows into its place, the navy pulls back from the form, and the form comes in. The form is on the page from the start, with the cursor in the email field. A click, any key, or the "Pular" button end it immediately. It runs once per tab, so it does not appear after signing out and back in, after a wrong password, or for people who asked for reduced motion.
+- **Opening in the manager app.** The same sequence, once per launch of the app when there is no valid session. It does not appear when a saved session is renewed, when the app comes back from the background, after signing out or a wrong password, or with the phone's reduced motion or a screen reader on. It starts from the native splash screen, which shows the same whole logo over navy, and ends on the phone version of the sign-in screen, with the ball cropped into the navy band at the top. A tap anywhere or the "Pular" button end it. At the end no field takes the focus, so the keyboard stays closed.
 - **Press:** every button shrinks to 97% for 80ms when pressed. The same gesture across the system, confirming the tap, especially on mobile.
 - No animation on numbers, no charts that grow, no sliding screens.
 - With `prefers-reduced-motion`, everything is instant.
