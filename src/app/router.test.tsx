@@ -131,7 +131,8 @@ async function openAs(role: Role, ...entries: Entry[]) {
   answer("login", issued(role));
   const opened = open(...entries);
   await submit();
-  await screen.findByRole("banner");
+  // Hidden too: a modal panel (the order detail) may already cover the layout.
+  await screen.findByRole("banner", { hidden: true });
   return opened;
 }
 
@@ -217,13 +218,14 @@ describe("sign-in page", () => {
   );
 
   it("takes the person back to the whole address that was asked", async () => {
+    // /aprovacoes is a page whose screen does not exist yet.
     const { at, router } = await openAs(
-      "SELLER",
-      "/pedidos?status=aberto#lista",
+      "FINANCE",
+      "/aprovacoes?status=aberto#lista",
     );
 
     expect(await heading(NOT_AVAILABLE)).toBeInTheDocument();
-    expect(at()).toBe("/pedidos?status=aberto#lista");
+    expect(at()).toBe("/aprovacoes?status=aberto#lista");
     expect(router.state.historyAction).toBe("REPLACE");
   });
 
@@ -374,6 +376,8 @@ describe("protected pages", () => {
         "/clientes/:code": "Construtora Maracatu Ltda",
         "/pedidos/novo": "Para qual cliente?",
         "/pedidos/:id/editar": "Novo pedido",
+        "/pedidos": "Meus pedidos",
+        "/pedidos/:id": "Meus pedidos",
       };
       server.use(
         http.get(`${API_URL}/api/v1/customers/C0001`, () =>
@@ -382,27 +386,37 @@ describe("protected pages", () => {
         http.get(`${API_URL}/api/v1/orders/42`, () =>
           HttpResponse.json(ORDER_DRAFT),
         ),
+        http.get(`${API_URL}/api/v1/orders`, () =>
+          HttpResponse.json({ items: [], page: 1, pageSize: 20, total: 0 }),
+        ),
       );
       const address = concrete(path);
 
       const { at } = await openAs(role, address);
 
-      const expected = roles.includes(role)
-        ? (screens[path] ?? NOT_AVAILABLE)
-        : NO_ACCESS;
-      expect(await heading(expected)).toBeInTheDocument();
-      expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-      expect(screen.getAllByRole("main")).toHaveLength(1);
-      expect(screen.getByRole("banner")).toBeInTheDocument();
+      const allowed = roles.includes(role);
+      const expected = allowed ? (screens[path] ?? NOT_AVAILABLE) : NO_ACCESS;
+      // The order panel is modal: the page behind it leaves the
+      // accessibility tree while it is open.
+      const hidden = allowed && path === "/pedidos/:id";
+      if (hidden) expect(await screen.findByRole("dialog")).toBeInTheDocument();
+      expect(
+        await screen.findByRole("heading", { name: expected, hidden }),
+      ).toBeInTheDocument();
+      expect(screen.getAllByRole("heading", { level: 1, hidden })).toHaveLength(
+        1,
+      );
+      expect(screen.getAllByRole("main", { hidden })).toHaveLength(1);
+      expect(screen.getByRole("banner", { hidden })).toBeInTheDocument();
       expect(at()).toBe(address);
     },
   );
 
-  it.each([
-    ["/painel", NO_ACCESS],
-    ["/pedidos", NOT_AVAILABLE],
-  ])("%s offers the way back to the home", async (path, title) => {
-    const { at } = await openAs("SELLER", path);
+  it.each<[Role, string, string]>([
+    ["SELLER", "/painel", NO_ACCESS],
+    ["FINANCE", "/aprovacoes", NOT_AVAILABLE],
+  ])("%s on %s gets the way back to the home", async (role, path, title) => {
+    const { at } = await openAs(role, path);
     expect(await heading(title)).toBeInTheDocument();
 
     await userEvent.click(
@@ -431,7 +445,7 @@ describe("protected pages", () => {
   });
 
   it("labels the page that is not available yet", async () => {
-    await openAs("SELLER", "/pedidos");
+    await openAs("FINANCE", "/aprovacoes");
 
     const page = within(screen.getByRole("main"));
     expect(await page.findByText("Em breve")).toBeInTheDocument();
@@ -462,7 +476,7 @@ describe("protected pages", () => {
 
 describe("reload", () => {
   it.each([
-    ["/pedidos", NOT_AVAILABLE, "/pedidos"],
+    ["/aprovacoes", NOT_AVAILABLE, "/aprovacoes"],
     ["/entrar", HOME, "/"],
   ])(
     "shows neither the layout nor the form of %s before the session is restored",
@@ -474,7 +488,7 @@ describe("reload", () => {
       });
       answer("refresh", async () => {
         await waiting;
-        return issued("SELLER")();
+        return issued("FINANCE")();
       });
       const { at } = open(path);
 
@@ -490,8 +504,8 @@ describe("reload", () => {
 
   it("restores once, with one protection inside the other", async () => {
     storeSession();
-    const renewals = answer("refresh", issued("SELLER"));
-    open("/pedidos");
+    const renewals = answer("refresh", issued("FINANCE"));
+    open("/aprovacoes");
 
     expect(await heading(NOT_AVAILABLE)).toBeInTheDocument();
     expect(renewals).toHaveBeenCalledTimes(1);
@@ -557,18 +571,18 @@ describe("reload", () => {
 
 describe("session end", () => {
   it("shows the expired message and returns to the page after signing in", async () => {
-    // /pedidos is a page whose screen does not exist yet.
-    const { at, expire } = await openAs("SELLER", "/pedidos");
+    // /aprovacoes is a page whose screen does not exist yet.
+    const { at, expire } = await openAs("FINANCE", "/aprovacoes");
 
     await expire();
 
     expect(await screen.findByText(EXPIRED)).toBeInTheDocument();
     expect(at()).toBe("/entrar");
     expect(screen.queryByRole("banner")).not.toBeInTheDocument();
-    answer("login", issued("SELLER", LATER));
+    answer("login", issued("FINANCE", LATER));
     await submit();
     expect(await heading(NOT_AVAILABLE)).toBeInTheDocument();
-    expect(at()).toBe("/pedidos");
+    expect(at()).toBe("/aprovacoes");
   });
 
   it.each(["the sidebar", "the account"])(

@@ -45,10 +45,10 @@ export const routeAccess: readonly RouteAccess[] = [
   {
     path: "/pedidos",
     roles: ORDERS,
-    ready: false,
+    ready: true,
     menu: { label: "Meus pedidos", as: "item" },
   },
-  { path: "/pedidos/:id", roles: ORDERS, ready: false },
+  { path: "/pedidos/:id", roles: ORDERS, ready: true },
   { path: "/pedidos/:id/editar", roles: ORDERS, ready: true },
   {
     path: "/aprovacoes",
