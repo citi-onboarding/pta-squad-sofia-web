@@ -412,7 +412,7 @@ test.describe("new order", () => {
     );
   });
 
-  test("has the send area, no orange button, and no accessibility violation", async ({
+  test("has the send area, no orange button in the editor, and no accessibility violation", async ({
     page,
   }) => {
     await newDraft(page);
@@ -426,8 +426,12 @@ test.describe("new order", () => {
       .getByRole("button")
       .evaluateAll(
         (buttons) =>
-          buttons.filter((button) => /\bbg-accent\b/.test(button.className))
-            .length,
+          buttons.filter(
+            (button) =>
+              /\bbg-accent\b/.test(button.className) &&
+              // The send block of S2-07 has its own orange button.
+              button.closest('section[aria-label="Envio ao ERP"]') === null,
+          ).length,
       );
     expect(orange).toBe(0);
     await expectNoViolations(page);
