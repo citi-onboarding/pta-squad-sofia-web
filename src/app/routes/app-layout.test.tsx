@@ -97,8 +97,19 @@ describe("menu", () => {
     expect(tabs().queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it.each(EVERY_ROLE)("has no items for %s in the map of today", (role) => {
-    setUp({ role, routes: [...routeAccess] });
+  // Today only the customer screens (S2-05) are ready.
+  it.each<Role>(["SELLER", "SALES_MANAGER", "FINANCE"])(
+    "offers %s only Clientes in the map of today",
+    (role) => {
+      setUp({ role, routes: [...routeAccess] });
+
+      expect(links(sidebar())).toEqual([CUSTOMERS]);
+      expect(links(tabs())).toEqual([CUSTOMERS]);
+    },
+  );
+
+  it("has no items for ADMIN in the map of today", () => {
+    setUp({ role: "ADMIN", routes: [...routeAccess] });
 
     expect(screen.queryAllByRole("link")).toEqual([]);
   });
