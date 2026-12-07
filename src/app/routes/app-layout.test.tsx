@@ -97,14 +97,18 @@ describe("menu", () => {
     expect(tabs().queryByRole("button")).not.toBeInTheDocument();
   });
 
-  // Today only the customer screens (S2-05) are ready.
-  it.each<Role>(["SELLER", "SALES_MANAGER", "FINANCE"])(
-    "offers %s only Clientes in the map of today",
-    (role) => {
+  // Today the customer screens (S2-05) and the new order (S2-06) are ready.
+  it.each<[Role, string[][], string[][]]>([
+    ["SELLER", [NEW_ORDER, CUSTOMERS], [CUSTOMERS, NEW_ORDER]],
+    ["SALES_MANAGER", [NEW_ORDER, CUSTOMERS], [CUSTOMERS, NEW_ORDER]],
+    ["FINANCE", [CUSTOMERS], [CUSTOMERS]],
+  ])(
+    "offers %s only the ready screens in the map of today",
+    (role, side, tabItems) => {
       setUp({ role, routes: [...routeAccess] });
 
-      expect(links(sidebar())).toEqual([CUSTOMERS]);
-      expect(links(tabs())).toEqual([CUSTOMERS]);
+      expect(links(sidebar())).toEqual(side);
+      expect(links(tabs())).toEqual(tabItems);
     },
   );
 

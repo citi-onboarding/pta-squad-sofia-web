@@ -160,6 +160,21 @@ const CUSTOMER_PROFILE = {
   spreadsheetExportedOn: "2026-11-06",
 };
 
+// A draft as the orders API (S2-06) answers it.
+const ORDER_DRAFT = {
+  id: "6f1c2b9e-0d4a-4c7e-9f3b-2a8d5e7c1b40",
+  status: "DRAFT",
+  contentVersion: 1,
+  customer: {
+    code: "C0001",
+    legalName: "Construtora Maracatu Ltda",
+    status: "ATIVO",
+  },
+  items: [],
+  totalCents: 0,
+  availableCents: 2_200_000,
+};
+
 const concrete = (path: string) =>
   path.replace(":code", "C0001").replace(":id", "42");
 
@@ -355,10 +370,15 @@ describe("protected pages", () => {
         "/contratos": "Contratos",
         "/clientes": "Clientes",
         "/clientes/:code": "Construtora Maracatu Ltda",
+        "/pedidos/novo": "Para qual cliente?",
+        "/pedidos/:id/editar": "Novo pedido",
       };
       server.use(
         http.get(`${API_URL}/api/v1/customers/C0001`, () =>
           HttpResponse.json(CUSTOMER_PROFILE),
+        ),
+        http.get(`${API_URL}/api/v1/orders/42`, () =>
+          HttpResponse.json(ORDER_DRAFT),
         ),
       );
       const address = concrete(path);
