@@ -117,14 +117,14 @@ const heading = (name: string) => screen.findByRole("heading", { name });
 
 async function submit() {
   const user = userEvent.setup();
-  const email = await screen.findByLabelText("E-mail");
+  const email = await screen.findByLabelText("E-mail de trabalho");
   const password = screen.getByLabelText("Senha");
   // Pasting keeps each sign-in fast enough for the runs with coverage.
   await user.clear(email);
   await user.paste("person@example.com");
   await user.clear(password);
   await user.paste(PASSWORD);
-  await user.click(screen.getByRole("button", { name: "Entrar" }));
+  await user.click(screen.getByRole("button", { name: "Entrar no portal" }));
 }
 
 async function openAs(role: Role, ...entries: Entry[]) {
@@ -179,6 +179,8 @@ const concrete = (path: string) =>
   path.replace(":code", "C0001").replace(":id", "42");
 
 beforeEach(() => {
+  // The opening of S2-X1 has its own tests; these start without it.
+  window.matchMedia = vi.fn().mockReturnValue({ matches: true });
   window.sessionStorage.clear();
 });
 

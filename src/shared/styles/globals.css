@@ -19,7 +19,7 @@
   --color-fill-subtle: #f1f4f8;
   --color-rule: #dce3eb;
   --color-line: #e3e8ef;
-  --color-field-border: #d5dde7;
+  --color-field-border: #8494a8;
   --color-on-primary: #ffffff;
   --color-on-primary-muted: #c9d4e3;
   --color-on-primary-subtle: #9fb0c6;
@@ -165,5 +165,296 @@
   *::after {
     animation-duration: 0s !important;
     transition-duration: 0s !important;
+  }
+}
+
+/* Sign-in drawing: the rings move when a field fills, and the bolt charges. */
+.sign-in-ring {
+  transition: d 900ms var(--ease-base);
+}
+
+.sign-in-level {
+  transition: transform 450ms var(--ease-base);
+}
+
+.sign-in-wave {
+  animation: sign-in-wave 1.4s linear infinite;
+}
+
+@keyframes sign-in-wave {
+  to {
+    transform: translateX(50.2px);
+  }
+}
+
+.sign-in-bar-top {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.sign-in-bar-bottom {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+
+.sign-in-charge {
+  opacity: 0;
+}
+
+.sign-in-spin {
+  transform-origin: 50% 50%;
+  animation: sign-in-spin 800ms linear infinite;
+}
+
+@keyframes sign-in-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.sign-in-curtain {
+  display: none;
+}
+
+/* Opening of the sign-in page (S2-X1), 2.5 s. The logo is in the middle of
+   the screen; the D is sliced into the ball around its bolt (0.5 to 1 s), the
+   name turns into the rings (0.8 to 1.6 s), the ball grows into its place and
+   the navy pulls back from the form (1.6 to 2.1 s), and the form comes in. */
+.opening-intro {
+  animation: opening-intro 370ms var(--ease-base) both;
+}
+
+.opening-intro > span {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  background-repeat: no-repeat;
+}
+
+.opening-strip {
+  animation: opening-slice 426ms var(--ease-base) both;
+}
+
+.opening-name {
+  animation: opening-out 246ms 820ms both;
+}
+
+.opening-lines {
+  animation: opening-out 1ms 1599ms both;
+}
+
+[data-opening] .sign-in-bar {
+  animation: opening-bar 344ms var(--ease-base) var(--bar-delay) both;
+}
+
+[data-opening] .sign-in-ring {
+  animation:
+    opening-show 1ms 1599ms both,
+    opening-ring-stroke 533ms var(--ease-base) 1599ms both;
+}
+
+[data-opening] .sign-in-ring-accent {
+  animation:
+    opening-show 1ms 1599ms both,
+    opening-accent-stroke 533ms var(--ease-base) 1599ms both;
+}
+
+[data-opening] .sign-in-charge {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: opening-charge 426ms 1025ms both;
+}
+
+[data-opening] .sign-in-ball {
+  transform-box: view-box;
+  transform-origin: 330px 412.5px;
+  animation: opening-ball 533ms var(--ease-base) 1599ms both;
+}
+
+/* The ball forms where the logo is, which on a phone is below the navy band. */
+[data-opening] .sign-in-panel,
+[data-opening] .sign-in-panel svg {
+  overflow: visible;
+}
+
+[data-opening] .sign-in-panel {
+  animation: opening-clip 1ms 1680ms both;
+}
+
+/* Navy behind everything, so no light seam shows where the two sides meet. */
+[data-opening] body {
+  background: var(--color-primary);
+}
+
+[data-opening] .sign-in-curtain {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: var(--color-primary);
+  transform-origin: 50% 0;
+  animation: opening-curtain-up 451ms cubic-bezier(0.7, 0, 0.2, 1) 1680ms both;
+}
+
+@media (width >= 1024px) {
+  [data-opening] .sign-in-curtain {
+    transform-origin: 0 50%;
+    animation-name: opening-curtain-left;
+  }
+}
+
+/* On a phone the ball travels up into the band: it gets there a little faster,
+   and the band closes and the form opens once it has arrived. */
+@media (width < 1024px) {
+  [data-opening] .sign-in-ball {
+    animation-duration: 450ms;
+  }
+
+  [data-opening] .sign-in-panel {
+    animation-delay: 2049ms;
+  }
+
+  [data-opening] .sign-in-curtain {
+    animation-delay: 2049ms;
+    animation-duration: 400ms;
+  }
+}
+
+[data-opening] .sign-in-content > * {
+  animation: opening-rise 312ms var(--ease-base) both;
+}
+
+[data-opening] .sign-in-content > :nth-child(1) {
+  animation-delay: 1968ms;
+}
+
+[data-opening] .sign-in-content > :nth-child(2) {
+  animation-delay: 2009ms;
+}
+
+[data-opening] .sign-in-content > :nth-child(3) {
+  animation-delay: 2050ms;
+}
+
+[data-opening] .sign-in-content > :nth-child(4) {
+  animation-delay: 2091ms;
+}
+
+[data-opening] .sign-in-content > :nth-child(5) {
+  animation-delay: 2131ms;
+}
+
+[data-opening] .sign-in-lead,
+[data-opening] .sign-in-foot {
+  animation: opening-in 328ms 1968ms both;
+}
+
+[data-opening] .sign-in-logo {
+  animation: opening-in 328ms 2050ms both;
+}
+
+@keyframes opening-intro {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@keyframes opening-slice {
+  35% {
+    opacity: 1;
+    transform: translateY(var(--opening-shift));
+  }
+  to {
+    opacity: 0;
+    transform: translateY(var(--opening-shift)) scaleY(0.4);
+  }
+}
+
+@keyframes opening-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes opening-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes opening-show {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes opening-bar {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes opening-ring-stroke {
+  from {
+    stroke-width: var(--opening-ring-stroke, 1);
+  }
+}
+
+@keyframes opening-accent-stroke {
+  from {
+    stroke-width: var(--opening-accent-stroke, 1.4);
+  }
+}
+
+@keyframes opening-charge {
+  0% {
+    opacity: 1;
+    transform: scaleY(0);
+  }
+  55% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+  to {
+    opacity: 0;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes opening-ball {
+  from {
+    transform: var(--opening-ball-from, none);
+  }
+}
+
+@keyframes opening-clip {
+  from {
+    clip-path: inset(0 0 -100vh 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes opening-curtain-up {
+  to {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes opening-curtain-left {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes opening-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
   }
 }
