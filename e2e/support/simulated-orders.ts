@@ -71,8 +71,15 @@ function problem(route: Route, status: number, code: string) {
   });
 }
 
+// What the next send answers (S2-07). Each send takes the first one in the
+// queue; with none left, the ERP accepts the order.
+export type SendOutcome =
+  "sent" | "price-changed" | "credit-blocked" | "send-error";
+
 export class SimulatedOrders {
   readonly orders = new Map<string, Order>();
+  readonly sendOutcomes: SendOutcome[] = [];
+  readonly sends: string[] = [];
   readonly productSearches: string[] = [];
   creations = 0;
 
@@ -145,6 +152,81 @@ export class SimulatedOrders {
     return route.fulfill({ json: strictOrder.parse(order) });
   }
 
+  // POST /orders/:id/submit, /retry and /edit, as the S2-07 API answers them.
+  private send(route: Route, order: Order, action: string) {
+    this.sends.push(action);
+    const result = (
+      status: string,
+      extra: Record<string, unknown> = {},
+    ): Record<string, unknown> => ({
+      orderId: order.id,
+      status,
+      erpOrderNumber: null,
+      erpTotalCents: null,
+      credit: null,
+      reason: null,
+      message: null,
+      ...extra,
+    });
+    if (action === "edit") {
+      this.orders.set(order.id, { ...order, status: "DRAFT" });
+      return route.fulfill({ json: result("DRAFT") });
+    }
+
+    const outcome = this.sendOutcomes.shift() ?? "sent";
+    if (outcome === "price-changed") {
+      const [first] = order.items;
+      return route
+        .fulfill({
+          status: 409,
+          contentType: "application/problem+json",
+          body: JSON.stringify({
+            code: "PRICE_CHANGED",
+            contentVersion: order.contentVersion + 1,
+            totalCents: order.totalCents + 1_000,
+            items: [
+              {
+                productCode: first?.productCode ?? "P0012",
+                oldUnitPriceCents: first?.unitPriceCents ?? 0,
+                newUnitPriceCents: (first?.unitPriceCents ?? 0) + 1_000,
+              },
+            ],
+          }),
+        })
+        .then(() => {
+          this.orders.set(order.id, {
+            ...order,
+            contentVersion: order.contentVersion + 1,
+          });
+        });
+    }
+    if (outcome === "credit-blocked") {
+      this.orders.set(order.id, { ...order, status: "CREDIT_BLOCKED" });
+      return route.fulfill({
+        json: result("CREDIT_BLOCKED", {
+          credit: {
+            availableCreditCents: order.availableCents,
+            totalCents: order.totalCents,
+            excessCents: Math.max(order.totalCents - order.availableCents, 1),
+          },
+        }),
+      });
+    }
+    if (outcome === "send-error") {
+      this.orders.set(order.id, { ...order, status: "SEND_ERROR" });
+      return route.fulfill({
+        json: result("SEND_ERROR", { message: "O ERP não respondeu." }),
+      });
+    }
+    this.orders.set(order.id, { ...order, status: "SENT_TO_ERP" });
+    return route.fulfill({
+      json: result("SENT_TO_ERP", {
+        erpOrderNumber: 4821,
+        erpTotalCents: order.totalCents,
+      }),
+    });
+  }
+
   private async orderRoute(route: Route) {
     const request = route.request();
     const url = new URL(request.url());
@@ -185,6 +267,10 @@ export class SimulatedOrders {
       const cancelled = { ...order, status: "CANCELLED" };
       this.orders.set(id, cancelled);
       return this.answer(route, cancelled);
+    }
+
+    if (method === "POST" && ["submit", "retry", "edit"].includes(part ?? "")) {
+      return this.send(route, order, part ?? "");
     }
 
     if (part !== "items") return route.fallback();
