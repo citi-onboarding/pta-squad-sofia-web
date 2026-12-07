@@ -32,14 +32,14 @@ export const routeAccess: readonly RouteAccess[] = [
   {
     path: "/clientes",
     roles: CUSTOMERS,
-    ready: false,
+    ready: true,
     menu: { label: "Clientes", as: "item" },
   },
-  { path: "/clientes/:code", roles: CUSTOMERS, ready: false },
+  { path: "/clientes/:code", roles: CUSTOMERS, ready: true },
   {
     path: "/pedidos/novo",
     roles: ORDERS,
-    ready: false,
+    ready: true,
     menu: { label: "Novo pedido", as: "new-order" },
   },
   {
@@ -49,6 +49,7 @@ export const routeAccess: readonly RouteAccess[] = [
     menu: { label: "Meus pedidos", as: "item" },
   },
   { path: "/pedidos/:id", roles: ORDERS, ready: false },
+  { path: "/pedidos/:id/editar", roles: ORDERS, ready: true },
   {
     path: "/aprovacoes",
     roles: ["FINANCE"],

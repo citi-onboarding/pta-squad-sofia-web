@@ -1,0 +1,63 @@
+import { z } from "zod";
+
+// The signed-in role, handed in by the app layer (features do not read the session).
+export type ViewerRole = "SELLER" | "SALES_MANAGER" | "FINANCE" | "ADMIN";
+
+// Mirrors GET /api/v1/customers and GET /api/v1/customers/:code (API S2-05).
+const cents = z.number().int();
+const calendarDate = z.iso.date();
+
+export const customerSummarySchema = z.object({
+  code: z.string(),
+  legalName: z.string(),
+  cnpj: z.string(),
+  city: z.string(),
+  state: z.string(),
+  status: z.string(),
+});
+
+export const customerSearchSchema = z.object({
+  items: z.array(customerSummarySchema),
+});
+
+// Only the fields the profile shows; fields the API adds later are ignored.
+export const customerProfileSchema = z.object({
+  customer: customerSummarySchema.extend({ segment: z.string() }),
+  seller: z.object({ code: z.string(), name: z.string().nullable() }),
+  credit: z.object({
+    creditLimitCents: cents,
+    unpaidReceivablesCents: cents,
+    sentOrdersWithoutReceivablesCents: cents,
+    approvedOrSendingOrdersCents: cents,
+    availableCreditCents: cents,
+  }),
+  // Information only, already inside the unpaid amount (PM decision, 2026-12-02).
+  overdueReceivablesCents: cents.nonnegative(),
+  overdueReceivables: z.array(
+    z.object({
+      number: z.number().int(),
+      installment: z.string(),
+      amountCents: cents,
+      dueOn: calendarDate,
+      source: z.enum(["ERP", "SPREADSHEET"]),
+      daysOverdue: z.number().int().positive(),
+    }),
+  ),
+  // Spreadsheet receivables that are not overdue (PM decision, 2026-12-02).
+  spreadsheetReceivables: z.array(
+    z.object({
+      number: z.number().int(),
+      installment: z.string(),
+      amountCents: cents,
+      dueOn: calendarDate,
+      status: z.string(),
+    }),
+  ),
+  spreadsheetExportedOn: calendarDate.nullable(),
+});
+
+export type CustomerSummary = z.infer<typeof customerSummarySchema>;
+export type CustomerProfile = z.infer<typeof customerProfileSchema>;
+export type OverdueReceivable = CustomerProfile["overdueReceivables"][number];
+export type SpreadsheetReceivable =
+  CustomerProfile["spreadsheetReceivables"][number];

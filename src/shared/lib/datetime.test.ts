@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseAbsolute, parseWallClock } from "./datetime";
+import { formatCalendarDate, parseAbsolute, parseWallClock } from "./datetime";
 
 describe("parseWallClock", () => {
   it("preserves calendar fields independently of the machine timezone", () => {
@@ -30,5 +30,26 @@ describe("parseAbsolute", () => {
     expect(() => parseAbsolute("2024-01-01T00:00:00+99:00")).toThrow(
       "absolute date is invalid",
     );
+  });
+});
+
+describe("formatCalendarDate", () => {
+  it("shows a calendar date as dd/mm/aaaa without shifting the day", () => {
+    expect(formatCalendarDate("2026-11-20")).toBe("20/11/2026");
+    expect(formatCalendarDate("2026-01-01")).toBe("01/01/2026");
+    expect(formatCalendarDate("2024-02-29")).toBe("29/02/2024");
+  });
+
+  it("rejects dates that do not exist", () => {
+    expect(() => formatCalendarDate("2026-02-30")).toThrow(RangeError);
+    expect(() => formatCalendarDate("2026-13-01")).toThrow(RangeError);
+  });
+
+  it("rejects anything other than YYYY-MM-DD", () => {
+    for (const value of ["2026-11-20T00:00:00Z", "20/11/2026"]) {
+      expect(() => formatCalendarDate(value)).toThrow(
+        new TypeError("Calendar dates must use YYYY-MM-DD."),
+      );
+    }
   });
 });

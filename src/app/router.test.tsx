@@ -135,6 +135,46 @@ async function openAs(role: Role, ...entries: Entry[]) {
   return opened;
 }
 
+// A profile as the customers API (S2-05) answers it.
+const CUSTOMER_PROFILE = {
+  customer: {
+    code: "C0001",
+    legalName: "Construtora Maracatu Ltda",
+    cnpj: "12.345.678/0001-90",
+    city: "Recife",
+    state: "PE",
+    segment: "Construção",
+    status: "ATIVO",
+  },
+  seller: { code: "V07", name: "Patrícia Lins" },
+  credit: {
+    creditLimitCents: 5_000_000,
+    unpaidReceivablesCents: 1_500_000,
+    sentOrdersWithoutReceivablesCents: 500_000,
+    approvedOrSendingOrdersCents: 800_000,
+    availableCreditCents: 2_200_000,
+  },
+  overdueReceivablesCents: 0,
+  overdueReceivables: [],
+  spreadsheetReceivables: [],
+  spreadsheetExportedOn: "2026-11-06",
+};
+
+// A draft as the orders API (S2-06) answers it.
+const ORDER_DRAFT = {
+  id: "6f1c2b9e-0d4a-4c7e-9f3b-2a8d5e7c1b40",
+  status: "DRAFT",
+  contentVersion: 1,
+  customer: {
+    code: "C0001",
+    legalName: "Construtora Maracatu Ltda",
+    status: "ATIVO",
+  },
+  items: [],
+  totalCents: 0,
+  availableCents: 2_200_000,
+};
+
 const concrete = (path: string) =>
   path.replace(":code", "C0001").replace(":id", "42");
 
@@ -330,7 +370,19 @@ describe("protected pages", () => {
         "/sem-acesso": NO_ACCESS,
         "/painel": "Painel",
         "/contratos": "Contratos",
+        "/clientes": "Clientes",
+        "/clientes/:code": "Construtora Maracatu Ltda",
+        "/pedidos/novo": "Para qual cliente?",
+        "/pedidos/:id/editar": "Novo pedido",
       };
+      server.use(
+        http.get(`${API_URL}/api/v1/customers/C0001`, () =>
+          HttpResponse.json(CUSTOMER_PROFILE),
+        ),
+        http.get(`${API_URL}/api/v1/orders/42`, () =>
+          HttpResponse.json(ORDER_DRAFT),
+        ),
+      );
       const address = concrete(path);
 
       const { at } = await openAs(role, address);
@@ -505,7 +557,8 @@ describe("reload", () => {
 
 describe("session end", () => {
   it("shows the expired message and returns to the page after signing in", async () => {
-    const { at, expire } = await openAs("SELLER", "/clientes/C0001");
+    // /pedidos is a page whose screen does not exist yet.
+    const { at, expire } = await openAs("SELLER", "/pedidos");
 
     await expire();
 
@@ -515,7 +568,7 @@ describe("session end", () => {
     answer("login", issued("SELLER", LATER));
     await submit();
     expect(await heading(NOT_AVAILABLE)).toBeInTheDocument();
-    expect(at()).toBe("/clientes/C0001");
+    expect(at()).toBe("/pedidos");
   });
 
   it.each(["the sidebar", "the account"])(
