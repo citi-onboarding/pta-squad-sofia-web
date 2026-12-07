@@ -80,8 +80,10 @@ describe("OrderEditPage", () => {
     const sendArea = within(main).getByRole("region", {
       name: "Envio do pedido",
     });
-    // Empty until S2-07 puts its block there.
-    expect(sendArea).toBeEmptyDOMElement();
+    // The send block of S2-07 is inside it.
+    expect(
+      await within(sendArea).findByRole("button", { name: "Enviar ao ERP" }),
+    ).toBeInTheDocument();
   });
 
   it("says when the order is not found", async () => {

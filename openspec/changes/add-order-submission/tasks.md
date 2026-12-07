@@ -9,5 +9,5 @@
 
 ## 3. Close
 
-- [ ] 3.1 Wire `SendPanel` into the S2-06 order page and run `pnpm test:e2e` with axe.
+- [x] 3.1 Wire `SendPanel` into the S2-06 order page and run `pnpm test:e2e` with axe.
 - [x] 3.2 `pnpm format:check` and `pnpm verify`.
