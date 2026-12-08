@@ -40,8 +40,8 @@ them confirm the customer when there are options.
 - An option of another portfolio shows only the customer's name, without its
   code and without "É este". With no customer and no options, the block shows
   "Nenhum cliente encontrado no documento."
-- A choice that fails keeps the options and shows the API message, or "Não foi
-  possível salvar a escolha. Tente de novo."
+- A choice that fails keeps the options and shows the Portuguese text of the
+  error code, or "Não foi possível salvar a escolha. Tente de novo."
 - The type shows as "Pedido", "Contrato", or "Outro documento"; a refused step
   ends with "(recusado)".
 - A customer of another portfolio shows only "Este documento é de X, que não está
@@ -50,7 +50,8 @@ them confirm the customer when there are options.
   seguido".
 - Every text from the API renders as text; `<img src=x onerror=alert(1)>` adds no
   image.
-- A run without a valid answer, a hit limit, or a 503 shows the API message and
+- Failures show the Portuguese text of the API's error code, never its English
+  detail. A run without a valid answer, a hit limit, or a 503 shows it with
   "Tentar de novo", which starts the triage again. An unreadable document, a
   document out of reach, and a running triage show the message without it.
 

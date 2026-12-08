@@ -41,26 +41,59 @@ export const TRIAGE_FAILED =
 export const CHOICE_FAILED =
   "Não foi possível salvar a escolha. Tente de novo.";
 
-// The API writes the messages. A new attempt is offered when it can work: a
-// run that ended without a valid answer, or the triage unavailable for now.
-// `unexpectedMessage` is the text when the API wrote none.
+// The API answers in English with a stable code. The screen shows the
+// Portuguese text of the code, never the API's detail. A new attempt is
+// offered when it can work. `unexpectedMessage` is the text for an unknown
+// code or an answer without a problem body.
+const failureByCode: Record<string, TriageFailure> = {
+  triage_invalid_output: {
+    message: "Não conseguimos analisar este documento. Tente de novo.",
+    canRetry: true,
+  },
+  triage_limit_reached: {
+    message: "A análise parou no limite antes de terminar. Tente de novo.",
+    canRetry: true,
+  },
+  triage_timeout: {
+    message: "A análise demorou demais e parou. Tente de novo.",
+    canRetry: true,
+  },
+  triage_unavailable: {
+    message: "A triagem automática está indisponível agora.",
+    canRetry: true,
+  },
+  document_unreadable: {
+    message: "Não foi possível ler este arquivo. Envie o documento de novo.",
+    canRetry: false,
+  },
+  document_not_found: { message: "Documento não encontrado.", canRetry: false },
+  triage_not_found: {
+    message: "Este documento ainda não foi triado.",
+    canRetry: false,
+  },
+  triage_in_progress: {
+    message: "A triagem deste documento já está em andamento.",
+    canRetry: false,
+  },
+  customer_not_a_candidate: {
+    message: "Escolha um cliente entre as opções da triagem.",
+    canRetry: false,
+  },
+  customer_not_in_portfolio: {
+    message: "Este cliente não está na sua carteira.",
+    canRetry: false,
+  },
+};
+
 export function readTriageFailure(
   error: unknown,
   unexpectedMessage = TRIAGE_FAILED,
 ): TriageFailure {
-  if (!(error instanceof ApiError)) {
-    return { message: unexpectedMessage, canRetry: true };
-  }
+  const unexpected = { message: unexpectedMessage, canRetry: true };
+  if (!(error instanceof ApiError)) return unexpected;
   const problem = triageFailureSchema.safeParse(error.body);
-  if (!problem.success) {
-    return { message: unexpectedMessage, canRetry: true };
-  }
-  const { detail, runStatus } = problem.data;
-  if (error.status === 503 || runStatus !== undefined) {
-    return { message: detail, canRetry: true };
-  }
-  if ([404, 409, 422].includes(error.status)) {
-    return { message: detail, canRetry: false };
-  }
-  return { message: detail, canRetry: true };
+  if (!problem.success) return unexpected;
+  return Object.hasOwn(failureByCode, problem.data.code)
+    ? failureByCode[problem.data.code]
+    : unexpected;
 }

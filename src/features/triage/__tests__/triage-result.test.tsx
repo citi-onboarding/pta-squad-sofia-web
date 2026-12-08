@@ -215,34 +215,35 @@ describe("TriageResult", () => {
   it.each([
     [
       422,
-      {
-        detail: "Não conseguimos analisar este documento. Tente de novo.",
-        runStatus: "INVALID_OUTPUT",
-      },
+      { code: "triage_invalid_output", runStatus: "INVALID_OUTPUT" },
+      "Não conseguimos analisar este documento. Tente de novo.",
     ],
     [
       422,
-      {
-        detail: "A análise parou no limite antes de terminar. Tente de novo.",
-        runStatus: "STEP_LIMIT",
-      },
+      { code: "triage_limit_reached", runStatus: "STEP_LIMIT" },
+      "A análise parou no limite antes de terminar. Tente de novo.",
     ],
-    [503, { detail: "A triagem automática está indisponível agora." }],
+    [
+      503,
+      { code: "triage_unavailable" },
+      "A triagem automática está indisponível agora.",
+    ],
   ])(
     "shows the failure %i and starts again on Tentar de novo",
-    async (status, body) => {
+    async (status, body, message) => {
       let calls = 0;
       server.use(
         http.post(triagePath, () => {
           calls += 1;
           return calls === 1
-            ? problem(status, body)
+            ? problem(status, { ...body, detail: "In English." })
             : HttpResponse.json(result());
         }),
       );
       const { user } = renderBlock();
 
-      expect(await screen.findByText(body.detail)).toBeInTheDocument();
+      expect(await screen.findByText(message)).toBeInTheDocument();
+      expect(screen.queryByText("In English.")).not.toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Tentar de novo" }));
       expect(await screen.findByText("Pedido")).toBeInTheDocument();
       expect(calls).toBe(2);
@@ -253,8 +254,8 @@ describe("TriageResult", () => {
     server.use(
       http.post(triagePath, () =>
         problem(422, {
-          detail:
-            "Não foi possível ler este arquivo. Envie o documento de novo.",
+          code: "document_unreadable",
+          detail: "This file could not be read. Upload the document again.",
         }),
       ),
     );
@@ -285,7 +286,10 @@ describe("TriageResult", () => {
 
   it.each([
     [
-      problem(422, { detail: "Este cliente não está na sua carteira." }),
+      problem(422, {
+        code: "customer_not_in_portfolio",
+        detail: "This customer is not in your portfolio.",
+      }),
       "Este cliente não está na sua carteira.",
     ],
     [

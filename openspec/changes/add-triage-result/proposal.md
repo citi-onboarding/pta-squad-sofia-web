@@ -14,8 +14,8 @@ anything.
   agent steps in order.
 - The triage starts once when the block opens. A document already triaged
   comes back from the API without a new run.
-- Every failure shows the message the API writes, with "Tentar de novo" when a
-  new attempt can work.
+- Every failure shows the Portuguese text of the API's error code, with
+  "Tentar de novo" when a new attempt can work.
 - All text from the API is rendered as React text.
 
 ## Capabilities

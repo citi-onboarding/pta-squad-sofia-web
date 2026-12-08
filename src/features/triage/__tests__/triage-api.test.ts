@@ -70,32 +70,68 @@ describe("triage calls", () => {
 });
 
 describe("triage failures", () => {
+  // The API answers in English with a stable code; the screen shows
+  // Portuguese chosen by the code, never the API's detail.
   it.each([
-    "INVALID_OUTPUT",
-    "STEP_LIMIT",
-    "COST_LIMIT",
-    "TIMEOUT",
-    "PROVIDER_ERROR",
-  ])("offers a new attempt after %s", (runStatus) => {
+    [
+      422,
+      "triage_invalid_output",
+      "Não conseguimos analisar este documento. Tente de novo.",
+    ],
+    [
+      422,
+      "triage_limit_reached",
+      "A análise parou no limite antes de terminar. Tente de novo.",
+    ],
+    [422, "triage_timeout", "A análise demorou demais e parou. Tente de novo."],
+    [
+      503,
+      "triage_unavailable",
+      "A triagem automática está indisponível agora.",
+    ],
+  ])("offers a new attempt after %i %s", (status, code, message) => {
     expect(
-      readTriageFailure(problem(422, { detail: "Tente de novo.", runStatus })),
-    ).toEqual({ message: "Tente de novo.", canRetry: true });
+      readTriageFailure(problem(status, { code, detail: "In English." })),
+    ).toEqual({ message, canRetry: true });
   });
 
-  it("offers a new attempt when the triage is unavailable", () => {
+  it.each([
+    [
+      422,
+      "document_unreadable",
+      "Não foi possível ler este arquivo. Envie o documento de novo.",
+    ],
+    [404, "document_not_found", "Documento não encontrado."],
+    [404, "triage_not_found", "Este documento ainda não foi triado."],
+    [
+      409,
+      "triage_in_progress",
+      "A triagem deste documento já está em andamento.",
+    ],
+    [
+      422,
+      "customer_not_a_candidate",
+      "Escolha um cliente entre as opções da triagem.",
+    ],
+    [
+      422,
+      "customer_not_in_portfolio",
+      "Este cliente não está na sua carteira.",
+    ],
+  ])("shows %i %s without a new attempt", (status, code, message) => {
     expect(
-      readTriageFailure(problem(503, { detail: "Indisponível agora." })),
-    ).toEqual({ message: "Indisponível agora.", canRetry: true });
+      readTriageFailure(problem(status, { code, detail: "In English." })),
+    ).toEqual({ message, canRetry: false });
   });
 
-  it.each([
-    [422, "Não foi possível ler este arquivo."],
-    [404, "Documento não encontrado."],
-    [409, "A triagem já está em andamento."],
-  ])("shows %i without a new attempt", (status, detail) => {
-    expect(readTriageFailure(problem(status, { detail }))).toEqual({
-      message: detail,
-      canRetry: false,
+  it("never shows the API's detail for an unknown code", () => {
+    expect(
+      readTriageFailure(
+        problem(500, { code: "something_new", detail: "Internal error." }),
+      ),
+    ).toEqual({
+      message: "Não foi possível fazer a triagem agora. Tente de novo.",
+      canRetry: true,
     });
   });
 
@@ -108,12 +144,6 @@ describe("triage failures", () => {
       message: "Não foi possível fazer a triagem agora. Tente de novo.",
       canRetry: true,
     });
-  });
-
-  it("offers a new attempt for another failure with a message", () => {
-    expect(
-      readTriageFailure(problem(500, { detail: "Erro interno." })),
-    ).toEqual({ message: "Erro interno.", canRetry: true });
   });
 
   it("shows a fixed message for anything else", () => {

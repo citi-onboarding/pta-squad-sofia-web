@@ -26,6 +26,5 @@ export const triageResultSchema = z.object({
 export type TriageResult = z.infer<typeof triageResultSchema>;
 
 export const triageFailureSchema = z.object({
-  detail: z.string(),
-  runStatus: z.string().optional(),
+  code: z.string(),
 });

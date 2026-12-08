@@ -1,8 +1,7 @@
 ## Context
 
 The API change `add-document-triage-agent` answers the triage with the agreed
-`TriageResult` and every failure as a problem with `detail` and, for a run that
-ended without a valid answer, `runStatus`. The `/triagem` page belongs to
+`TriageResult` and every failure as a problem with an English `detail` and a stable `code`. The `/triagem` page belongs to
 S3-02a, which has no web pull request yet.
 
 ## Decisions
@@ -18,14 +17,15 @@ The page passes the portal's client, and the feature stays free of `src/app`.
 retry and no refetch. React Query shares one request between renders, so the
 block never starts two runs. "Tentar de novo" runs the query again.
 
-### 3. The API writes the messages
+### 3. The Web writes the messages from the code
 
-The block shows the `detail` of the problem. "Tentar de novo" appears for
-`INVALID_OUTPUT`, `STEP_LIMIT`, `COST_LIMIT`, `TIMEOUT`, `PROVIDER_ERROR`, and a
-503 without a key, because a new attempt can work. An unreadable document
-(422 without `runStatus`), a document out of reach (404), and a running triage
-(409) show the message without the button. Anything else shows a fixed message
-with the button.
+The API answers in English, as the repository rules ask, with a stable `code`.
+The block maps each code to its Portuguese text and never shows the `detail`.
+"Tentar de novo" appears for `triage_invalid_output`, `triage_limit_reached`,
+`triage_timeout`, and `triage_unavailable`, because a new attempt can work. An
+unreadable document, a document out of reach, a triage not found, a running
+triage, and a refused choice show their text without the button. An unknown
+code shows a fixed message with the button.
 
 ### 4. Choosing the customer
 

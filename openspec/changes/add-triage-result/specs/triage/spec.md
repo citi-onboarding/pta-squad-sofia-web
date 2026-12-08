@@ -36,7 +36,7 @@ The system SHALL show "É este" for each option the person may choose and, after
 #### Scenario: Choice not saved
 
 - **WHEN** the choice route fails
-- **THEN** the block shows the API message, or "Não foi possível salvar a escolha. Tente de novo." when there is none, and keeps the options
+- **THEN** the block shows the Portuguese text of the error code, or "Não foi possível salvar a escolha. Tente de novo." for an unknown code, and keeps the options
 
 ### Requirement: Customer of another portfolio
 
@@ -77,27 +77,27 @@ The system SHALL show instructions found in the document as observations marked 
 
 ### Requirement: Failures
 
-The system SHALL show the message of a failed triage and offer "Tentar de novo" when a new attempt can work.
+The system SHALL show the Portuguese text of the error code of a failed triage, never the API's English detail, and offer "Tentar de novo" when a new attempt can work.
 
 #### Scenario: Erro e limite
 
-- **WHEN** the triage fails with `INVALID_OUTPUT`, `STEP_LIMIT`, `COST_LIMIT`, `TIMEOUT`, or `PROVIDER_ERROR`, or with a 503
-- **THEN** the block shows the message from the API and "Tentar de novo", and clicking it starts the triage again
+- **WHEN** the triage fails with `triage_invalid_output`, `triage_limit_reached`, `triage_timeout`, or `triage_unavailable`
+- **THEN** the block shows the Portuguese text of the code and "Tentar de novo", and clicking it starts the triage again
 
 #### Scenario: Failure without a new attempt
 
-- **WHEN** the triage fails with a 404 or a 409
-- **THEN** the block shows the message from the API without "Tentar de novo"
+- **WHEN** the triage fails with `document_not_found`, `triage_not_found`, or `triage_in_progress`
+- **THEN** the block shows the Portuguese text of the code without "Tentar de novo"
 
 #### Scenario: Unexpected failure
 
 - **WHEN** the triage fails in any other way
-- **THEN** the block shows the message from the API, or "Não foi possível fazer a triagem agora. Tente de novo." when there is none, with "Tentar de novo"
+- **THEN** the block shows "Não foi possível fazer a triagem agora. Tente de novo." with "Tentar de novo"
 
 #### Scenario: Unreadable document
 
-- **WHEN** the triage fails with a 422 without `runStatus`
-- **THEN** the block shows the message without "Tentar de novo"
+- **WHEN** the triage fails with `document_unreadable`
+- **THEN** the block shows "Não foi possível ler este arquivo. Envie o documento de novo." without "Tentar de novo"
 
 ### Requirement: Accessibility
 
