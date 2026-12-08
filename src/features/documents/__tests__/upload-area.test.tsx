@@ -32,6 +32,18 @@ describe("UploadArea", () => {
     ).toBeVisible();
   });
 
+  it("names the button with all of its visible text and describes it with the limits", () => {
+    setup();
+
+    const button = screen.getByRole("button", { name: CHOOSE });
+    // WCAG 2.5.3 (axe label-content-name-mismatch): no visible text inside
+    // the button may be left out of its name.
+    expect(button.textContent).toBe(CHOOSE);
+    expect(button).toHaveAccessibleDescription(
+      "PDF, JPG ou PNG · até 10 MB e 10 páginas",
+    );
+  });
+
   it("hints PDF, JPEG and PNG without refusing other files itself", () => {
     setup();
 
