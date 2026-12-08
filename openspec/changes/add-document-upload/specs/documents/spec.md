@@ -146,7 +146,7 @@ After a completed upload the address SHALL become `/triagem?documento=<id>`. The
 
 ### Requirement: Accessible and narrow screens
 
-The triage screen SHALL have no axe violations in its entry, reading, refusal and preview states. At 360, 375 and 390 pixels wide the page, the upload area, the original and the result area SHALL NOT scroll sideways and SHALL keep at least 16 pixels from each screen edge. Button labels SHALL stay on one line and long file names SHALL wrap.
+The triage screen SHALL have no axe violations in its entry, reading, refusal and preview states. At 360, 375 and 390 pixels wide the page, the upload area, the original and the result area SHALL NOT scroll sideways and SHALL keep at least 16 pixels from each screen edge. Button labels SHALL stay on one line and long file names SHALL wrap; the upload area's call is a drop-zone sentence and MAY take two lines, as in the prototype.
 
 #### Scenario: Axe
 
