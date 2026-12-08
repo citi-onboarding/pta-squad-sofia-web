@@ -40,4 +40,4 @@
 
 - [x] 6.1 Simulate `.github/workflows/ci.yml` in a clean worktree without `.env`; run the end-to-end tests also in the official Playwright Linux image.
 - [x] 6.2 Run format:check, verify, test:coverage, build, test:e2e and strict OpenSpec validation on the final commit.
-- [ ] 6.3 After the owner's manual test: change summary, PR text with the notice to #17.
+- [x] 6.3 After the owner's manual test: change summary, PR text with the notice to #17.
