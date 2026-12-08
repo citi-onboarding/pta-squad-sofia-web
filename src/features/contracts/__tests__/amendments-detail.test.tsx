@@ -85,6 +85,12 @@ describe("AmendmentsDetail", () => {
     expect(dialog).toHaveTextContent("C0014");
   });
 
+  it("names the customer by code when the API sends a blank name", async () => {
+    const { dialog } = await openPanel({ ...surubim, customerName: "   " });
+
+    expect(dialog).toHaveTextContent("C0014");
+  });
+
   it("closes with Esc and gives the focus back to the button that opened it", async () => {
     const { user, trigger } = await openPanel(surubim);
 

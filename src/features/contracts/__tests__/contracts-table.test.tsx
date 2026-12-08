@@ -103,6 +103,15 @@ describe("ContractsTable", () => {
     expect(screen.getByRole("rowheader")).toHaveTextContent(/^C0107/);
   });
 
+  it("shows the customer code in place of a blank name", () => {
+    renderTable([{ ...palmares, customerName: "   " }]);
+
+    // In the name's place and on the code line, as with a missing name.
+    expect(
+      within(screen.getByRole("rowheader")).getAllByText("C0107"),
+    ).toHaveLength(2);
+  });
+
   it("shows the renewed period with the new end and deadline", () => {
     renderTable([palmaresRenewed]);
 

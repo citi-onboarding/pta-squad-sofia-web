@@ -6,7 +6,7 @@ Lets the sales manager see every saved supply contract with its notice deadline 
 
 ### Requirement: Contracts list
 
-The portal SHALL show on `/contratos` the title "Contratos", the sentence "Ordenados pela data limite de aviso. Data limite = fim da vigência − aviso prévio.", and a table of the contracts returned by `GET /api/v1/contracts`, in the order the API returns them (nearest notice deadline first, expired contracts last). Each row SHALL show the customer name (or its code when the API has no name), the customer code, the contract number, the end of the current term, the notice period as "N dias", the notice deadline, and the situation. Dates SHALL be shown as `dd/mm/aaaa` and SHALL be the same calendar day the API sent, in any time zone. The portal SHALL NOT offer any way to create or edit a contract.
+The portal SHALL show on `/contratos` the title "Contratos", the sentence "Ordenados pela data limite de aviso. Data limite = fim da vigência − aviso prévio.", and a table of the contracts returned by `GET /api/v1/contracts`, in the order the API returns them (nearest notice deadline first, expired contracts last). Each row SHALL show the customer name (or its code when the API has no name or a blank one), the customer code, the contract number, the end of the current term, the notice period as "N dias", the notice deadline, and the situation. Dates SHALL be shown as `dd/mm/aaaa` and SHALL be the same calendar day the API sent, in any time zone. The portal SHALL NOT offer any way to create or edit a contract.
 
 #### Scenario: The six sample contracts
 
@@ -23,6 +23,11 @@ The portal SHALL show on `/contratos` the title "Contratos", the sentence "Orden
 - **WHEN** a contract comes with no customer name
 - **THEN** the row shows the customer code in the customer's place
 
+#### Scenario: Customer with a blank name
+
+- **WHEN** a contract comes with a customer name made only of spaces
+- **THEN** the row and the amendments panel show the customer code in the customer's place
+
 #### Scenario: No way to register a contract
 
 - **WHEN** the manager looks at the contracts screen
@@ -30,7 +35,7 @@ The portal SHALL show on `/contratos` the title "Contratos", the sentence "Orden
 
 ### Requirement: Situation badge
 
-Each situation SHALL be shown as a dot and the API's label, never by color alone, in these tones: `ON_TRACK` neutral, `NOTICE_DUE` attention (orange dot), `NOTICE_OVERDUE` and `EXPIRED` error (red), `AUTO_RENEWED` info (blue). A contract in `AUTO_RENEWED` SHALL also show "Novo período: dd/mm/aaaa a dd/mm/aaaa" with the current term. An unknown situation code SHALL show the API's label in the neutral tone, record the error once per code, and SHALL NOT hide the other rows. Order status badges elsewhere in the portal SHALL keep their labels, tones and error recording unchanged.
+Each situation SHALL be shown as a dot and the API's label, never by color alone, in these tones: `ON_TRACK` neutral, `NOTICE_DUE` attention (orange dot), `NOTICE_OVERDUE` and `EXPIRED` error (red), `AUTO_RENEWED` info (blue). A contract in `AUTO_RENEWED` SHALL also show "Novo período: dd/mm/aaaa a dd/mm/aaaa" with the current term. An unknown situation code SHALL show the API's label in the neutral tone, record the error once per code, and SHALL NOT hide the other rows. The recorded code SHALL be the API's code only when it is 1 to 40 capital letters or underscores; any other value SHALL be recorded as `invalid`, so text that is not a code never reaches the error report. Order status badges elsewhere in the portal SHALL keep their labels, tones and error recording unchanged.
 
 #### Scenario: One badge per situation
 
@@ -46,6 +51,11 @@ Each situation SHALL be shown as a dot and the API's label, never by color alone
 
 - **WHEN** a contract comes with a situation code the portal does not know and the label "Em análise"
 - **THEN** the row shows "Em análise" in the neutral tone, the error is recorded once with that code, and the other rows are shown
+
+#### Scenario: Situation code that is not a code
+
+- **WHEN** a contract comes with the situation code "cliente 12.345.678/0001-90"
+- **THEN** the error is recorded with the code `invalid`, never with that text
 
 #### Scenario: Order statuses unchanged
 

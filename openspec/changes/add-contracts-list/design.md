@@ -49,6 +49,8 @@ As in S2-05 and S2-09: `Número`, `Fim`, `Aviso prévio` and `Data limite` are `
 ## Risks / Trade-offs
 
 - [The API label changes wording] → The portal shows it as it comes; the tone still follows the code. The API's own tests pin the five labels.
+- [The API sends an empty situation label] → The API builds the label from a closed list of five codes (`contractSituationCodes` in `contracts.schemas.ts`), so an empty label is an API bug. The portal does not invent a fallback text the card does not define; the badge would show only the dot. Not guarded here, by decision; a fallback would need a text from the task owner.
+- [The API sends a blank customer name] → The name comes from the customer record, outside the contracts API. A name made only of spaces is treated like a missing one and the code is shown, with no new text.
 - [11 px labels are smaller than the rest of the bar] → Only for five tabs, and the same size as the `eyebrow`. Native tab bars use 10–12 px. Contrast is unchanged.
 - [The e2e server on port 4173 may be someone else's stale preview] → The e2e runs in the official Playwright container (own network), as in the CI.
 - [The API PR is not on `develop` yet] → The schema mirrors the API branch's `contractListItemSchema`, and the e2e simulator parses its answers with the portal's schema made strict.
