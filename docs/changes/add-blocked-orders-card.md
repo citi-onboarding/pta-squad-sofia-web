@@ -101,6 +101,31 @@ the `E2E_API=real` and `E2E_SEED_PASSWORD` settings.
 - Administrator home.
 - Sign-in in a new tab.
 
+### Post-rebase validation
+
+Validated 2026-12-08 on Node.js 22.23.2 and pnpm 12.5.1. The S2-10
+commit **44176f1** is one commit ahead of **f0b068d** (origin/develop),
+with 14 files in the branch diff. The range-diff against **6570218**
+shows only the router test setup context, which retains the S2-X1
+matchMedia setup alongside the S2-10 HTTP fixture.
+
+| Command                                                      | Result                                                                                                      |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| pnpm format:check                                            | 345 warnings in the Windows checkout. Prettier passed on an LF archive of HEAD.                             |
+| pnpm verify                                                  | Exit 0. 76 test files, 1,640 tests, and 10 OpenSpec items passed. Typecheck, lint, and skill checks passed. |
+| pnpm build                                                   | Exit 0. 659 modules transformed, with the existing Vite chunk-size warning.                                 |
+| pnpm test:coverage                                           | Exit 0. 1,640 tests passed. Statements 96.99%, branches 94.09%, functions 97%, lines 97.62%.                |
+| pnpm test:e2e                                                | Exit 0. 170 passed and 6 skipped. The idle and keyboard pagination cases passed, including both axe scans.  |
+| pnpm exec openspec validate add-blocked-orders-card --strict | Exit 0. Change is valid.                                                                                    |
+
+Playwright completed the tests and reported no failed or flaky cases. Its
+Windows teardown needed the two Vite servers started for the run to be
+stopped manually. The six real-API account and session checks remain opt-in
+and are excluded from the required S2-10 acceptance gates.
+
+The before and after captures were regenerated from the production builds
+of f0b068d and 44176f1 with the same simulated sales manager and API fixture.
+
 ## Related artifacts
 
 - [Proposal](../../openspec/changes/add-blocked-orders-card/proposal.md)
