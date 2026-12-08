@@ -75,6 +75,31 @@ const toneOf = (page: Page, customer: string, label: string) =>
     .getByText(label, { exact: true })
     .locator("xpath=ancestor::*[@data-tone][1]");
 
+// Every visible contract number ("CF-2025-016") on the page, with the number
+// of lines it takes. A number must never break, at its hyphens or elsewhere.
+const brokenNumbers = (page: Page) =>
+  page.evaluate(() => {
+    const broken: string[] = [];
+    const walker = document.createTreeWalker(
+      document.body,
+      NodeFilter.SHOW_TEXT,
+    );
+    const range = document.createRange();
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      for (const match of node.textContent!.matchAll(/CF-\d{4}-\d{3}/g)) {
+        range.setStart(node, match.index);
+        range.setEnd(node, match.index + match[0].length);
+        const lines = new Set(
+          [...range.getClientRects()]
+            .filter((rect) => rect.width > 0)
+            .map((rect) => Math.round(rect.top)),
+        );
+        if (lines.size > 1) broken.push(`${match[0]} on ${lines.size} lines`);
+      }
+    }
+    return broken;
+  });
+
 test.describe("contracts list for the sales manager", () => {
   test("shows the six contracts in the API order, with each field and badge", async ({
     page,
@@ -320,6 +345,29 @@ test.describe("access", () => {
   });
 });
 
+for (const width of [1024, 1280, 1440]) {
+  test.describe(`computer at ${width}px`, () => {
+    test.use({ viewport: { width, height: 900 } });
+
+    test("contract numbers never break, in the table or the panel title", async ({
+      page,
+    }) => {
+      await openAs(page, "SALES_MANAGER");
+      await expect(table(page).getByRole("rowheader")).toHaveCount(6);
+      expect(await brokenNumbers(page)).toEqual([]);
+
+      await page
+        .getByRole("button", { name: SURUBIM_AMENDMENTS })
+        .filter({ visible: true })
+        .click();
+      await expect(
+        page.getByRole("dialog", { name: "Aditivos do CF-2025-016" }),
+      ).toBeVisible();
+      expect(await brokenNumbers(page)).toEqual([]);
+    });
+  });
+}
+
 // The page, the tab bar and the panel at phone widths. With phone emulation a
 // page wider than the screen can widen the layout viewport, so the three
 // widths must stay the device width (as in the S3-02a triage).
@@ -433,6 +481,7 @@ for (const isMobile of [false, true]) {
           return problems;
         }, width);
         expect(found).toEqual([]);
+        expect(await brokenNumbers(page)).toEqual([]);
 
         await narrowButton.click();
         const dialog = page.getByRole("dialog", {
@@ -446,6 +495,7 @@ for (const isMobile of [false, true]) {
           inner: window.innerWidth,
         }));
         expect(panel).toEqual({ scroll: 0, inner: width });
+        expect(await brokenNumbers(page)).toEqual([]);
         await expectNoViolations(page);
       });
     });

@@ -133,6 +133,8 @@ Only `SALES_MANAGER` SHALL see "Contratos" in the menu and in the phone tab bar,
 
 From 320 to 430 px wide, with and without phone emulation, the screen SHALL stay the device width (`innerWidth`, `visualViewport.width` and `clientWidth`), nothing SHALL scroll sideways, the number, end, notice period and deadline SHALL show under the customer while customer and situation stay as columns, and every tab label SHALL stay on one line. With five tabs each tab SHALL be as wide as its label plus an equal share of the rest, with the labels in the 11 px tab type; with four tabs or fewer the tab bar SHALL be unchanged. The screen, its states and the amendments panel SHALL have no automatically detectable accessibility violation (WCAG 2.1 A and AA), and everything SHALL work by keyboard.
 
+A contract number such as "CF-2025-016" SHALL never break across lines, at its hyphens or anywhere else: not in the Número column, not in the line under the customer, and not in the title of the amendments panel. When the panel title does not fit on one line, it SHALL break between words ("Aditivos do" / "CF-2025-016").
+
 #### Scenario: Phone widths
 
 - **WHEN** the manager opens the list at each width from 320 to 430 px, with and without phone emulation
@@ -142,6 +144,11 @@ From 320 to 430 px wide, with and without phone emulation, the screen SHALL stay
 
 - **WHEN** a seller (four tabs) uses the portal on a phone
 - **THEN** the tabs keep equal widths and the 12 px label type
+
+#### Scenario: Contract number on one line
+
+- **WHEN** the manager opens the list and the "1 aditivo" panel of CF-2025-016 on a computer (1024, 1280 and 1440 px) or at each width from 320 to 430 px, with and without phone emulation
+- **THEN** every contract number in the table and in the panel title sits on one line, and the title breaks, if it must, only between "Aditivos do" and the number
 
 #### Scenario: Accessibility and keyboard
 
