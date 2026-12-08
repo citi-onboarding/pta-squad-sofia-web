@@ -131,3 +131,35 @@ describe("menu", () => {
     expect(routeAccess.find((route) => route.path === path)?.ready).toBe(true);
   });
 });
+
+// S3-02a: document triage, for the people who sell.
+describe("triage", () => {
+  it("opens /triagem only to sellers and sales managers, and it is ready", () => {
+    const route = routeAccess.find(
+      (candidate) => candidate.path === "/triagem",
+    );
+
+    expect([...(route?.roles ?? [])].sort()).toEqual(
+      ["SALES_MANAGER", "SELLER"].sort(),
+    );
+    expect(route?.ready).toBe(true);
+  });
+
+  it.each([
+    ["SELLER", true],
+    ["SALES_MANAGER", true],
+    ["FINANCE", false],
+    ["ADMIN", false],
+  ] as const)("offers Triagem in the menu of %s: %s", (role, offered) => {
+    expect(menuFor(role).some((item) => item.label === "Triagem")).toBe(
+      offered,
+    );
+  });
+
+  it("comes last in the menu, as in the prototype", () => {
+    expect(menuFor("SELLER").at(-1)).toEqual({
+      path: "/triagem",
+      label: "Triagem",
+    });
+  });
+});
