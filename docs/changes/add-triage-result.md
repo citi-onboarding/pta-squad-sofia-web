@@ -90,7 +90,7 @@ them confirm the customer when there are options.
 - ADRs: Not applicable. The block follows the feature pattern already in the
   web (a component that receives the API client, React Query, Zod, MSW tests)
   and adds no dependency, boundary, or contract of its own; the contract it reads
-  is recorded by the API in ADR-0010.
+  is recorded by the API in ADR-0011.
 
 ## Usage
 
