@@ -58,7 +58,7 @@ export function UploadArea({
         onClick={() => input.current?.click()}
         onDragOver={(event) => event.preventDefault()}
         onDrop={drop}
-        className="flex w-full min-w-0 flex-col items-center gap-sm rounded-2xl border-[1.5px] border-dashed border-field-border bg-surface px-md py-xl text-center transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex w-full min-w-0 flex-col items-center gap-sm rounded-2xl border-2 border-dashed border-field-border bg-surface px-md py-xl text-center transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
       >
         <span
           aria-hidden="true"

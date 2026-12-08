@@ -15,7 +15,7 @@ export function PhotoViewer({ file, filename }: PhotoViewerProps) {
     <img
       ref={image}
       alt={`Foto enviada: ${filename}`}
-      className="h-auto max-h-[70vh] w-full rounded-lg border border-rule bg-surface object-contain"
+      className="h-auto max-h-svh w-full rounded-lg border border-rule bg-surface object-contain"
     />
   );
 }

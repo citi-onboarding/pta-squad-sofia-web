@@ -15,7 +15,7 @@ export function PdfViewer({ file, filename }: PdfViewerProps) {
     <iframe
       ref={frame}
       title={`Prévia de ${filename}`}
-      className="h-[70vh] min-h-96 w-full rounded-lg border border-rule bg-surface"
+      className="aspect-3/4 min-h-96 w-full rounded-lg border border-rule bg-surface"
     />
   );
 }
