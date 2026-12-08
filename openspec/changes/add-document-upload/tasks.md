@@ -5,8 +5,8 @@
 
 ## 2. Shared transport
 
-- [ ] 2.1 Red. Write the client tests for multipart, Blob of any type, body deadline, cancellation, 401 in Blob mode and the origin check. Run them and record the failures.
-- [ ] 2.2 Green. Extend the shared client with opt-in modes. Run the client tests and the existing suite.
+- [x] 2.1 Red. Write the client tests for multipart, Blob of any type, body deadline, cancellation, 401 in Blob mode and the origin check. Run them and record the failures.
+- [x] 2.2 Green. Extend the shared client with opt-in modes. Run the client tests and the existing suite.
 
 ## 3. Documents feature
 
