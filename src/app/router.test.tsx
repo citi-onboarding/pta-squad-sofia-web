@@ -255,14 +255,14 @@ describe("sign-in page", () => {
   );
 
   it("takes the person back to the whole address that was asked", async () => {
-    // /aprovacoes is a page whose screen does not exist yet.
+    // /painel is reserved for Sprint 3: it renders a placeholder screen.
     const { at, router } = await openAs(
       "FINANCE",
-      "/aprovacoes?status=aberto#lista",
+      "/painel?status=aberto#lista",
     );
 
-    expect(await heading(NOT_AVAILABLE)).toBeInTheDocument();
-    expect(at()).toBe("/aprovacoes?status=aberto#lista");
+    expect(await heading("Painel")).toBeInTheDocument();
+    expect(at()).toBe("/painel?status=aberto#lista");
     expect(router.state.historyAction).toBe("REPLACE");
   });
 
@@ -461,7 +461,7 @@ describe("protected pages", () => {
 
   it.each<[Role, string, string]>([
     ["SELLER", "/painel", NO_ACCESS],
-    ["FINANCE", "/aprovacoes", NOT_AVAILABLE],
+    ["SELLER", "/aprovacoes", NO_ACCESS],
   ])("%s on %s gets the way back to the home", async (role, path, title) => {
     const { at } = await openAs(role, path);
     expect(await heading(title)).toBeInTheDocument();
@@ -491,13 +491,6 @@ describe("protected pages", () => {
     ).toBeInTheDocument();
   });
 
-  it("labels the page that is not available yet", async () => {
-    await openAs("FINANCE", "/aprovacoes");
-
-    const page = within(screen.getByRole("main"));
-    expect(await page.findByText("Em breve")).toBeInTheDocument();
-  });
-
   it("shows the not-found page inside the layout only after signing in", async () => {
     open("/missing-route");
     expect(await heading("Entrar")).toBeInTheDocument();
@@ -523,7 +516,7 @@ describe("protected pages", () => {
 
 describe("reload", () => {
   it.each([
-    ["/aprovacoes", NOT_AVAILABLE, "/aprovacoes"],
+    ["/painel", "Painel", "/painel"],
     ["/entrar", HOME, "/"],
   ])(
     "shows neither the layout nor the form of %s before the session is restored",
@@ -552,9 +545,9 @@ describe("reload", () => {
   it("restores once, with one protection inside the other", async () => {
     storeSession();
     const renewals = answer("refresh", issued("FINANCE"));
-    open("/aprovacoes");
+    open("/painel");
 
-    expect(await heading(NOT_AVAILABLE)).toBeInTheDocument();
+    expect(await heading("Painel")).toBeInTheDocument();
     expect(renewals).toHaveBeenCalledTimes(1);
   });
 
@@ -618,8 +611,8 @@ describe("reload", () => {
 
 describe("session end", () => {
   it("shows the expired message and returns to the page after signing in", async () => {
-    // /aprovacoes is a page whose screen does not exist yet.
-    const { at, expire } = await openAs("FINANCE", "/aprovacoes");
+    // /painel is reserved for Sprint 3: it renders a placeholder screen.
+    const { at, expire } = await openAs("FINANCE", "/painel");
 
     await expire();
 
@@ -628,8 +621,8 @@ describe("session end", () => {
     expect(screen.queryByRole("banner")).not.toBeInTheDocument();
     answer("login", issued("FINANCE", LATER));
     await submit();
-    expect(await heading(NOT_AVAILABLE)).toBeInTheDocument();
-    expect(at()).toBe("/aprovacoes");
+    expect(await heading("Painel")).toBeInTheDocument();
+    expect(at()).toBe("/painel");
   });
 
   it.each(["the sidebar", "the account"])(
