@@ -16,6 +16,10 @@ within 3 business days, and an approved order goes to the ERP by itself.
   overdue orders and the excess highlighted, and the approve and refuse dialogs.
 - `/aprovacoes` becomes ready in the route map, so finance sees "Aprovações" in
   the menu.
+- The web follows the contract the API change confirmed in its pull request:
+  the queue is a plain list, and `approve` answers with the S2-07 send result.
+- The order page of S2-06 shows the forward and cancel actions and the approval
+  notice, now that S2-06 and S2-07 are in `develop`.
 
 ## Capabilities
 
@@ -26,8 +30,8 @@ within 3 business days, and an approved order goes to the ERP by itself.
 
 ## Impact
 
-- Web only. Calls the API change `add-finance-approval`.
-- The feature imports only `src/shared`. The order page of S2-06 and the send
-  block of S2-07 are not in `develop` yet, so the forward, cancel, and notice
-  components ship with their own tests, and whoever merges last puts them in the
-  page (see design).
+- Web only. Calls the API change `add-finance-approval`, which must be merged
+  before this change.
+- The feature imports only `src/shared`. The order page, which lives in
+  `src/app`, composes the feature with the send block of S2-07 and reads the
+  `approval` field of the order (see design).

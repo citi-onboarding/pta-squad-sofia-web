@@ -4,7 +4,8 @@ The API change `add-finance-approval` defines forward, the queue, approve,
 refuse, cancel-blocked, and the `approval` field of `GET /api/v1/orders/:id`.
 The send block of S2-07 has a `blockedActions` slot shown only for
 `CREDIT_BLOCKED`, and shows only the status badge for the other approval
-states. Neither the S2-06 order page nor the S2-07 block is in `develop`.
+states. The S2-06 order page and the S2-07 block are in `develop`: the order
+page of `src/app` renders the block in the send area of the order screen.
 
 ## Decisions
 
@@ -12,14 +13,16 @@ states. Neither the S2-06 order page nor the S2-07 block is in `develop`.
   - `POST /api/v1/orders/:id/forward` with `{ justification }` answers
     `{ orderId, status: "AWAITING_FINANCE" }`. The deadline comes in the
     order's `approval`, which the page reloads after the forward.
-  - `GET /api/v1/approvals` answers `{ items }`, each with `orderId`,
-    `customer { code, legalName }`, `seller { name }`, `totalCents`,
-    `availableCreditCents`, `excessCents`, `justification`, `forwardedAt`,
-    `decisionDueAt`, `overdue`, and `returnReason` (text or null).
-  - `POST /api/v1/approvals/:orderId/approve` has no body and answers
-    `{ orderId, approvedAmountCents, validUntil, submission }`, where
-    `submission` is the S2-07 result (`status`, `erpOrderNumber`, `reason`) or
-    null while the automatic send is not wired.
+  - `GET /api/v1/approvals` answers a plain list, oldest request first, each
+    with `orderId`, `customer { code, legalName }`, `seller { id, name }`,
+    `totalCents`, `availableCreditCents`, `excessCents`, `justification`,
+    `decisionDueAt`, `overdue`, and `returnReason` (text or null). There is no
+    `forwardedAt` and no `{ items }` wrapper.
+  - `POST /api/v1/approvals/:orderId/approve` has no body and answers the S2-07
+    send result: `orderId`, `status`, `erpOrderNumber`, `erpTotalCents`,
+    `credit`, `reason`, and `message`. The web reads `status`, `erpOrderNumber`,
+    `reason`, and `message`. The approved amount and the validity are not in the
+    answer: the dialog already says "válido por 24 h".
   - `POST /api/v1/approvals/:orderId/refuse` with `{ reason }` and
     `POST /api/v1/orders/:id/cancel-blocked` with `{ reason }` answer
     `{ orderId, status }`.
@@ -34,18 +37,27 @@ decisionReason }` or null, with `decision` null while pending.
 - Justification and reasons are trimmed and must have 10 to 500 characters; the
   web checks it before calling, and the API checks again.
 - The approve dialog shows the order total and "válido por 24 h", with no amount
-  field. The answer becomes a toast: sent with the ERP number, a send error, a
-  return to the queue with the reason, or only "approved" while the automatic
-  send is not wired.
+  field. The answer becomes a toast by its `status`: `SENT_TO_ERP` with the ERP
+  number, `SEND_ERROR` or `REJECTED_BY_ERP` with the reason when there is one,
+  `AWAITING_FINANCE` (the order returned to the queue) with the reason, and
+  `CREDIT_BLOCKED`. Any other status only says the order was approved.
+- A failed approval can still be recorded: the API commits the approval before
+  the send, and an unexpected failure after the commit answers a server error.
+  The web says it could not confirm the approval, and reloads the queue to show
+  the truth. A `409` means the order is no longer in the queue.
 - Dialogs use the Base UI `Dialog`, which keeps the focus inside and closes on
   Esc.
 - The queue follows the S2-01 `DataTable`: values on the right, the excess in
   the error color, overdue rows marked "Atrasado".
-- Wiring for whoever merges last: the order page passes `ForwardForm` and
-  `CancelOrderButton` in `blockedActions`, and renders `ApprovalNotice` next to
-  the send block for `AWAITING_FINANCE`, `REFUSED`, and `SEND_ERROR`. The
-  S2-06 order schema gains the `approval` field from
-  `orderApprovalSchema` of this feature, read in the page.
+- Wiring in the order page of `src/app`: the page passes `ForwardForm` and
+  `CancelOrderButton` in `blockedActions` of the send block, and renders
+  `ApprovalNotice` next to it for `AWAITING_FINANCE`, `REFUSED`, and
+  `SEND_ERROR`. Features do not import each other, so the `orders` feature
+  declares its own `approval` field (`decision`, `validUntil`, `decisionDueAt`,
+  `decisionReason`, or null) in the order schema, and the page hands it to the
+  notice. After a forward, a cancellation, or a send, the page reloads the order.
+- The order page is where the send block lives. The detail of "Meus pedidos"
+  stays read-only and is not changed by this change.
 
 ## Non-Goals
 

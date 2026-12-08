@@ -92,7 +92,49 @@ Dialogs SHALL keep the focus inside and close on Esc.
 - **WHEN** finance refuses with a reason
 - **THEN** the web calls `refuse` with the reason and the order leaves the queue
 
+#### Scenario: Approve and the send fails
+
+- **WHEN** finance approves and the automatic send ends in a send error
+- **THEN** the toast says the order was approved but the send failed, and the order leaves the queue
+
+#### Scenario: Approve and the order returns to the queue
+
+- **WHEN** finance approves and the send returns the order to the queue with a reason
+- **THEN** the toast says the order was approved but came back to the queue, with the reason
+
+#### Scenario: The approval cannot be confirmed
+
+- **WHEN** the API answers a server error to the approval
+- **THEN** the dialog says the approval could not be confirmed, and the queue is reloaded
+
 #### Scenario: Accessibility
 
 - **WHEN** a dialog is open
 - **THEN** axe finds no violation, the focus stays in the dialog, and Esc closes it
+
+### Requirement: Actions and notice on the order page
+
+The order page SHALL offer "Encaminhar ao financeiro" and "Cancelar pedido" for
+a `CREDIT_BLOCKED` order, SHALL show the approval notice for an order awaiting
+finance, refused, or in a send error after an approval, and SHALL reload the
+order after each action.
+
+#### Scenario: Blocked order
+
+- **WHEN** a seller opens a credit-blocked order
+- **THEN** the page offers "Encaminhar ao financeiro" and "Cancelar pedido" next to the credit notice
+
+#### Scenario: Awaiting finance
+
+- **WHEN** a seller opens an order awaiting finance
+- **THEN** the page shows "Aguardando financeiro" with the decision deadline, and offers no action
+
+#### Scenario: Refused
+
+- **WHEN** a seller opens a refused order
+- **THEN** the page shows the refusal reason and offers "Cancelar pedido"
+
+#### Scenario: Forward from the page
+
+- **WHEN** the seller forwards the blocked order with a justification
+- **THEN** the page reloads the order and shows "Aguardando financeiro"
