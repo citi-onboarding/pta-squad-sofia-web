@@ -41,7 +41,11 @@ const CARLOS: SessionUser = {
   role: "SELLER",
 };
 
-type Handler = (request: Request) => Response | Promise<Response>;
+// body: what the client gave fetch, before any conversion between realms.
+type Handler = (
+  request: Request,
+  body?: BodyInit | null,
+) => Response | Promise<Response>;
 
 const created: Blob[] = [];
 beforeEach(() => {
@@ -99,7 +103,7 @@ function open({
       }
       if (pathname === "/api/v1/documents" && request.method === "POST") {
         calls.upload += 1;
-        return upload(request);
+        return upload(request, init?.body);
       }
       if (pathname.endsWith("/file")) {
         calls.file += 1;
@@ -197,8 +201,8 @@ describe("upload", () => {
     });
     const sent: (FormDataEntryValue | null)[] = [];
     const { calls, router } = open({
-      upload: async (request) => {
-        sent.push((await request.formData()).get("file"));
+      upload: async (_request, body) => {
+        sent.push(body instanceof FormData ? body.get("file") : null);
         await answered;
         return json(metadata(), 201);
       },
@@ -383,9 +387,12 @@ describe("reload", () => {
       file: () => json(problem(500), 500),
     });
 
+    // The file request is retried once before the failure is shown.
     expect(
       await screen.findByText(
         "Não foi possível abrir o documento. Tente de novo.",
+        undefined,
+        { timeout: 5_000 },
       ),
     ).toBeVisible();
   });

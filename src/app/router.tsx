@@ -33,6 +33,7 @@ import { RouteErrorPage } from "./routes/route-error-page";
 import { RoleHomePage } from "./routes/role-home-page";
 import { SessionRestoreFailed } from "./routes/session-restore-failed";
 import { SessionRestoring } from "./routes/session-restoring";
+import { TriagePage } from "./routes/triage-page";
 
 const developmentRoutes: RouteObject[] = import.meta.env.DEV
   ? [
@@ -74,6 +75,7 @@ export function createRoutes({
     "/pedidos/:id/editar": <OrderEditPage apiClient={apiClient} />,
     "/pedidos": <MyOrdersPage apiClient={apiClient} />,
     "/pedidos/:id": <MyOrdersPage apiClient={apiClient} />,
+    "/triagem": <TriagePage apiClient={apiClient} />,
   };
   const signOut = () => void session.signOut();
 

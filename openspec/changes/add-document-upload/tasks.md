@@ -23,8 +23,8 @@
 
 ## 4. Page, route and menu
 
-- [ ] 4.1 Red. Write tests for `/triagem` (limits and quota, upload to `?documento=`, reload, 404 and failure texts, 403 no-access, session change) and for the route map and menu by role. Run and record.
-- [ ] 4.2 Green. Compose the page in `src/app`, add the route and the menu item. Adjust Sprint 2 tests in separate commits, keeping their intent.
+- [x] 4.1 Red. Write tests for `/triagem` (limits and quota, upload to `?documento=`, reload, 404 and failure texts, 403 no-access, session change) and for the route map and menu by role. Run and record.
+- [x] 4.2 Green. Compose the page in `src/app`, add the route and the menu item. Adjust Sprint 2 tests in separate commits, keeping their intent.
 - [ ] 4.3 Refactor. Review the feature and page structure and rerun the tests.
 
 ## 5. Whole card, phones and accessibility

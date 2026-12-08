@@ -12,7 +12,8 @@ export function uploadDocument(
   signal?: AbortSignal,
 ) {
   const body = new FormData();
-  body.append("file", file);
+  // The name is passed on its own so every runtime sends it.
+  body.append("file", file, file.name);
   return client.request(DOCUMENTS_PATH, {
     method: "POST",
     body,
