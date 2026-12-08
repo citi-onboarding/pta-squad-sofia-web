@@ -12,7 +12,11 @@ const create = vi.fn((blob: Blob) => {
 const revoke = vi.fn();
 
 beforeEach(() => {
+  // Reset here: the previous test's cleanup releases its address after
+  // its own afterEach hooks.
   created = [];
+  create.mockClear();
+  revoke.mockClear();
   vi.stubGlobal(
     "URL",
     Object.assign(URL, { createObjectURL: create, revokeObjectURL: revoke }),
@@ -20,8 +24,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  create.mockClear();
-  revoke.mockClear();
+  vi.unstubAllGlobals();
 });
 
 const pdf = new Blob(["%PDF-"], { type: "application/pdf" });
