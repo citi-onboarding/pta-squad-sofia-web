@@ -59,6 +59,13 @@ export const routeAccess: readonly RouteAccess[] = [
   // Dashboard and Contracts enter the menu in Sprint 3.
   { path: "/painel", roles: ["SALES_MANAGER", "FINANCE"], ready: true },
   { path: "/contratos", roles: ["SALES_MANAGER"], ready: true },
+  // S3-02a: last in the menu, as in the prototype.
+  {
+    path: "/triagem",
+    roles: ORDERS,
+    ready: true,
+    menu: { label: "Triagem", as: "item" },
+  },
 ];
 
 function offered(

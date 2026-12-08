@@ -41,6 +41,9 @@ export function AppLayout({
   const tabs = newOrder
     ? [...items.slice(0, middle), newOrder, ...items.slice(middle)]
     : items;
+  // Four tabs are (width − 8)/4 px each: "Meus pedidos" fits one line in the
+  // tag type from 344 px. Fewer tabs keep the Sprint 2 type.
+  const labelType = tabs.length >= 4 ? "text-tag" : "text-small";
 
   // A page belongs to the most specific item: the new order is not in "Meus
   // pedidos".
@@ -127,7 +130,7 @@ export function AppLayout({
               key={item.path}
               to={item.path}
               aria-current={current(item)}
-              className="group flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-xs text-center text-small text-on-primary-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-on-primary aria-[current=page]:text-on-primary"
+              className={`group flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-xs text-center ${labelType} text-on-primary-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-on-primary aria-[current=page]:text-on-primary`}
             >
               <span
                 className={

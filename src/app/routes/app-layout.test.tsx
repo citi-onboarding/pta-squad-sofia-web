@@ -73,11 +73,12 @@ const CUSTOMERS = ["/clientes", "Clientes"];
 const ORDERS = ["/pedidos", "Meus pedidos"];
 const NEW_ORDER = ["/pedidos/novo", "Novo pedido"];
 const APPROVALS = ["/aprovacoes", "Aprovações"];
+const TRIAGE = ["/triagem", "Triagem"];
 
 describe("menu", () => {
   it.each<[Role, string[][]]>([
-    ["SELLER", [NEW_ORDER, CUSTOMERS, ORDERS]],
-    ["SALES_MANAGER", [NEW_ORDER, CUSTOMERS, ORDERS]],
+    ["SELLER", [NEW_ORDER, CUSTOMERS, ORDERS, TRIAGE]],
+    ["SALES_MANAGER", [NEW_ORDER, CUSTOMERS, ORDERS, TRIAGE]],
     ["FINANCE", [CUSTOMERS, APPROVALS]],
     ["ADMIN", []],
   ])("in the sidebar has only the items of %s", (role, items) => {
@@ -87,8 +88,8 @@ describe("menu", () => {
   });
 
   it.each<[Role, string[][]]>([
-    ["SELLER", [CUSTOMERS, NEW_ORDER, ORDERS]],
-    ["SALES_MANAGER", [CUSTOMERS, NEW_ORDER, ORDERS]],
+    ["SELLER", [CUSTOMERS, ORDERS, NEW_ORDER, TRIAGE]],
+    ["SALES_MANAGER", [CUSTOMERS, ORDERS, NEW_ORDER, TRIAGE]],
     ["FINANCE", [CUSTOMERS, APPROVALS]],
   ])("in the tab bar has only the items of %s", (role, items) => {
     setUp({ role });
@@ -97,14 +98,18 @@ describe("menu", () => {
     expect(tabs().queryByRole("button")).not.toBeInTheDocument();
   });
 
-  // Today the customer screens (S2-05), the new order (S2-06), and "Meus
-  // pedidos" (S2-09) are ready.
+  // Today the customer screens (S2-05), the new order (S2-06), "Meus
+  // pedidos" (S2-09), and the triage (S3-02a) are ready.
   it.each<[Role, string[][], string[][]]>([
-    ["SELLER", [NEW_ORDER, CUSTOMERS, ORDERS], [CUSTOMERS, NEW_ORDER, ORDERS]],
+    [
+      "SELLER",
+      [NEW_ORDER, CUSTOMERS, ORDERS, TRIAGE],
+      [CUSTOMERS, ORDERS, NEW_ORDER, TRIAGE],
+    ],
     [
       "SALES_MANAGER",
-      [NEW_ORDER, CUSTOMERS, ORDERS],
-      [CUSTOMERS, NEW_ORDER, ORDERS],
+      [NEW_ORDER, CUSTOMERS, ORDERS, TRIAGE],
+      [CUSTOMERS, ORDERS, NEW_ORDER, TRIAGE],
     ],
     ["FINANCE", [CUSTOMERS], [CUSTOMERS]],
   ])(
@@ -123,6 +128,32 @@ describe("menu", () => {
     expect(screen.queryAllByRole("link")).toEqual([]);
   });
 
+  // S3-02a: the triage tab makes the bar four tabs wide; at 360 px "Meus
+  // pedidos" did not fit a tab in the small type (measured on Linux).
+  it.each<[string, string, Role, typeof allReady]>([
+    ["four tabs", "text-tag", "SELLER", allReady],
+    [
+      "three tabs",
+      "text-small",
+      "SELLER",
+      allReady.map((route) =>
+        route.path === "/triagem" ? { ...route, ready: false } : route,
+      ),
+    ],
+    ["two tabs", "text-small", "FINANCE", allReady],
+  ])("with %s shows the tab labels in %s", (_, type, role, routes) => {
+    setUp({ role, routes });
+
+    const labels = tabs().getAllByRole("link");
+    expect(labels.length).toBeGreaterThan(0);
+    for (const label of labels) {
+      expect(label).toHaveClass(type);
+      expect(label).not.toHaveClass(
+        type === "text-tag" ? "text-small" : "text-tag",
+      );
+    }
+  });
+
   it("has no tab bar without items", () => {
     setUp({ role: "ADMIN" });
 
@@ -138,6 +169,7 @@ describe("menu", () => {
     ["/pedidos", "Meus pedidos"],
     ["/pedidos/42", "Meus pedidos"],
     ["/pedidos/novo", "Novo pedido"],
+    ["/triagem", "Triagem"],
   ])("at %s marks %j as the current page", (path, label) => {
     setUp({ path });
 

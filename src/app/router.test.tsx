@@ -415,6 +415,7 @@ describe("protected pages", () => {
         "/pedidos/:id/editar": "Novo pedido",
         "/pedidos": "Meus pedidos",
         "/pedidos/:id": "Meus pedidos",
+        "/triagem": "Triagem de documentos",
       };
       server.use(
         http.get(`${API_URL}/api/v1/customers/C0001`, () =>
@@ -425,6 +426,9 @@ describe("protected pages", () => {
         ),
         http.get(`${API_URL}/api/v1/orders`, () =>
           HttpResponse.json({ items: [], page: 1, pageSize: 20, total: 0 }),
+        ),
+        http.get(`${API_URL}/api/v1/documents/quota`, () =>
+          HttpResponse.json({ limit: 30, usedToday: 0 }),
         ),
       );
       const address = concrete(path);

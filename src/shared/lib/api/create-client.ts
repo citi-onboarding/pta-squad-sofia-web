@@ -21,6 +21,7 @@ export type RequestOptions<TSchema extends z.ZodType> = Omit<
 > & {
   schema: TSchema;
   body?: unknown;
+  responseType?: "json" | "blob";
   params?: Record<
     string,
     QueryValue | readonly QueryValue[] | null | undefined
@@ -46,6 +47,9 @@ function createUrl(
   }
 
   const url = new URL(path.replace(/^\/+/, ""), baseUrl);
+  if (url.origin !== baseUrl.origin) {
+    throw new TypeError("API request paths must be relative URLs.");
+  }
 
   for (const [key, rawValue] of Object.entries(params ?? {})) {
     const values = Array.isArray(rawValue) ? rawValue : [rawValue];
@@ -60,7 +64,25 @@ function createUrl(
   return url;
 }
 
-async function readResponseBody(response: Response): Promise<unknown> {
+function encodeRequestBody(body: unknown, headers: Headers) {
+  if (body instanceof FormData) {
+    // Fetch generates the boundary for this body.
+    headers.delete("Content-Type");
+    return body;
+  }
+  if (body !== undefined && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+  return JSON.stringify(body);
+}
+
+async function readResponseBody(
+  response: Response,
+  responseType: "json" | "blob",
+): Promise<unknown> {
+  if (response.ok && responseType === "blob") {
+    return response.blob();
+  }
   const text = await response.text();
 
   if (!text) {
@@ -136,6 +158,7 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
       const {
         schema,
         body,
+        responseType = "json",
         params,
         signal,
         timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS,
@@ -150,30 +173,34 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
       );
 
       if (!headers.has("Accept")) {
-        headers.set("Accept", "application/json");
-      }
-
-      if (body !== undefined && !headers.has("Content-Type")) {
-        headers.set("Content-Type", "application/json");
+        // A Blob may be any file type; its errors are still JSON problems.
+        headers.set(
+          "Accept",
+          responseType === "blob" ? "*/*" : "application/json",
+        );
       }
 
       const requestSignal = createRequestSignal(signal, timeoutMs);
       let response: Response;
+      let unauthorizedResponse: Response | null;
+      let responseBody: unknown;
 
       try {
         response = await fetchImplementation(url, {
           ...requestInit,
           headers,
-          body: body === undefined ? undefined : JSON.stringify(body),
+          body: encodeRequestBody(body, headers),
           credentials: config.credentials ?? "same-origin",
           signal: requestSignal.signal,
         });
+        unauthorizedResponse =
+          response.status === 401 && config.onUnauthorized
+            ? response.clone()
+            : null;
+        responseBody = await readResponseBody(response, responseType);
       } finally {
         requestSignal.cleanup();
       }
-      const unauthorizedResponse =
-        response.status === 401 ? response.clone() : null;
-      const responseBody = await readResponseBody(response);
       let unauthorizedCause: unknown;
 
       if (unauthorizedResponse && config.onUnauthorized) {
