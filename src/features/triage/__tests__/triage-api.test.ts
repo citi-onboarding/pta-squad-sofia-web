@@ -118,6 +118,11 @@ describe("triage failures", () => {
       "customer_not_in_portfolio",
       "Este cliente não está na sua carteira.",
     ],
+    [
+      429,
+      "triage_retry_limit",
+      "Este documento atingiu o limite de tentativas de hoje. Tente amanhã.",
+    ],
   ])("shows %i %s without a new attempt", (status, code, message) => {
     expect(
       readTriageFailure(problem(status, { code, detail: "In English." })),

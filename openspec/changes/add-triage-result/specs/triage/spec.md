@@ -86,7 +86,7 @@ The system SHALL show the Portuguese text of the error code of a failed triage, 
 
 #### Scenario: Failure without a new attempt
 
-- **WHEN** the triage fails with `document_not_found`, `triage_not_found`, or `triage_in_progress`
+- **WHEN** the triage fails with `document_not_found`, `triage_not_found`, `triage_in_progress`, or `triage_retry_limit` (the daily limit of failed runs)
 - **THEN** the block shows the Portuguese text of the code without "Tentar de novo"
 
 #### Scenario: Unexpected failure

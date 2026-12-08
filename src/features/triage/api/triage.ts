@@ -83,6 +83,12 @@ const failureByCode: Record<string, TriageFailure> = {
     message: "Este cliente não está na sua carteira.",
     canRetry: false,
   },
+  // A new attempt today would be refused again.
+  triage_retry_limit: {
+    message:
+      "Este documento atingiu o limite de tentativas de hoje. Tente amanhã.",
+    canRetry: false,
+  },
 };
 
 export function readTriageFailure(
