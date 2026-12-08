@@ -34,6 +34,13 @@ function hasStatus(error: unknown, status: number) {
   return error instanceof ApiError && error.status === status;
 }
 
+function previewErrorText(metadataError: unknown, originalError: unknown) {
+  if (metadataError) {
+    return hasStatus(metadataError, 404) ? NOT_FOUND : CANNOT_OPEN;
+  }
+  return originalError ? CANNOT_OPEN : undefined;
+}
+
 function ShieldIcon() {
   return (
     <svg
@@ -96,13 +103,7 @@ function TriageContent({
   const remaining = quota.data
     ? Math.max(0, quota.data.limit - quota.data.usedToday)
     : undefined;
-  const previewError = metadata.isError
-    ? hasStatus(metadata.error, 404)
-      ? NOT_FOUND
-      : CANNOT_OPEN
-    : original.isError
-      ? CANNOT_OPEN
-      : undefined;
+  const previewError = previewErrorText(metadata.error, original.error);
 
   return (
     <main className="flex min-w-0 flex-col gap-lg px-page-x-mobile py-xl tablet:px-page-x tablet:py-3xl">
