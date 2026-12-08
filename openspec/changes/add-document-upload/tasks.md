@@ -30,8 +30,8 @@
 ## 5. Whole card, phones and accessibility
 
 - [ ] 5.1 Write the card scenario → test table. Cover what is missing Red → Green.
-- [ ] 5.2 Playwright with axe: entry, keyboard (Enter and Space), refusals, 503, unreadable, PDF and photo preview, reload, finance without the menu.
-- [ ] 5.3 Playwright at 360, 375 and 390 pixels: no sideways scroll, 16-pixel margins, one-line buttons, long file names wrap.
+- [x] 5.2 Playwright with axe: entry, keyboard (Enter and Space), refusals, 503, unreadable, PDF and photo preview, reload, finance without the menu.
+- [x] 5.3 Playwright at 360, 375 and 390 pixels: no sideways scroll, 16-pixel margins, one-line buttons, long file names wrap.
 
 ## 6. Consolidation
 
