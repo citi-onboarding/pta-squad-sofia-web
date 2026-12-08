@@ -18,8 +18,8 @@
 - [x] 3.6 Green. Implement the reading state and the upload mutation with the retry.
 - [x] 3.7 Red. Write tests for the PDF and photo preview (`blob:`, title and alternative text, release on replacement and unmount). Run and record.
 - [x] 3.8 Green. Implement the PDF and photo viewers.
-- [ ] 3.9 Red. Write tests for the triage layout (default result text, supplied `resultSlot`). Run and record.
-- [ ] 3.10 Green. Implement the triage layout.
+- [x] 3.9 Red. Write tests for the triage layout (default result text, supplied `resultSlot`). Run and record.
+- [x] 3.10 Green. Implement the triage layout.
 
 ## 4. Page, route and menu
 
