@@ -88,8 +88,8 @@ describe("menu", () => {
   });
 
   it.each<[Role, string[][]]>([
-    ["SELLER", [CUSTOMERS, NEW_ORDER, ORDERS, TRIAGE]],
-    ["SALES_MANAGER", [CUSTOMERS, NEW_ORDER, ORDERS, TRIAGE]],
+    ["SELLER", [CUSTOMERS, ORDERS, NEW_ORDER, TRIAGE]],
+    ["SALES_MANAGER", [CUSTOMERS, ORDERS, NEW_ORDER, TRIAGE]],
     ["FINANCE", [CUSTOMERS, APPROVALS]],
   ])("in the tab bar has only the items of %s", (role, items) => {
     setUp({ role });
@@ -104,12 +104,12 @@ describe("menu", () => {
     [
       "SELLER",
       [NEW_ORDER, CUSTOMERS, ORDERS, TRIAGE],
-      [CUSTOMERS, NEW_ORDER, ORDERS, TRIAGE],
+      [CUSTOMERS, ORDERS, NEW_ORDER, TRIAGE],
     ],
     [
       "SALES_MANAGER",
       [NEW_ORDER, CUSTOMERS, ORDERS, TRIAGE],
-      [CUSTOMERS, NEW_ORDER, ORDERS, TRIAGE],
+      [CUSTOMERS, ORDERS, NEW_ORDER, TRIAGE],
     ],
     ["FINANCE", [CUSTOMERS], [CUSTOMERS]],
   ])(
