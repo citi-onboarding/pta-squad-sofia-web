@@ -51,7 +51,9 @@ function Content({ contract }: { contract: Contract }) {
       <div className="flex items-start justify-between gap-md">
         <div className="flex flex-col gap-xs">
           <Drawer.Title className="text-title-page text-ink">
-            {`Aditivos do ${contract.number}`}
+            Aditivos do{" "}
+            {/* The number never breaks at its hyphens; the title breaks before it. */}
+            <span className="whitespace-nowrap">{contract.number}</span>
           </Drawer.Title>
           <span className="text-small text-muted">
             {customerLabel(contract)}
