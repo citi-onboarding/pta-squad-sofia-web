@@ -1,7 +1,7 @@
 import { webcrypto } from "node:crypto";
 
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
@@ -27,6 +27,7 @@ const NO_ACCESS = "Você não tem acesso a esta página";
 const NOT_AVAILABLE = "Esta página ainda não está disponível";
 const EXPIRY = "2026-12-01T12:15:00.000Z";
 const LATER = "2026-12-01T12:30:00.000Z";
+const BLOCKED_SUMMARY_PATH = "/api/v1/orders/blocked-summary";
 type Role = (typeof EVERY_ROLE)[number];
 
 function problem(status: number) {
@@ -61,6 +62,41 @@ function answer(
     }),
   );
   return calls;
+}
+
+const EMPTY_BLOCKED_SUMMARY = {
+  count: 0,
+  totalCents: 0,
+  bySeller: [],
+  generatedAt: "2026-12-02T12:00:00.000Z",
+};
+
+function answerBlockedSummary(
+  respond: () => Response | Promise<Response> = () =>
+    HttpResponse.json(EMPTY_BLOCKED_SUMMARY),
+) {
+  const calls = vi.fn<(request: Request) => void>();
+  server.use(
+    http.all(`${API_URL}${BLOCKED_SUMMARY_PATH}`, ({ request }) => {
+      calls(request);
+      return respond();
+    }),
+  );
+  return calls;
+}
+
+async function returnToPortalTab() {
+  const visibility = vi.spyOn(document, "visibilityState", "get");
+  try {
+    for (const state of ["hidden", "visible"] as const) {
+      visibility.mockReturnValue(state);
+      await act(() => {
+        window.dispatchEvent(new Event("visibilitychange"));
+      });
+    }
+  } finally {
+    visibility.mockRestore();
+  }
 }
 
 function storeSession() {
@@ -183,6 +219,7 @@ beforeEach(() => {
   // The opening of S2-X1 has its own tests; these start without it.
   window.matchMedia = vi.fn().mockReturnValue({ matches: true });
   window.sessionStorage.clear();
+  answerBlockedSummary();
 });
 
 describe("sign-in page", () => {
@@ -681,4 +718,315 @@ describe("home and reserved pages", () => {
       expect(screen.getByText(`${NOT_AVAILABLE}.`)).toBeInTheDocument();
     },
   );
+});
+
+describe("blocked orders summary", () => {
+  const title = "Pedidos bloqueados por crédito";
+  const errorMessage = "Não foi possível carregar agora";
+  const retryLabel = "Tentar de novo";
+  const summary = {
+    count: 4,
+    totalCents: 6_130_000,
+    bySeller: [
+      { sellerName: "Patrícia", count: 2, totalCents: 4_100_000 },
+      { sellerName: "Carlos", count: 2, totalCents: 2_030_000 },
+    ],
+    generatedAt: "2026-12-02T12:00:00.000Z",
+  };
+  const updatedSummary = {
+    count: 3,
+    totalCents: 2_900_000,
+    bySeller: [
+      { sellerName: "Carlos", count: 2, totalCents: 1_900_000 },
+      { sellerName: "Dora", count: 1, totalCents: 1_000_000 },
+    ],
+    generatedAt: "2026-12-02T12:01:00.000Z",
+  };
+
+  it("requests the summary with the sales manager session", async () => {
+    const calls = answerBlockedSummary(() => HttpResponse.json(summary));
+
+    await openAs("SALES_MANAGER", "/");
+
+    await waitFor(() => expect(calls).toHaveBeenCalledTimes(1));
+    const request = calls.mock.calls[0]?.[0];
+    expect(request?.method).toBe("GET");
+    expect(request?.headers.get("Authorization")).toBe("Bearer access-token");
+    expect(await heading(title)).toBeInTheDocument();
+  });
+
+  it.each(["SELLER", "FINANCE", "ADMIN"] as const)(
+    "neither shows nor requests the summary for %s",
+    async (role) => {
+      const calls = answerBlockedSummary();
+      await openAs(role, "/");
+
+      expect(await heading(HOME)).toBeInTheDocument();
+      expect(await screen.findByText("API online")).toBeInTheDocument();
+      expect(
+        screen.queryByRole("heading", { name: title }),
+      ).not.toBeInTheDocument();
+      expect(calls).not.toHaveBeenCalled();
+    },
+  );
+
+  it("shows the overall totals and read-only seller rows in API order", async () => {
+    answerBlockedSummary(() => HttpResponse.json(summary));
+    const { at } = await openAs("SALES_MANAGER", "/");
+    const user = userEvent.setup();
+
+    expect(await screen.findByText("R$ 61.300,00")).toBeInTheDocument();
+    const card = within(screen.getByRole("region", { name: title }));
+    expect(card.getByText("4")).toBeInTheDocument();
+
+    const table = within(card.getByRole("table"));
+    const rows = table.getAllByRole("row").slice(1);
+    expect(
+      rows.map((row) => within(row).getByRole("rowheader").textContent),
+    ).toEqual(["Patrícia", "Carlos"]);
+    for (const [seller, amount] of [
+      ["Patrícia", "R$ 41.000,00"],
+      ["Carlos", "R$ 20.300,00"],
+    ]) {
+      const row = within(table.getByRole("row", { name: new RegExp(seller) }));
+      expect(row.getByRole("cell", { name: "2" })).toBeInTheDocument();
+      expect(row.getByRole("cell", { name: amount })).toHaveClass("text-right");
+    }
+    for (const row of rows) {
+      expect(row).not.toHaveAttribute("tabindex");
+      expect(
+        row.querySelector("button, a, [tabindex], input, select, textarea"),
+      ).toBeNull();
+    }
+
+    await user.click(table.getByRole("rowheader", { name: "Patrícia" }));
+    expect(at()).toBe("/");
+  });
+
+  it("keeps identical seller entries on separate rows in the received tie order", async () => {
+    const seller = { sellerName: "Ana", count: 1, totalCents: 100_000 };
+    answerBlockedSummary(() =>
+      HttpResponse.json({
+        ...summary,
+        count: 3,
+        totalCents: 300_000,
+        bySeller: [{ ...seller, sellerName: "Zélia" }, seller, seller],
+      }),
+    );
+    await openAs("SALES_MANAGER", "/");
+
+    const table = within(await screen.findByRole("table"));
+    expect(
+      table.getAllByRole("rowheader").map((row) => row.textContent),
+    ).toEqual(["Zélia", "Ana", "Ana"]);
+    expect(table.getAllByRole("cell", { name: "R$ 1.000,00" })).toHaveLength(3);
+  });
+
+  it("shows skeleton rows while the first response is pending", async () => {
+    const pending = Promise.withResolvers<Response>();
+    answerBlockedSummary(() => pending.promise);
+
+    try {
+      await openAs("SALES_MANAGER", "/");
+      const table = await screen.findByRole("table");
+      expect(table).toHaveAttribute("aria-busy", "true");
+      expect(
+        table.querySelector('tbody [aria-hidden="true"]'),
+      ).toBeInTheDocument();
+    } finally {
+      pending.resolve(HttpResponse.json(summary));
+    }
+    expect(await screen.findByText("R$ 61.300,00")).toBeInTheDocument();
+  });
+
+  it("shows the empty state when there are no blocked orders", async () => {
+    await openAs("SALES_MANAGER", "/");
+
+    expect(
+      await screen.findByText("Nenhum pedido bloqueado por crédito"),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the home available after 503 and recovers on manual retry", async () => {
+    let unavailable = true;
+    const calls = answerBlockedSummary(() =>
+      unavailable ? problem(503)() : HttpResponse.json(summary),
+    );
+    const { at } = await openAs("SALES_MANAGER", "/");
+    const user = userEvent.setup();
+
+    expect(await screen.findByText(errorMessage)).toBeInTheDocument();
+    expect(await heading(HOME)).toBeInTheDocument();
+    expect(await screen.findByText("API online")).toBeInTheDocument();
+    expect(at()).toBe("/");
+    expect(calls).toHaveBeenCalledTimes(1);
+
+    unavailable = false;
+    await user.click(screen.getByRole("button", { name: retryLabel }));
+    expect(await screen.findByText("R$ 61.300,00")).toBeInTheDocument();
+    expect(calls).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(errorMessage)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    { field: "fractional cents", response: { ...summary, totalCents: 1.5 } },
+    {
+      field: "a missing seller name",
+      response: { ...summary, bySeller: [{ count: 1, totalCents: 100 }] },
+    },
+    {
+      field: "a timestamp without the UTC Z suffix",
+      response: { ...summary, generatedAt: "2026-12-02T12:00:00.000+00:00" },
+    },
+  ])(
+    "shows a local error for $field in a successful response",
+    async ({ response }) => {
+      answerBlockedSummary(() => HttpResponse.json(response));
+      await openAs("SALES_MANAGER", "/");
+
+      expect(await screen.findByText(errorMessage)).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: retryLabel }),
+      ).toBeInTheDocument();
+      expect(await heading(HOME)).toBeInTheDocument();
+    },
+  );
+
+  it.each([
+    {
+      action: "reopening the home",
+      returnToHome: async (router: ReturnType<typeof open>["router"]) => {
+        await act(() => router.navigate("/contratos"));
+        expect(screen.getByText(`${NOT_AVAILABLE}.`)).toBeInTheDocument();
+        await act(() => router.navigate("/"));
+      },
+    },
+    {
+      action: "returning to the tab",
+      returnToHome: returnToPortalTab,
+    },
+  ])(
+    "shows changed data after $action with a recent result",
+    async ({ returnToHome }) => {
+      let response = summary;
+      const calls = answerBlockedSummary(() => HttpResponse.json(response));
+      const { router } = await openAs("SALES_MANAGER", "/");
+
+      expect(await screen.findByText("R$ 61.300,00")).toBeInTheDocument();
+      expect(calls).toHaveBeenCalledTimes(1);
+
+      response = updatedSummary;
+      await returnToHome(router);
+
+      expect(await screen.findByText("R$ 29.000,00")).toBeInTheDocument();
+      expect(screen.queryByText("R$ 61.300,00")).not.toBeInTheDocument();
+      const table = within(screen.getByRole("table"));
+      expect(
+        table.queryByRole("rowheader", { name: "Patrícia" }),
+      ).not.toBeInTheDocument();
+      expect(
+        table.getByRole("rowheader", { name: "Carlos" }),
+      ).toBeInTheDocument();
+      expect(
+        table.getByRole("rowheader", { name: "Dora" }),
+      ).toBeInTheDocument();
+      expect(calls).toHaveBeenCalledTimes(2);
+    },
+  );
+});
+
+describe("blocked orders pagination", () => {
+  const title = "Pedidos bloqueados por crédito";
+  const nextPage = { name: "Próxima página" };
+  const previousPage = { name: "Página anterior" };
+
+  function sellerSummary(sellerCount: number, namePrefix = "Vendedor") {
+    return {
+      count: sellerCount * 2,
+      totalCents: sellerCount * 100_000,
+      bySeller: Array.from({ length: sellerCount }, (_, index) => ({
+        sellerName: `${namePrefix} ${String(sellerCount - index).padStart(3, "0")}`,
+        count: 2,
+        totalCents: 100_000,
+      })),
+      generatedAt: "2026-12-02T12:00:00.000Z",
+    };
+  }
+
+  function visibleSellers(card: ReturnType<typeof within>) {
+    return within(card.getByRole("table"))
+      .getAllByRole("rowheader")
+      .map((row) => row.textContent);
+  }
+
+  it("shows exactly 50 sellers without pagination controls", async () => {
+    const summary = sellerSummary(50);
+    answerBlockedSummary(() => HttpResponse.json(summary));
+    await openAs("SALES_MANAGER", "/");
+
+    const card = within(await screen.findByRole("region", { name: title }));
+    expect(await card.findByText("R$ 50.000,00")).toBeInTheDocument();
+    expect(visibleSellers(card)).toEqual(
+      summary.bySeller.map(({ sellerName }) => sellerName),
+    );
+    expect(card.queryByRole("button", previousPage)).not.toBeInTheDocument();
+    expect(card.queryByRole("button", nextPage)).not.toBeInTheDocument();
+  });
+
+  it("shows all 101 sellers in API order across three local pages with the same totals", async () => {
+    const summary = sellerSummary(101);
+    const sellerNames = summary.bySeller.map(({ sellerName }) => sellerName);
+    const calls = answerBlockedSummary(() => HttpResponse.json(summary));
+    await openAs("SALES_MANAGER", "/");
+
+    const user = userEvent.setup();
+    const card = within(await screen.findByRole("region", { name: title }));
+    expect(await card.findByText("R$ 101.000,00")).toBeInTheDocument();
+
+    function expectPage(from: number, to: number) {
+      expect(visibleSellers(card)).toEqual(sellerNames.slice(from, to));
+      expect(card.getByText("202")).toBeInTheDocument();
+      expect(card.getByText("R$ 101.000,00")).toBeInTheDocument();
+      expect(calls).toHaveBeenCalledTimes(1);
+    }
+
+    expectPage(0, 50);
+    await user.click(card.getByRole("button", nextPage));
+    expectPage(50, 100);
+    await user.click(card.getByRole("button", nextPage));
+    expectPage(100, 101);
+    await user.click(card.getByRole("button", nextPage));
+    expectPage(100, 101);
+    await user.click(card.getByRole("button", previousPage));
+    expectPage(50, 100);
+    await user.click(card.getByRole("button", previousPage));
+    expectPage(0, 50);
+    await user.click(card.getByRole("button", previousPage));
+    expectPage(0, 50);
+  });
+
+  it("returns to a single page when a refresh reduces the number of sellers", async () => {
+    let summary = sellerSummary(51);
+    const calls = answerBlockedSummary(() => HttpResponse.json(summary));
+    await openAs("SALES_MANAGER", "/");
+
+    const user = userEvent.setup();
+    const card = within(await screen.findByRole("region", { name: title }));
+    expect(await card.findByText("R$ 51.000,00")).toBeInTheDocument();
+    await user.click(card.getByRole("button", nextPage));
+    expect(visibleSellers(card)).toEqual(["Vendedor 001"]);
+    expect(calls).toHaveBeenCalledTimes(1);
+
+    summary = sellerSummary(25, "Atualizado");
+    await returnToPortalTab();
+
+    expect(await card.findByText("R$ 25.000,00")).toBeInTheDocument();
+    expect(card.getByText("50")).toBeInTheDocument();
+    expect(visibleSellers(card)).toEqual(
+      summary.bySeller.map(({ sellerName }) => sellerName),
+    );
+    expect(card.queryByRole("button", previousPage)).not.toBeInTheDocument();
+    expect(card.queryByRole("button", nextPage)).not.toBeInTheDocument();
+    expect(calls).toHaveBeenCalledTimes(2);
+  });
 });

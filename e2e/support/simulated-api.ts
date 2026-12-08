@@ -8,6 +8,7 @@ import {
 } from "../../src/features/auth/types/session";
 
 export const PASSWORD = "Fictitious#Pass1";
+export const BLOCKED_SUMMARY_PATH = "/api/v1/orders/blocked-summary";
 
 type Role = z.infer<typeof sessionUserSchema>["role"];
 
@@ -53,6 +54,13 @@ export type Call = {
 
 type Answer = number | "session" | "abort";
 
+type BlockedSummary = {
+  count: number;
+  totalCents: number;
+  bySeller: { sellerName: string; count: number; totalCents: number }[];
+  generatedAt: string;
+};
+
 const MINUTE = 60 * 1000;
 
 function bodyOf(request: Request): unknown {
@@ -67,6 +75,12 @@ export class SimulatedApi {
   readonly calls: Call[] = [];
   login: Answer = "session";
   refresh: Answer = "session";
+  blockedSummary: BlockedSummary = {
+    count: 0,
+    totalCents: 0,
+    bySeller: [],
+    generatedAt: "2026-12-02T12:00:00.000Z",
+  };
   // How long each new access token lasts.
   accessTokenLifetime = 15 * MINUTE;
   private issued = 0;
@@ -83,6 +97,10 @@ export class SimulatedApi {
     await this.page.route(/:3001\/api\/v1\/erp-sync\/status$/, (route) =>
       // The badge's schema belongs to S2-01; the portal checks this answer.
       this.json(route, 200, { lastSuccessfulSyncAt: "2026-12-01T10:50:00Z" }),
+    );
+    await this.page.route(
+      (url) => url.port === "3001" && url.pathname === BLOCKED_SUMMARY_PATH,
+      (route) => this.json(route, 200, this.blockedSummary),
     );
     await this.page.route(/:3001\/api\/v1\/auth\/login$/, (route) =>
       this.signIn(route),

@@ -9,6 +9,8 @@ import {
 } from "../../src/features/orders/types/order";
 import type { Order } from "../../src/features/orders/types/order";
 
+import { BLOCKED_SUMMARY_PATH } from "./simulated-api";
+
 // The S2-06 orders and products API, kept in memory for one page. The portal's
 // own schemas, made strict, check each answer, as in simulated-api.ts.
 const strictOrder = z.strictObject(orderSchema.shape);
@@ -230,6 +232,9 @@ export class SimulatedOrders {
   private async orderRoute(route: Route) {
     const request = route.request();
     const url = new URL(request.url());
+    if (url.pathname === BLOCKED_SUMMARY_PATH) {
+      return route.fallback();
+    }
     const [, , , , id, part, productCode] = url.pathname.split("/");
     const method = request.method();
 
