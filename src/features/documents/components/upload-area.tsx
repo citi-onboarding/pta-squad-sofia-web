@@ -31,9 +31,7 @@ export function UploadArea({
   disabled = false,
 }: UploadAreaProps) {
   const input = useRef<HTMLInputElement>(null);
-  const id = useId();
-  const callId = `${id}-call`;
-  const limitsId = `${id}-limits`;
+  const limitsId = `${useId()}-limits`;
 
   function choose(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0];
@@ -42,23 +40,26 @@ export function UploadArea({
     if (file && !disabled) onFileSelect(file);
   }
 
-  function drop(event: DragEvent<HTMLButtonElement>) {
+  function drop(event: DragEvent<HTMLDivElement>) {
     event.preventDefault();
     const file = event.dataTransfer.files[0];
     if (file && !disabled) onFileSelect(file);
   }
 
+  // The limits stay outside the button, so its name holds all of its text
+  // (WCAG 2.5.3); the button's layer covers the whole area for the pointer.
   return (
-    <>
+    <div
+      onDragOver={(event) => event.preventDefault()}
+      onDrop={drop}
+      className="relative flex w-full min-w-0 flex-col items-center gap-sm rounded-2xl border-2 border-dashed border-field-border bg-surface px-md py-xl text-center transition-colors hover:border-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
+    >
       <button
         type="button"
         disabled={disabled}
-        aria-labelledby={callId}
         aria-describedby={limitsId}
         onClick={() => input.current?.click()}
-        onDragOver={(event) => event.preventDefault()}
-        onDrop={drop}
-        className="flex w-full min-w-0 flex-col items-center gap-sm rounded-2xl border-2 border-dashed border-field-border bg-surface px-md py-xl text-center transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex flex-col items-center gap-sm text-center outline-none after:absolute after:inset-0 after:rounded-2xl disabled:cursor-not-allowed disabled:opacity-60"
       >
         <span
           aria-hidden="true"
@@ -66,13 +67,13 @@ export function UploadArea({
         >
           <UploadIcon />
         </span>
-        <span id={callId} className="text-body-strong text-primary">
+        <span className="text-body-strong text-primary">
           Arraste o documento aqui ou clique para escolher
         </span>
-        <span id={limitsId} className="text-body text-muted">
-          PDF, JPG ou PNG · até 10 MB e 10 páginas
-        </span>
       </button>
+      <span id={limitsId} className="text-body text-muted">
+        PDF, JPG ou PNG · até 10 MB e 10 páginas
+      </span>
       <input
         ref={input}
         type="file"
@@ -81,6 +82,6 @@ export function UploadArea({
         tabIndex={-1}
         onChange={choose}
       />
-    </>
+    </div>
   );
 }
