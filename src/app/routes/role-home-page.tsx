@@ -1,5 +1,9 @@
+import { useQuery } from "@tanstack/react-query";
+
 import { ApiStatus } from "@/features/api-connectivity/components/api-status";
 import type { UserRole } from "@/features/auth/types/session";
+import { BlockedOrdersCard } from "@/features/blocked-orders/components/blocked-orders-card";
+import { blockedSummaryQueryOptions } from "@/features/blocked-orders/queries/blocked-summary-query";
 
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { PageHeader } from "@/shared/ui/page-header";
@@ -19,6 +23,22 @@ type RoleHomePageProps = {
   apiClient: ApiClient;
 };
 
+function SalesManagerBlockedOrders({ apiClient }: RoleHomePageProps) {
+  const { data, isError, refetch } = useQuery(
+    blockedSummaryQueryOptions(apiClient),
+  );
+
+  return (
+    <BlockedOrdersCard
+      summary={data}
+      isError={isError}
+      onRetry={() => {
+        void refetch();
+      }}
+    />
+  );
+}
+
 export function RoleHomePage({ apiClient }: RoleHomePageProps) {
   const { role } = useSessionUser();
 
@@ -31,6 +51,9 @@ export function RoleHomePage({ apiClient }: RoleHomePageProps) {
         description={DESCRIPTIONS[role]}
       />
       <ApiStatus client={apiClient} />
+      {role === "SALES_MANAGER" && (
+        <SalesManagerBlockedOrders apiClient={apiClient} />
+      )}
     </main>
   );
 }
