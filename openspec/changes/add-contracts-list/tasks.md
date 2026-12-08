@@ -42,5 +42,5 @@
 
 - [x] 8.1 Map every card scenario to a test (Phase 3) and close any gap with Red → Green
 - [x] 8.2 Run `pnpm format:check`, `pnpm verify` (typecheck, lint, tests, `openspec validate --strict`, skills), `pnpm test:coverage`, `pnpm build` and `pnpm test:e2e` in a clean clone without `.env`, also in the official Playwright Linux image
-- [ ] 8.3 Write `docs/changes/add-contracts-list.md` from the template and evaluate the ADR
-- [ ] 8.4 Prepare the pull request text with `[task:S3-03]`
+- [x] 8.3 Write `docs/changes/add-contracts-list.md` from the template and evaluate the ADR
+- [x] 8.4 Prepare the pull request text with `[task:S3-03]`
