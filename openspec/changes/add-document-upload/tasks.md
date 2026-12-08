@@ -14,8 +14,8 @@
 - [x] 3.2 Green. Implement the injected API functions and query options.
 - [x] 3.3 Red. Write component tests for the upload area (pointer, keyboard, drop, accept hint, disabled while reading). Run and record.
 - [x] 3.4 Green. Implement the upload area with the prototype layout.
-- [ ] 3.5 Red. Write tests for the reading state, every refusal code, unknown failures, the single 3-second retry after 503 and unreadable. Run and record.
-- [ ] 3.6 Green. Implement the reading state and the upload mutation with the retry.
+- [x] 3.5 Red. Write tests for the reading state, every refusal code, unknown failures, the single 3-second retry after 503 and unreadable. Run and record.
+- [x] 3.6 Green. Implement the reading state and the upload mutation with the retry.
 - [ ] 3.7 Red. Write tests for the PDF and photo preview (`blob:`, title and alternative text, release on replacement and unmount). Run and record.
 - [ ] 3.8 Green. Implement the PDF and photo viewers.
 - [ ] 3.9 Red. Write tests for the triage layout (default result text, supplied `resultSlot`). Run and record.
