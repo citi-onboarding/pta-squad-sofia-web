@@ -168,13 +168,10 @@ describe("ContractsTable", () => {
 
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
-    expect(
-      screen
-        .getAllByRole("button")
-        .every((button) =>
-          /^\d+ aditivos? do contrato /.test(button.textContent ?? ""),
-        ),
-    ).toBe(true);
+    // Only the amendment buttons of Surubim (wide and narrow).
+    expect(screen.getAllByRole("button")).toEqual(
+      screen.getAllByRole("button", { name: /^\d+ aditivos? do contrato / }),
+    );
   });
 
   it("marks the table busy with placeholder rows while loading", () => {
