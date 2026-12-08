@@ -32,6 +32,9 @@
 - [x] 5.1 Write the card scenario → test table. Cover what is missing Red → Green.
 - [x] 5.2 Playwright with axe: entry, keyboard (Enter and Space), refusals, 503, unreadable, PDF and photo preview, reload, finance without the menu.
 - [x] 5.3 Playwright at 360, 375 and 390 pixels: no sideways scroll, 16-pixel margins, one-line buttons, long file names wrap.
+- [x] 5.4 Measure the four-tab bar labels at 320–430 pixels on Windows and Linux before the change.
+- [ ] 5.5 Red. Four tabs use the 12-pixel tag type and fewer keep the small type (unit); the phone e2e at the nine widths with one-line tabs from 344 pixels. Run and record.
+- [ ] 5.6 Green. Switch the tab labels to the tag token only with four tabs or more; measure again on Windows and Linux.
 
 ## 6. Consolidation
 

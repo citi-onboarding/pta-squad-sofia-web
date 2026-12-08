@@ -45,12 +45,15 @@ The entry follows the prototype (`scrTriagem`): `PageHeader` with title and subt
 
 `triage-layout.tsx` takes `preview` and `resultSlot`; the original is on the left and the result on the right from tablet width, stacked on phones. `resultSlot` defaults to "A leitura do documento aparece aqui". The page in `src/app/routes/triage-page.tsx` composes the feature's components and owns `resultSlot`, so S3-02b adds `<TriageResult client={apiClient} documentId={id} />` there without one feature importing another. S2-01 components are used with their default behavior.
 
+The triage tab makes the phone tab bar of `AppLayout` (S2-02/S2-X1) four tabs wide, (width − 8)/4 pixels each. Measured before the change in Chromium on Windows and in the Playwright Linux image, "Meus pedidos" in the 13-pixel small text is 86.8 and 89 pixels wide: it takes two lines at 320 and 344 pixels, and at 360 pixels on Linux. The bar switches its labels to the 12-pixel tag token only when it has four tabs or more (about 80 pixels), so the one-line rule holds from 344 pixels; with three tabs or fewer nothing changes. At 320 pixels a tab is 78 pixels and no token of a readable size fits "Meus pedidos", so it may take two lines there (owner's decision, 2026-12-08). Shortening the label was rejected because it changes a Sprint 2 text; accepting two lines at 360 pixels was rejected because it breaks the one-line rule.
+
 ## Risks / Trade-offs
 
 - [A read longer than 90 s fails on the screen while the API finishes] → The API keeps the document; resending the same file returns it without a new read or quota use.
 - [The automatic retry doubles the wait on a second 503] → One retry only; the second 503 is shown with the resend message.
 - [Merging with Sprint 2 changes to the route map, menu and their tests] → Adjust old tests in separate commits, keeping their intent.
 - [Fonts differ between Windows and the Linux CI] → Run the end-to-end tests also in the official Playwright Linux image.
+- [The tab bar is shared with Sprint 2 screens] → The smaller labels apply only with four tabs; fewer tabs keep the Sprint 2 type, measured before and after on Windows and Linux, and the PR points out the change.
 - [S3-02b depends on `resultSlot`] → Name and place agreed with #17; the page passes it.
 
 ## Migration Plan

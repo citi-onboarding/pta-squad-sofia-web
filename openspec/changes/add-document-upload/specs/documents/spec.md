@@ -146,7 +146,9 @@ After a completed upload the address SHALL become `/triagem?documento=<id>`. The
 
 ### Requirement: Accessible and narrow screens
 
-The triage screen SHALL have no axe violations in its entry, reading, refusal and preview states. At 360, 375 and 390 pixels wide the page, the upload area, the original and the result area SHALL NOT scroll sideways and SHALL keep at least 16 pixels from each screen edge. Button labels SHALL stay on one line and long file names SHALL wrap; the upload area's call is a drop-zone sentence and MAY take two lines, as in the prototype.
+The triage screen SHALL have no axe violations in its entry, reading, refusal and preview states. At 320, 344, 360, 375, 390, 393, 412, 414 and 430 pixels wide the page, the upload area, the original and the result area SHALL NOT scroll sideways and SHALL keep at least 16 pixels from each screen edge. Button labels SHALL stay on one line and long file names SHALL wrap; the upload area's call is a drop-zone sentence and MAY take two lines, as in the prototype.
+
+The triage tab makes the phone tab bar four tabs wide. With four tabs the bar SHALL show its labels in the 12-pixel tag type, so every label stays on one line from 344 pixels wide; at 320 pixels a tab is 78 pixels and "Meus pedidos" MAY take two lines (owner's decision, 2026-12-08). With three tabs or fewer the bar SHALL keep its Sprint 2 type.
 
 #### Scenario: Axe
 
@@ -155,5 +157,20 @@ The triage screen SHALL have no axe violations in its entry, reading, refusal an
 
 #### Scenario: Narrow phone screens
 
-- **WHEN** the screen with a long file name is shown at 360, 375 and 390 pixels wide
+- **WHEN** the screen with a long file name is shown at each of those widths
 - **THEN** nothing scrolls sideways, every block keeps at least 16 pixels from the edges, and button labels stay on one line
+
+#### Scenario: Four tabs on a phone
+
+- **WHEN** a seller sees the tab bar with "Clientes", "Meus pedidos", "Novo pedido" and "Triagem" at 344 to 430 pixels wide
+- **THEN** the labels use the 12-pixel tag type and each stays on one line
+
+#### Scenario: Four tabs at 320 pixels
+
+- **WHEN** the same tab bar is shown at 320 pixels wide
+- **THEN** only "Meus pedidos" may take two lines, and nothing scrolls sideways
+
+#### Scenario: Fewer tabs keep their type
+
+- **WHEN** the tab bar has three tabs or fewer
+- **THEN** the labels keep the Sprint 2 type (13-pixel small text)
