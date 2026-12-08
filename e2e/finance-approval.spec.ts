@@ -12,13 +12,15 @@ function entry(overrides: object = {}) {
   return {
     orderId: ORDER_ID,
     customer: { code: "C-1042", legalName: "Construtora Maracatu Ltda" },
-    seller: { name: "Patrícia Lins" },
+    seller: {
+      id: "3f2e1d0c-9b8a-4766-8554-4332a1b0c9d8",
+      name: "Patrícia Lins",
+    },
     totalCents: 2_350_000,
     availableCreditCents: 2_200_000,
     excessCents: 150_000,
     justification:
       "Cliente pagou o título 4471 hoje, comprovante no e-mail do financeiro",
-    forwardedAt: "2025-12-04T13:00:00.000Z",
     decisionDueAt: "2025-12-10T02:59:59.000Z",
     overdue: false,
     returnReason: null,
@@ -53,20 +55,19 @@ async function signIn(
 async function serveQueue(page: Page) {
   let decided = false;
   await page.route(/:3001\/api\/v1\/approvals$/, (route) =>
-    route.fulfill({ json: { items: decided ? [LATE] : [entry(), LATE] } }),
+    route.fulfill({ json: decided ? [LATE] : [entry(), LATE] }),
   );
   await page.route(/:3001\/api\/v1\/approvals\/[^/]+\/approve$/, (route) => {
     decided = true;
     return route.fulfill({
       json: {
         orderId: ORDER_ID,
-        approvedAmountCents: 2_350_000,
-        validUntil: "2025-12-05T19:00:00.000Z",
-        submission: {
-          status: "SENT_TO_ERP",
-          erpOrderNumber: 70415,
-          reason: null,
-        },
+        status: "SENT_TO_ERP",
+        erpOrderNumber: 70415,
+        erpTotalCents: 2_350_000,
+        credit: null,
+        reason: null,
+        message: null,
       },
     });
   });
@@ -137,6 +138,57 @@ test.describe("finance approval", () => {
       dialog.getByText("Escreva pelo menos 10 caracteres."),
     ).toBeVisible();
     await expectNoViolations(page);
+  });
+
+  test("the seller forwards a blocked order from its page", async ({
+    page,
+  }) => {
+    let forwarded = false;
+    const order = () => ({
+      id: ORDER_ID,
+      status: forwarded ? "AWAITING_FINANCE" : "CREDIT_BLOCKED",
+      contentVersion: 2,
+      customer: {
+        code: "C-1042",
+        legalName: "Construtora Maracatu Ltda",
+        status: "ATIVO",
+      },
+      items: [],
+      totalCents: 2_350_000,
+      availableCents: 2_200_000,
+      approval: forwarded
+        ? {
+            decision: null,
+            validUntil: null,
+            decisionDueAt: "2025-12-10T02:59:59.000Z",
+            decisionReason: null,
+          }
+        : null,
+    });
+    await signIn(page, "SELLER", `/pedidos/${ORDER_ID}/editar`, async (p) => {
+      await p.route(new RegExp(`:3001/api/v1/orders/${ORDER_ID}$`), (route) =>
+        route.fulfill({ json: order() }),
+      );
+      await p.route(
+        new RegExp(`:3001/api/v1/orders/${ORDER_ID}/forward$`),
+        (route) => {
+          forwarded = true;
+          return route.fulfill({
+            json: { orderId: ORDER_ID, status: "AWAITING_FINANCE" },
+          });
+        },
+      );
+    });
+
+    await page
+      .getByRole("button", { name: "Encaminhar ao financeiro" })
+      .click();
+    await page
+      .getByLabel("Justificativa")
+      .fill("Cliente pagou o título 4471 hoje, comprovante enviado");
+    await page.getByRole("button", { name: "Enviar ao financeiro" }).click();
+
+    await expect(page.getByText(/decisão esperada até 09\/12/)).toBeVisible();
   });
 
   test("a seller has no approvals", async ({ page }) => {

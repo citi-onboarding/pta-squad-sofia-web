@@ -18,11 +18,11 @@
 
 ## 4. Follow the API contract and wire the order page
 
-- [ ] 4.1 Red: tests for the queue as a plain list without `forwardedAt`, and for the approve answer as the S2-07 send result (statuses `SENT_TO_ERP`, `SEND_ERROR`, `REJECTED_BY_ERP`, `AWAITING_FINANCE`, `CREDIT_BLOCKED`).
-- [ ] 4.2 Green: update the schemas, the calls, and the approve toast. Handle the unconfirmed approval (server error) by reloading the queue.
-- [ ] 4.3 Red: tests for the order page: the actions for a blocked order, the notice for an order awaiting finance, the refusal and the cancel action, and the reload after a forward.
-- [ ] 4.4 Green: declare `approval` in the order schema of the `orders` feature, pass the actions in `blockedActions`, and render the notice in the order page.
-- [ ] 4.5 Red: tests for "Abrir pedido" in the order detail panel, shown only for `CREDIT_BLOCKED`, `SEND_ERROR`, and `REFUSED`.
-- [ ] 4.6 Green: add the link to the detail panel.
-- [ ] 4.7 Refactor, then update the end-to-end specs with the new contract, the order page, and the link.
-- [ ] 4.8 `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, and the change summary in `docs/changes/add-finance-approval.md`.
+- [x] 4.1 Red: tests for the queue as a plain list without `forwardedAt`, and for the approve answer as the S2-07 send result (statuses `SENT_TO_ERP`, `SEND_ERROR`, `REJECTED_BY_ERP`, `AWAITING_FINANCE`, `CREDIT_BLOCKED`).
+- [x] 4.2 Green: update the schemas, the calls, and the approve toast. Handle the unconfirmed approval (server error) by reloading the queue.
+- [x] 4.3 Red: tests for the order page: the actions for a blocked order, the notice for an order awaiting finance, the refusal and the cancel action, and the reload after a forward.
+- [x] 4.4 Green: declare `approval` in the order schema of the `orders` feature, pass the actions in `blockedActions`, and render the notice in the order page.
+- [x] 4.5 Red: tests for "Abrir pedido" in the order detail panel, shown only for `CREDIT_BLOCKED`, `SEND_ERROR`, and `REFUSED`.
+- [x] 4.6 Green: add the link to the detail panel.
+- [x] 4.7 Refactor, then update the end-to-end specs with the new contract, the order page, and the link.
+- [x] 4.8 `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, and the change summary in `docs/changes/add-finance-approval.md`.

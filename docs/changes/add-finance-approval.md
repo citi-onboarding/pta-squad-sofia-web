@@ -52,11 +52,14 @@ Approve sends no body, so no amount ever leaves the web.
 
 Web only. The feature imports only `src/shared`.
 
-The order page of S2-06 and the send block of S2-07 are not in `develop`, so
-the seller components ship with their own tests and are not on a page yet.
-The API contract the web reads is in the OpenSpec design. The approve answer
-brings the send result in `submission`, as the card asks; while S2-07 is not
-wired in the API it comes as null.
+The order page now shows the forward and cancel actions (in the `blockedActions`
+slot of the send block) and the finance notice. The detail panel of "Meus
+pedidos" links to the order page for blocked, send-error, and refused orders.
+The API contract the web reads is in the OpenSpec design: the queue is a plain
+list, and `approve` answers with the S2-07 send result (`status`,
+`erpOrderNumber`, `reason`). A server error on `approve` is shown as "could not
+be confirmed" and the queue reloads, because the API commits the approval
+before it sends.
 
 ## Validations executed
 
