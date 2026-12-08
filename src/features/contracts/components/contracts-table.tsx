@@ -3,6 +3,7 @@ import { DataTable } from "@/shared/ui/data-table";
 import type { DataTableColumn } from "@/shared/ui/data-table";
 
 import type { Contract } from "../types/contract";
+import { customerLabel } from "./customer-label";
 import { SituationBadge } from "./situation-badge";
 
 export type ContractsTableProps = {
@@ -54,7 +55,7 @@ function columns(
       render: (contract) => (
         <span className="flex flex-col">
           <span className="wrap-break-word max-desktop-sm:w-0 max-desktop-sm:min-w-full">
-            {contract.customerName ?? contract.customerCode}
+            {customerLabel(contract)}
           </span>
           <span className="text-small font-normal text-muted">
             {contract.customerCode}

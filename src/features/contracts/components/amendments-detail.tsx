@@ -4,6 +4,7 @@ import { useState } from "react";
 import { formatCalendarDate } from "@/shared/lib/datetime";
 
 import type { Contract } from "../types/contract";
+import { customerLabel } from "./customer-label";
 
 type AmendmentsDetailProps = {
   // The contract whose amendments are open, or null when the panel is closed.
@@ -53,7 +54,7 @@ function Content({ contract }: { contract: Contract }) {
             {`Aditivos do ${contract.number}`}
           </Drawer.Title>
           <span className="text-small text-muted">
-            {contract.customerName ?? contract.customerCode}
+            {customerLabel(contract)}
           </span>
         </div>
         <Drawer.Close className="rounded-md px-sm py-xs text-label text-primary underline underline-offset-4">
