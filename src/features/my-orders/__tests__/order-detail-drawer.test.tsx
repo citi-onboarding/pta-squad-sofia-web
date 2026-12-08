@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
 import { OrderDetailDrawer } from "../components/order-detail-drawer";
@@ -13,10 +14,10 @@ function show(view: OrderDetailView) {
   const onClose = vi.fn();
   const onRetry = vi.fn();
   render(
-    <>
+    <MemoryRouter>
       <button type="button">Fora do painel</button>
       <OrderDetailDrawer view={view} onClose={onClose} onRetry={onRetry} />
-    </>,
+    </MemoryRouter>,
   );
   return { onClose, onRetry, user: userEvent.setup() };
 }
@@ -249,5 +250,32 @@ describe("OrderDetailDrawer", () => {
     show({ kind: "closed" });
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+  // Spec: my-orders — "Open the order from its detail".
+  it.each(["CREDIT_BLOCKED", "SEND_ERROR", "REFUSED"])(
+    "Abrir pedido: offers the way back to the order when it is %s",
+    async (status) => {
+      show(ready({ ...sentDetail, status }));
+
+      const dialog = await panel("Construtora Maracatu Ltda");
+      expect(
+        within(dialog).getByRole("link", { name: "Abrir pedido" }),
+      ).toHaveAttribute("href", `/pedidos/${sentDetail.id}/editar`);
+    },
+  );
+
+  it.each([
+    "DRAFT",
+    "AWAITING_FINANCE",
+    "SENT_TO_ERP",
+    "INVOICED",
+    "CANCELLED",
+  ])("Abrir pedido: is not offered when the order is %s", async (status) => {
+    show(ready({ ...sentDetail, status }));
+
+    const dialog = await panel("Construtora Maracatu Ltda");
+    expect(
+      within(dialog).queryByRole("link", { name: "Abrir pedido" }),
+    ).toBeNull();
   });
 });

@@ -53,7 +53,7 @@ export const routeAccess: readonly RouteAccess[] = [
   {
     path: "/aprovacoes",
     roles: ["FINANCE"],
-    ready: false,
+    ready: true,
     menu: { label: "Aprovações", as: "item" },
   },
   // Dashboard and Contracts enter the menu in Sprint 3.

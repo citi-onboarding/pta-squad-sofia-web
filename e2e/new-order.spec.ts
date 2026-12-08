@@ -381,8 +381,9 @@ test.describe("new order", () => {
     ).toBeVisible();
     await expect(page.getByRole("textbox")).toHaveCount(0);
     await expect(productSearch(page)).toHaveCount(0);
+    // "Cancelar pedido" is S2-08's action for a blocked order, not a draft edit.
     await expect(
-      page.getByRole("button", { name: /Remover|Cancelar/ }),
+      page.getByRole("button", { name: /Remover|Cancelar rascunho/ }),
     ).toHaveCount(0);
   });
 

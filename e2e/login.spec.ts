@@ -9,7 +9,6 @@ const REFUSED = "E-mail ou senha incorretos.";
 const TOO_MANY = "Muitas tentativas.";
 const EXPIRED = "Sua sessão expirou";
 const NO_ACCESS = "Você não tem acesso a esta página";
-const NOT_AVAILABLE = "Esta página ainda não está disponível";
 type Role = keyof typeof PEOPLE;
 
 async function signIn(page: Page, role: Role | null, password = PASSWORD) {
@@ -47,10 +46,11 @@ test.describe("sign in", () => {
   });
 
   test("returns to the address that was asked", async ({ page }) => {
-    await open(page, "FINANCE", "/aprovacoes?status=aberto#lista");
+    // /painel is reserved for Sprint 3: it renders a placeholder screen.
+    await open(page, "FINANCE", "/painel?status=aberto#lista");
 
-    await expect(heading(page, NOT_AVAILABLE)).toBeVisible();
-    await expect(page).toHaveURL(/\/aprovacoes\?status=aberto#lista$/);
+    await expect(heading(page, "Painel")).toBeVisible();
+    await expect(page).toHaveURL(/\/painel\?status=aberto#lista$/);
   });
 
   test("never leaves the portal for an address such as //example.com", async ({
@@ -197,8 +197,8 @@ test.describe("session", () => {
     // Every page call now needs a renewal first.
     api.accessTokenLifetime = 10 * 1000;
     api.refresh = 401;
-    // /aprovacoes is a page whose screen does not exist yet.
-    await page.goto("/aprovacoes");
+    // /painel is reserved for Sprint 3: it renders a placeholder screen.
+    await page.goto("/painel");
     await signIn(page, "FINANCE");
 
     await expect(page.getByText(EXPIRED)).toBeVisible();
@@ -210,8 +210,8 @@ test.describe("session", () => {
 
     api.accessTokenLifetime = 15 * 60 * 1000;
     await signIn(page, "FINANCE");
-    await expect(heading(page, NOT_AVAILABLE)).toBeVisible();
-    await expect(page).toHaveURL(/\/aprovacoes$/);
+    await expect(heading(page, "Painel")).toBeVisible();
+    await expect(page).toHaveURL(/\/painel$/);
   });
 
   test("stays on the same page after a reload", async ({ page }) => {
@@ -284,7 +284,7 @@ test.describe("access by role", () => {
   const MENU_OF_TODAY: Record<Role, string[]> = {
     SELLER: ["Novo pedido", "Clientes", "Meus pedidos", "Triagem"],
     SALES_MANAGER: ["Novo pedido", "Clientes", "Meus pedidos", "Triagem"],
-    FINANCE: ["Clientes"],
+    FINANCE: ["Clientes", "Aprovações"],
     ADMIN: [],
   };
   for (const role of Object.keys(PEOPLE) as Role[]) {
@@ -380,12 +380,10 @@ test.describe("sign out", () => {
   test("revokes the session, erases it, and the back button does not reopen the page", async ({
     page,
   }) => {
-    const api = await open(page, "FINANCE", "/aprovacoes");
+    const api = await open(page, "FINANCE", "/painel");
     // A page of the portal before the one where the person signs out.
-    await page
-      .getByRole("link", { name: "Voltar para a tela inicial" })
-      .click();
-    await expect(heading(page, "Portal de pedidos")).toBeVisible();
+    await page.getByRole("link", { name: "Aprovações" }).first().click();
+    await expect(page).toHaveURL(/\/aprovacoes$/);
 
     await page.getByRole("button", { name: "Sair" }).click();
 
@@ -401,7 +399,7 @@ test.describe("sign out", () => {
     await page.goBack();
     await expect(heading(page, "Entrar")).toBeVisible();
     await expect(page).toHaveURL(/\/entrar$/);
-    await expect(heading(page, NOT_AVAILABLE)).toHaveCount(0);
+    await expect(heading(page, "Painel")).toHaveCount(0);
   });
 });
 

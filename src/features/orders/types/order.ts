@@ -27,6 +27,16 @@ export const orderSchema = z.object({
   totalCents: cents,
   // The API's available credit, unchanged (RN-01); it can be negative.
   availableCents: cents,
+  // S2-08: null until the order is forwarded to finance.
+  approval: z
+    .object({
+      decision: z.enum(["APPROVED", "REFUSED"]).nullable(),
+      validUntil: z.string().nullable(),
+      decisionDueAt: z.string().nullable(),
+      decisionReason: z.string().nullable(),
+    })
+    .nullable()
+    .optional(),
 });
 
 export const productSchema = z.object({
