@@ -300,7 +300,7 @@ test.describe("access", () => {
 });
 
 // The page, its controls and its texts at phone widths.
-for (const width of [360, 375, 390]) {
+for (const width of [320, 344, 360, 375, 390, 393, 412, 414, 430]) {
   test.describe(`phone at ${width}px`, () => {
     test.use({ viewport: { width, height: 800 } });
 
@@ -313,40 +313,45 @@ for (const width of [360, 375, 390]) {
       await choose(page, long, PDF);
       await expectBlob(page.getByTitle(`Prévia de ${long}`));
 
-      const found = await page.evaluate((margin) => {
-        const problems: string[] = [];
-        const root = document.documentElement;
-        if (root.scrollWidth > root.clientWidth) {
-          problems.push(`page: ${root.scrollWidth} > ${root.clientWidth}`);
-        }
-        const main = document.querySelector("main");
-        for (const element of main?.querySelectorAll("*") ?? []) {
-          const box = element.getBoundingClientRect();
-          if (box.width === 0) continue;
-          if (box.left < margin || box.right > root.clientWidth - margin) {
-            problems.push(
-              `${element.tagName.toLowerCase()} at ${box.left}–${box.right}`,
-            );
+      const found = await page.evaluate(
+        ({ margin, twoLines }) => {
+          const problems: string[] = [];
+          const root = document.documentElement;
+          if (root.scrollWidth > root.clientWidth) {
+            problems.push(`page: ${root.scrollWidth} > ${root.clientWidth}`);
           }
-        }
-        // Buttons and tabs: the label stays on one line. The upload area is
-        // a drop zone whose call may take two lines, as in the prototype.
-        const controls = document.querySelectorAll(
-          'nav[aria-label="Abas"] a, main button:not([aria-describedby])',
-        );
-        for (const control of controls) {
-          const range = document.createRange();
-          for (const node of control.childNodes) {
-            if (node.nodeType !== Node.TEXT_NODE || !node.textContent?.trim())
-              continue;
-            range.selectNodeContents(node);
-            if (range.getClientRects().length > 1) {
-              problems.push(`"${node.textContent}" on more than one line`);
+          const main = document.querySelector("main");
+          for (const element of main?.querySelectorAll("*") ?? []) {
+            const box = element.getBoundingClientRect();
+            if (box.width === 0) continue;
+            if (box.left < margin || box.right > root.clientWidth - margin) {
+              problems.push(
+                `${element.tagName.toLowerCase()} at ${box.left}–${box.right}`,
+              );
             }
           }
-        }
-        return problems;
-      }, 16);
+          // Buttons and tabs: the label stays on one line. The upload area is
+          // a drop zone whose call may take two lines, as in the prototype; at
+          // 320 px a tab is 78 px and "Meus pedidos" may take two lines.
+          const controls = document.querySelectorAll(
+            'nav[aria-label="Abas"] a, main button:not([aria-describedby])',
+          );
+          for (const control of controls) {
+            const range = document.createRange();
+            for (const node of control.childNodes) {
+              if (node.nodeType !== Node.TEXT_NODE || !node.textContent?.trim())
+                continue;
+              if (twoLines.includes(node.textContent)) continue;
+              range.selectNodeContents(node);
+              if (range.getClientRects().length > 1) {
+                problems.push(`"${node.textContent}" on more than one line`);
+              }
+            }
+          }
+          return problems;
+        },
+        { margin: 16, twoLines: width === 320 ? ["Meus pedidos"] : [] },
+      );
       expect(found).toEqual([]);
 
       const name = page.getByText(long, { exact: true });

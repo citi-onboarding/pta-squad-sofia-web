@@ -128,6 +128,32 @@ describe("menu", () => {
     expect(screen.queryAllByRole("link")).toEqual([]);
   });
 
+  // S3-02a: the triage tab makes the bar four tabs wide; at 360 px "Meus
+  // pedidos" did not fit a tab in the small type (measured on Linux).
+  it.each<[string, string, Role, typeof allReady]>([
+    ["four tabs", "text-tag", "SELLER", allReady],
+    [
+      "three tabs",
+      "text-small",
+      "SELLER",
+      allReady.map((route) =>
+        route.path === "/triagem" ? { ...route, ready: false } : route,
+      ),
+    ],
+    ["two tabs", "text-small", "FINANCE", allReady],
+  ])("with %s shows the tab labels in %s", (_, type, role, routes) => {
+    setUp({ role, routes });
+
+    const labels = tabs().getAllByRole("link");
+    expect(labels.length).toBeGreaterThan(0);
+    for (const label of labels) {
+      expect(label).toHaveClass(type);
+      expect(label).not.toHaveClass(
+        type === "text-tag" ? "text-small" : "text-tag",
+      );
+    }
+  });
+
   it("has no tab bar without items", () => {
     setUp({ role: "ADMIN" });
 
