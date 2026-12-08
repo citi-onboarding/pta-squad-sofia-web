@@ -46,9 +46,10 @@ const rowsOf = (dialog: HTMLElement) =>
   within(within(dialog).getByRole("table", { name: "Aditivos" }))
     .getAllByRole("row")
     .map((row) =>
-      within(row)
-        .queryAllByRole(/cell|columnheader|rowheader/)
-        .map((cell) => cell.textContent),
+      [
+        ...within(row).queryAllByRole("columnheader"),
+        ...within(row).queryAllByRole("cell"),
+      ].map((cell) => cell.textContent),
     );
 
 describe("AmendmentsDetail", () => {
