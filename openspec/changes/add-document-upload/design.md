@@ -37,7 +37,7 @@ The API sends English `detail` and a stable `code`. The feature maps `code` to t
 
 ### Preview
 
-After a completed upload the page writes `?documento=<id>`; on reload it reads the metadata and then the original, both with TanStack Query keyed by the document id and the user id. The original is fetched in Blob mode and validated at the feature boundary. A PDF goes to a titled iframe and a photo to an `<img>` with alternative text, chosen by the verified `originalMediaType` from the metadata. Each component creates its `blob:` address in an effect and revokes it on replacement and unmount. The page is keyed by the session user so a new session starts empty.
+After a completed upload the page writes `?documento=<id>`; on reload it reads the metadata and then the original, both with TanStack Query keyed by the document id and the user id. The original is fetched in Blob mode and validated at the feature boundary. A PDF goes to a titled iframe and a photo to an `<img>` with alternative text, chosen by the `Content-Type` of the original, which the API sets from the type it verified by content (the public metadata has no media type field). Each component creates its `blob:` address in an effect and revokes it on replacement and unmount. The page is keyed by the session user so a new session starts empty.
 
 ### Layout and composition
 
