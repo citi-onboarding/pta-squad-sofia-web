@@ -119,6 +119,11 @@ typography:
     fontSize: 12px
     fontWeight: 600
     lineHeight: 1.2
+  tab-compact:
+    fontFamily: Inter
+    fontSize: 11px
+    fontWeight: 600
+    lineHeight: 1.2
   document:
     fontFamily: ui-monospace
     fontSize: 12.5px
@@ -454,6 +459,7 @@ Two families, from the client's brand guide: **Manrope** for titles and **Inter*
 - **`label`** (Inter 600, 13px, navy): a field name.
 - **`eyebrow`** (Inter 600, 11px, uppercase, 0.16em letter spacing, gray): the small label above a number or section. Use sparingly: two or three words at most, only where it labels a number or opens a block.
 - **`tag`** (Inter 600, 12px): tag text, such as "fonte: planilha" and "Provisório".
+- **`tab-compact`** (Inter 600, 11px): the tab bar labels when there are five tabs. One to three tabs use `small` and four use `tag`.
 - **`document`** (monospace, 12.5px): only for showing the text read from a document in triage, as it came.
 
 **Weight ladder.** Few weights, each with a role: 400 for text, 600 for emphasis, labels, and numbers, 700 for section titles (Manrope), and 800 for page titles (Manrope). Weight 500 appears only in the large search field. For more emphasis, increase the size before increasing the weight.
@@ -607,7 +613,7 @@ Each component has a single role. A new component is defined before it goes to a
 
 **Tag.** Light gray pill with 12px text (`tag`) for information about a value's source or type: "fonte: planilha", "Provisório", "Aditivo". Status remains dot + word.
 
-**Tab bar (mobile).** Navy, up to 5 items with icon and short name. The active item is white with an orange icon. In the sales rep portal, "Novo pedido" sits in the middle as a white circle with a navy icon; orange is kept for the screen's main action.
+**Tab bar (mobile).** Navy, up to 5 items with icon and short name, each name on one line. Up to four items share the width equally; with five, each tab takes its name's width plus an equal share of the rest, with the names in `tab-compact`. The active item is white with an orange icon. In the sales rep portal, "Novo pedido" sits in the middle as a white circle with a navy icon; orange is kept for the screen's main action.
 
 **Fixed "Novo pedido" button.** In the sidebar, as `button-navy`. It appears on every screen, so it does not use orange.
 
