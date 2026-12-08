@@ -28,6 +28,7 @@ const EXPECTED: [string, string[]][] = [
   ["/aprovacoes", ["FINANCE"]],
   ["/painel", ["SALES_MANAGER", "FINANCE"]],
   ["/contratos", ["SALES_MANAGER"]],
+  ["/triagem", ["SELLER", "SALES_MANAGER"]],
 ];
 
 const ROLES = ["SELLER", "SALES_MANAGER", "FINANCE", "ADMIN"] as const;
@@ -62,6 +63,7 @@ describe("menu", () => {
       [
         { path: "/clientes", label: "Clientes" },
         { path: "/pedidos", label: "Meus pedidos" },
+        { path: "/triagem", label: "Triagem" },
       ],
     ],
     [
@@ -69,6 +71,7 @@ describe("menu", () => {
       [
         { path: "/clientes", label: "Clientes" },
         { path: "/pedidos", label: "Meus pedidos" },
+        { path: "/triagem", label: "Triagem" },
       ],
     ],
     [
@@ -104,12 +107,13 @@ describe("menu", () => {
     expect(newOrderFor("SELLER", onlyCustomers)).toBeNull();
   });
 
-  // S2-05, S2-06, and S2-09: the customer screens, the new order, and "Meus
-  // pedidos" exist.
+  // S2-05, S2-06, S2-09, and S3-02a: the customer screens, the new order,
+  // "Meus pedidos", and the triage exist.
   const NEW_ORDER = { path: "/pedidos/novo", label: "Novo pedido" };
   const CUSTOMERS_AND_ORDERS = [
     { path: "/clientes", label: "Clientes" },
     { path: "/pedidos", label: "Meus pedidos" },
+    { path: "/triagem", label: "Triagem" },
   ];
   it.each([
     ["SELLER", CUSTOMERS_AND_ORDERS, NEW_ORDER],
