@@ -134,13 +134,23 @@ with the CI variables and `CI=true`. Every command below exited with code 0.
   320, 344 and 360 px on Linux, only for tab labels on two lines; after the
   change `src/app/routes/app-layout.test.tsx` passed 36 of 36 and the phone
   tests passed at the nine widths on both systems.
-- Horizontal scroll reported in the manual test: measured in Chromium with
-  phone emulation at the nine widths, in 13 triage states and on the sign-in,
-  home, customers and my-orders pages, on the build and the dev server, on
-  Windows and Linux: the page scrolled 0 px in every case. The only element
-  past the edge in development is the React Query Devtools button (+9 px),
-  which exists only in `pnpm dev`; the sign-in decoration is clipped on
-  purpose.
+- Horizontal scroll reported in the manual test: it came from the Chrome F12
+  device emulator, which drew the page at desktop size and switched to the
+  phone size without redrawing; a reload (F5) removed it, and in a private
+  window the task owner measured `scrollWidth` = `clientWidth` = 390 and
+  `scrollX` 0. Measured in Chromium and in the installed Chrome, with and
+  without phone emulation, at the nine widths, on the sign-in, home,
+  customers, customer profile, new order, my orders with the panel, and the
+  triage states with a real PDF, a photo and an unreadable file:
+  `innerWidth`, `visualViewport.width` and `clientWidth` stayed the device
+  width and the page scrolled 0 px. Only decorations clipped on purpose pass
+  the edge (the sign-in drawing and the profile circle). Nothing was changed
+  for it.
+- Commit `976ad9d` (end-to-end test only) makes the triage phone test also
+  run with phone emulation and check that `innerWidth`,
+  `visualViewport.width` and `clientWidth` equal the device width: "35
+  passed" on Windows and in the Playwright Linux image; ESLint, typecheck and
+  Prettier clean.
 
 ## Related artifacts
 
