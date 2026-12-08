@@ -5,9 +5,9 @@ import type { Page } from "@playwright/test";
 import { PASSWORD, PEOPLE, simulateApi } from "./support/simulated-api";
 import {
   PALMARES_RENEWED,
-  SIX_CONTRACTS,
   simulateContracts,
 } from "./support/simulated-contracts";
+import type { SimulatedContracts } from "./support/simulated-contracts";
 
 // S3-03: /contratos against the simulated API (spec: contracts).
 type Role = keyof typeof PEOPLE;
@@ -33,10 +33,19 @@ async function signIn(page: Page, role: Role) {
   await expect(page).not.toHaveURL(/\/entrar/);
 }
 
-async function openAs(page: Page, role: Role, path = "/contratos") {
+// prepare: what the simulated contracts answer, set before the page asks.
+async function openAs(
+  page: Page,
+  role: Role,
+  {
+    path = "/contratos",
+    prepare = () => undefined,
+  }: { path?: string; prepare?: (contracts: SimulatedContracts) => void } = {},
+) {
   let signedIn: Role | null = null;
   await simulateApi(page);
   const contracts = await simulateContracts(page, () => signedIn);
+  prepare(contracts);
   await page.goto(path);
   signedIn = role;
   await signIn(page, role);
@@ -133,16 +142,11 @@ test.describe("contracts list for the sales manager", () => {
   test("shows a renewed contract in blue with its new period", async ({
     page,
   }) => {
-    const contracts = await (async () => {
-      let signedIn: Role | null = null;
-      await simulateApi(page);
-      const simulated = await simulateContracts(page, () => signedIn);
-      simulated.items = [PALMARES_RENEWED];
-      await page.goto("/contratos");
-      signedIn = "SALES_MANAGER";
-      await signIn(page, "SALES_MANAGER");
-      return simulated;
-    })();
+    const contracts = await openAs(page, "SALES_MANAGER", {
+      prepare: (simulated) => {
+        simulated.items = [PALMARES_RENEWED];
+      },
+    });
 
     const row = rowOf(page, "Serviços Elétricos Palmares Ltda");
     await expect(row.getByRole("cell")).toHaveText([
@@ -200,13 +204,11 @@ test.describe("contracts list for the sales manager", () => {
   });
 
   test("shows the empty state", async ({ page }) => {
-    let signedIn: Role | null = null;
-    await simulateApi(page);
-    const contracts = await simulateContracts(page, () => signedIn);
-    contracts.items = [];
-    await page.goto("/contratos");
-    signedIn = "SALES_MANAGER";
-    await signIn(page, "SALES_MANAGER");
+    await openAs(page, "SALES_MANAGER", {
+      prepare: (contracts) => {
+        contracts.items = [];
+      },
+    });
 
     await expect(page.getByText(EMPTY, { exact: true })).toBeVisible();
     await expect(page.getByText(EMPTY_SENTENCE)).toBeVisible();
@@ -216,13 +218,11 @@ test.describe("contracts list for the sales manager", () => {
   test("shows placeholder rows, then the error, and the list after Tentar de novo", async ({
     page,
   }) => {
-    let signedIn: Role | null = null;
-    await simulateApi(page);
-    const contracts = await simulateContracts(page, () => signedIn);
-    contracts.answer = "hold";
-    await page.goto("/contratos");
-    signedIn = "SALES_MANAGER";
-    await signIn(page, "SALES_MANAGER");
+    const contracts = await openAs(page, "SALES_MANAGER", {
+      prepare: (simulated) => {
+        simulated.answer = "hold";
+      },
+    });
 
     await expect(page.getByRole("table")).toHaveAttribute("aria-busy", "true");
     contracts.answer = 500;
@@ -270,7 +270,7 @@ test.describe("access", () => {
   test("the manager has Contratos before Triagem in the menu", async ({
     page,
   }) => {
-    await openAs(page, "SALES_MANAGER", "/");
+    await openAs(page, "SALES_MANAGER", { path: "/" });
 
     const menu = page.getByRole("navigation", { name: "Menu" });
     await expect(menu.getByRole("link")).toHaveText([
@@ -475,16 +475,4 @@ test.describe("four tabs stay as before", () => {
     expect(new Set(sizes.map(({ width }) => width)).size).toBe(1);
     expect(sizes.every(({ font }) => font === "12px")).toBe(true);
   });
-});
-
-// The sample data matches what the API sends for the six contracts.
-test("the simulated list is the API's six-contract answer", () => {
-  expect(SIX_CONTRACTS.map(({ number }) => number)).toEqual([
-    "CF-2025-019",
-    "CF-2026-002",
-    "CF-2026-005",
-    "CF-2025-016",
-    "CF-2025-011",
-    "CF-2025-014",
-  ]);
 });

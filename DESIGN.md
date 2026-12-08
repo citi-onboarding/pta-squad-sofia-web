@@ -443,6 +443,18 @@ The 11 order statuses always use these names and these tones, on every screen:
 
 A status outside this list appears with its raw name, in the neutral tone, and the error is recorded.
 
+The 5 contract situations (S3-03) use the API's words and these tones:
+
+| Situation                | Tone      |
+| ------------------------ | --------- |
+| Em dia                   | neutral   |
+| Avisar até dd/mm/aaaa    | attention |
+| Prazo de aviso vencido   | error     |
+| Vencido                  | error     |
+| Renovado automaticamente | info      |
+
+A situation outside this list appears with the API's words, in the neutral tone, and the error is recorded.
+
 Green only on Faturado, the end of the order. Aprovado is blue because the order still goes to the ERP and the approval can expire.
 
 Block alerts (`alert-*`) use the tone's soft background and the same tone's dark text. Attention alerts use the orange cream (`accent-tint`) with navy text.
