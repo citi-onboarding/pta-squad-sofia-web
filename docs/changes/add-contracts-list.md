@@ -59,6 +59,8 @@ Shared code, both opt-in:
 - "1 aditivo" or "N aditivos" under the number opens "Aditivos do CF-…" with
   each amendment's number and signing date ("—" without one). Esc or "Fechar"
   closes it and gives the focus back.
+- A contract number never breaks across lines. When the panel title does not
+  fit, it breaks between "Aditivos do" and the number.
 - Loading shows placeholder rows. Empty: "Nenhum contrato salvo" and "Os
   contratos entram pela triagem de documentos.". Error: "Contratos
   indisponíveis" with "Tentar de novo".
@@ -85,7 +87,7 @@ shows its error state. The feature imports only `src/shared`.
 Run on 2026-12-08 with `ci-sim.sh` (outside the repository): a fresh `git
 clone` of commit `5df97a2` without `.env`, in
 `mcr.microsoft.com/playwright:v1.65.1-noble` with Node 22.23.5, `CI=true` and
-the `ci.yml` variables. Later commits change documentation only.
+the `ci.yml` variables.
 
 | Step                                         | Result                                                                                                     |
 | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
@@ -98,6 +100,12 @@ the `ci.yml` variables. Later commits change documentation only.
 | `pnpm test:e2e`                              | "239 passed", "6 skipped" (`real-api.spec.ts`, real credentials only), no retries                          |
 
 Every step exited with code 0.
+
+After it, `306e840` (Red) and `d314166` (Green) keep the contract number on one
+line in the amendments panel title. For them, on 2026-12-08: the feature and
+page unit tests ("Tests 49 passed (49)"), `e2e/contracts.spec.ts` in the same
+Linux image ("33 passed", no retries; 17 failed at the Red commit), and
+`pnpm format:check` ("All matched files use Prettier code style!").
 
 ## Related artifacts
 
