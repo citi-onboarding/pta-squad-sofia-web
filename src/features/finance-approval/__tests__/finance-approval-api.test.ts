@@ -11,7 +11,13 @@ import { forwardOrder } from "../api/forward-order";
 import { getApprovalQueue } from "../api/get-approval-queue";
 import { refuseOrder } from "../api/refuse-order";
 import { orderApprovalSchema } from "../types/finance-approval";
-import { API_URL, ORDER_ID, problem, queueEntry } from "./approval-fixtures";
+import {
+  API_URL,
+  ORDER_ID,
+  problem,
+  queueEntry,
+  sendResult,
+} from "./approval-fixtures";
 
 const client = createApiClient({ baseUrl: API_URL });
 
@@ -42,8 +48,8 @@ describe("finance approval calls", () => {
     expect(answer.status).toBe("AWAITING_FINANCE");
   });
 
-  it("reads the queue items", async () => {
-    capture("get", "/api/v1/approvals", { items: [queueEntry()] });
+  it("reads the queue as a plain list", async () => {
+    capture("get", "/api/v1/approvals", [queueEntry()]);
 
     const items = await getApprovalQueue(client);
 
@@ -53,32 +59,35 @@ describe("finance approval calls", () => {
   });
 
   it("approves with no body, so no amount ever leaves the web", async () => {
-    const seen = capture("post", `/api/v1/approvals/${ORDER_ID}/approve`, {
-      orderId: ORDER_ID,
-      approvedAmountCents: 2_350_000,
-      validUntil: "2025-12-05T19:00:00.000Z",
-      submission: {
-        status: "SENT_TO_ERP",
-        erpOrderNumber: 70415,
-        reason: null,
-      },
-    });
+    const seen = capture(
+      "post",
+      `/api/v1/approvals/${ORDER_ID}/approve`,
+      sendResult(),
+    );
 
     const answer = await approveOrder(client, ORDER_ID);
 
     expect(seen.hasBody).toBe(false);
-    expect(answer.submission?.erpOrderNumber).toBe(70415);
+    expect(answer.status).toBe("SENT_TO_ERP");
+    expect(answer.erpOrderNumber).toBe(70415);
   });
 
-  it("accepts an approval without a send result", async () => {
-    capture("post", `/api/v1/approvals/${ORDER_ID}/approve`, {
-      orderId: ORDER_ID,
-      approvedAmountCents: 2_350_000,
-      validUntil: "2025-12-05T19:00:00.000Z",
-      submission: null,
-    });
+  it("reads a send that returned the order to the queue", async () => {
+    capture(
+      "post",
+      `/api/v1/approvals/${ORDER_ID}/approve`,
+      sendResult({
+        status: "AWAITING_FINANCE",
+        erpOrderNumber: null,
+        erpTotalCents: null,
+        reason: "Aprovação vencida",
+      }),
+    );
 
-    expect((await approveOrder(client, ORDER_ID)).submission).toBeNull();
+    const answer = await approveOrder(client, ORDER_ID);
+
+    expect(answer.status).toBe("AWAITING_FINANCE");
+    expect(answer.reason).toBe("Aprovação vencida");
   });
 
   it("refuses and cancels with the reason", async () => {

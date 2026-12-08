@@ -8,9 +8,5 @@ export async function getApprovalQueue(
   client: ApiClient,
   signal?: AbortSignal,
 ) {
-  const { items } = await client.request(APPROVALS_PATH, {
-    schema: queueSchema,
-    signal,
-  });
-  return items;
+  return client.request(APPROVALS_PATH, { schema: queueSchema, signal });
 }

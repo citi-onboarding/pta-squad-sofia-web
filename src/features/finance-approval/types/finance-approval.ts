@@ -15,33 +15,27 @@ export const forwardResultSchema = z.object({
 export const queueEntrySchema = z.object({
   orderId: z.string(),
   customer: z.object({ code: z.string(), legalName: z.string() }),
-  seller: z.object({ name: z.string() }),
+  seller: z.object({ id: z.string(), name: z.string() }),
   totalCents: cents,
   availableCreditCents: cents,
   excessCents: cents,
   justification: z.string(),
-  forwardedAt: instant,
   decisionDueAt: instant,
   overdue: z.boolean(),
   // Why the order came back to the queue, written by S2-07.
   returnReason: z.string().nullable(),
 });
 
-export const queueSchema = z.object({ items: z.array(queueEntrySchema) });
+export const queueSchema = z.array(queueEntrySchema);
 
 export const approveResultSchema = z.object({
   orderId: z.string(),
-  approvedAmountCents: cents,
-  validUntil: instant,
-  // The S2-07 send that runs right after the approval; null while it is not
-  // wired in the API.
-  submission: z
-    .object({
-      status: z.string(),
-      erpOrderNumber: z.number().int().nullable(),
-      reason: z.string().nullable(),
-    })
-    .nullable(),
+  // The S2-07 send that runs right after the approval commits.
+  status: z.string(),
+  erpOrderNumber: z.number().int().nullable(),
+  erpTotalCents: cents.nullable(),
+  reason: z.string().nullable(),
+  message: z.string().nullable(),
 });
 
 export const decisionResultSchema = z.object({

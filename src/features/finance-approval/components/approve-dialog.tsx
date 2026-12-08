@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import type { ApiClient } from "@/shared/lib/api/create-client";
+import { ApiError } from "@/shared/lib/api/errors";
 import { Button } from "@/shared/ui/button";
 import { useToast } from "@/shared/ui/use-toast";
 
@@ -13,18 +14,21 @@ import type { ApproveResult, QueueEntry } from "../types/finance-approval";
 import { DecisionDialog } from "./decision-dialog";
 import { GONE_MESSAGE, isGone } from "./decision-failure";
 
+const UNCONFIRMED_MESSAGE =
+  "Não foi possível confirmar a aprovação. A lista foi atualizada; confira o pedido antes de tentar de novo.";
+
 type ApproveDialogProps = {
   client: ApiClient;
   entry: QueueEntry;
 };
 
 // What happened to the automatic send right after the approval.
-function sendNews({ submission }: ApproveResult) {
-  switch (submission?.status) {
+function sendNews(result: ApproveResult) {
+  switch (result.status) {
     case "SENT_TO_ERP":
       return {
         ok: true,
-        text: `Pedido aprovado e enviado ao ERP · nº ${String(submission.erpOrderNumber ?? "")}`,
+        text: `Pedido aprovado e enviado ao ERP · nº ${String(result.erpOrderNumber ?? "")}`,
       };
     case "SEND_ERROR":
       return {
@@ -34,7 +38,12 @@ function sendNews({ submission }: ApproveResult) {
     case "AWAITING_FINANCE":
       return {
         ok: false,
-        text: `Pedido aprovado, mas voltou para a fila: ${submission.reason ?? "o pedido mudou"}`,
+        text: `Pedido aprovado, mas voltou para a fila: ${result.reason ?? "o pedido mudou"}`,
+      };
+    case "REJECTED_BY_ERP":
+      return {
+        ok: false,
+        text: `Pedido aprovado, mas o ERP recusou o envio: ${result.reason ?? "sem motivo informado"}`,
       };
     case "CREDIT_BLOCKED":
       return {
@@ -63,11 +72,20 @@ export function ApproveDialog({ client, entry }: ApproveDialogProps) {
       if (isGone(error)) {
         toast.showFailure(GONE_MESSAGE);
         setOpen(false);
+        return;
+      }
+      if (error instanceof ApiError && error.status >= 500) {
+        // The approval commits before the send: it may have gone through.
+        toast.showFailure(UNCONFIRMED_MESSAGE);
+        setOpen(false);
       }
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: APPROVALS_KEY }),
   });
-  const failed = mutation.isError && !isGone(mutation.error);
+  const failed =
+    mutation.isError &&
+    !isGone(mutation.error) &&
+    !(mutation.error instanceof ApiError && mutation.error.status >= 500);
 
   return (
     <DecisionDialog

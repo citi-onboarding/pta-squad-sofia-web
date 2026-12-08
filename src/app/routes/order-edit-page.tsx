@@ -1,6 +1,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 
+import { ApprovalNotice } from "@/features/finance-approval/components/approval-notice";
+import { CancelOrderButton } from "@/features/finance-approval/components/cancel-order-button";
+import { ForwardForm } from "@/features/finance-approval/components/forward-form";
 import { SendPanel } from "@/features/order-send/components/send-panel";
 import { OrderEditor } from "@/features/orders/components/order-editor";
 import {
@@ -24,8 +27,20 @@ function SendArea({
 }) {
   const queryClient = useQueryClient();
   const order = useQuery(orderQueryOptions(apiClient, orderId));
+  const toast = useToast();
+  const navigate = useNavigate();
   const reload = () =>
     void queryClient.invalidateQueries({ queryKey: orderQueryKey(orderId) });
+  const cancel = (
+    <CancelOrderButton
+      client={apiClient}
+      orderId={orderId}
+      onCancelled={() => {
+        toast.showSuccess("Pedido cancelado.");
+        void navigate("/pedidos", { replace: true });
+      }}
+    />
+  );
 
   return (
     <section aria-label="Envio do pedido">
@@ -39,7 +54,23 @@ function SendArea({
           }}
           onChanged={reload}
           onEdited={reload}
-          // S2-08 puts "Encaminhar ao financeiro" and "Cancelar" here.
+          blockedActions={
+            <>
+              <ForwardForm
+                client={apiClient}
+                orderId={orderId}
+                onForwarded={reload}
+              />
+              {cancel}
+            </>
+          }
+        />
+      ) : null}
+      {order.data ? (
+        <ApprovalNotice
+          status={order.data.status}
+          approval={order.data.approval ?? null}
+          cancelAction={cancel}
         />
       ) : null}
     </section>

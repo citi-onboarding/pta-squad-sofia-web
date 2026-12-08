@@ -57,7 +57,13 @@ decisionReason }` or null, with `decision` null while pending.
   `decisionReason`, or null) in the order schema, and the page hands it to the
   notice. After a forward, a cancellation, or a send, the page reloads the order.
 - The order page is where the send block lives. The detail of "Meus pedidos"
-  stays read-only and is not changed by this change.
+  stays read-only, but it offers an "Abrir pedido" link for the statuses with
+  something to do there: `CREDIT_BLOCKED`, `SEND_ERROR`, and `REFUSED`. Without
+  it the seller has no way back to the forward and cancel actions after leaving
+  the page. The link only builds the address of the order page, so `my-orders`
+  does not import another feature.
+- After a cancellation from the page, the web says "Pedido cancelado." and goes
+  to "Meus pedidos", because a cancelled order has nothing left to do.
 
 ## Non-Goals
 

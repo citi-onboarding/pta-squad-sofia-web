@@ -20,6 +20,8 @@ within 3 business days, and an approved order goes to the ERP by itself.
   the queue is a plain list, and `approve` answers with the S2-07 send result.
 - The order page of S2-06 shows the forward and cancel actions and the approval
   notice, now that S2-06 and S2-07 are in `develop`.
+- The detail panel of "Meus pedidos" gets an "Abrir pedido" link for blocked,
+  send-error, and refused orders, so the seller can come back to those actions.
 
 ## Capabilities
 
@@ -27,6 +29,10 @@ within 3 business days, and an approved order goes to the ERP by itself.
 
 - `finance-approval`: forwarding a credit-blocked order to finance, the finance
   queue and decision, and cancelling a blocked or refused order.
+
+### Modified Capabilities
+
+- `my-orders`: the order detail panel offers "Abrir pedido" for some statuses.
 
 ## Impact
 

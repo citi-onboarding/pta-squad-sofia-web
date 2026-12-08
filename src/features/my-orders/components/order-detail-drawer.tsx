@@ -1,5 +1,6 @@
 import { Drawer } from "@base-ui/react/drawer";
 import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
 
 import {
   formatCalendarDate,
@@ -130,6 +131,10 @@ function Panel({
   );
 }
 
+// The statuses with something left to do on the order page: forward, cancel,
+// or send again.
+const OPENABLE = ["CREDIT_BLOCKED", "SEND_ERROR", "REFUSED"];
+
 function Detail({ order }: { order: OrderDetail }) {
   return (
     <Panel
@@ -164,6 +169,14 @@ function Detail({ order }: { order: OrderDetail }) {
           {erpTotalText(order.erpTotalCents, order.erpTotalDifferenceCents)}
         </p>
       )}
+      {OPENABLE.includes(order.status) ? (
+        <Link
+          to={`/pedidos/${order.id}/editar`}
+          className="self-start rounded-md px-sm py-xs text-label text-primary underline underline-offset-4"
+        >
+          Abrir pedido
+        </Link>
+      ) : null}
       <Items order={order} />
       <History order={order} />
       <Receivables order={order} />

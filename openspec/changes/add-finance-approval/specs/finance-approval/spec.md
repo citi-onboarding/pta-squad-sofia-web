@@ -105,7 +105,7 @@ Dialogs SHALL keep the focus inside and close on Esc.
 #### Scenario: The approval cannot be confirmed
 
 - **WHEN** the API answers a server error to the approval
-- **THEN** the dialog says the approval could not be confirmed, and the queue is reloaded
+- **THEN** the web says the approval could not be confirmed, closes the dialog, and reloads the queue
 
 #### Scenario: Accessibility
 
@@ -138,3 +138,8 @@ order after each action.
 
 - **WHEN** the seller forwards the blocked order with a justification
 - **THEN** the page reloads the order and shows "Aguardando financeiro"
+
+#### Scenario: Cancel from the page
+
+- **WHEN** the seller cancels a blocked or refused order with a reason
+- **THEN** the web says "Pedido cancelado." and takes the seller to "Meus pedidos"

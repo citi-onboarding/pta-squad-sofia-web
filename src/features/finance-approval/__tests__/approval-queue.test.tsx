@@ -11,6 +11,7 @@ import {
   OTHER_ID,
   problem,
   queueEntry,
+  sendResult,
 } from "./approval-fixtures";
 import { client, renderWithProviders } from "./render";
 
@@ -24,7 +25,7 @@ function serveQueue(...lists: object[][]) {
     http.get(queuePath, () => {
       const items = lists[Math.min(call, lists.length - 1)];
       call += 1;
-      return HttpResponse.json({ items });
+      return HttpResponse.json(items);
     }),
   );
 }
@@ -32,7 +33,7 @@ function serveQueue(...lists: object[][]) {
 const late = queueEntry({
   orderId: OTHER_ID,
   customer: { code: "C-2001", legalName: "Elétrica Frevo" },
-  seller: { name: "Carlos Souza" },
+  seller: { id: "7a6b5c4d-3e2f-4a1b-8c9d-0e1f2a3b4c5d", name: "Carlos Souza" },
   overdue: true,
   decisionDueAt: "2025-12-05T02:59:59.000Z",
   returnReason: "Aprovação vencida",
@@ -89,16 +90,7 @@ describe("ApprovalQueue", () => {
     server.use(
       http.post(approvePath, async ({ request }) => {
         body = await request.text();
-        return HttpResponse.json({
-          orderId: ORDER_ID,
-          approvedAmountCents: 2_350_000,
-          validUntil: "2025-12-05T19:00:00.000Z",
-          submission: {
-            status: "SENT_TO_ERP",
-            erpOrderNumber: 70415,
-            reason: null,
-          },
-        });
+        return HttpResponse.json(sendResult());
       }),
     );
     const user = renderWithProviders(<ApprovalQueue client={client} />);
@@ -130,16 +122,14 @@ describe("ApprovalQueue", () => {
     serveQueue([queueEntry()], []);
     server.use(
       http.post(approvePath, () =>
-        HttpResponse.json({
-          orderId: ORDER_ID,
-          approvedAmountCents: 2_350_000,
-          validUntil: "2025-12-05T19:00:00.000Z",
-          submission: {
+        HttpResponse.json(
+          sendResult({
             status: "SEND_ERROR",
             erpOrderNumber: null,
-            reason: null,
-          },
-        }),
+            erpTotalCents: null,
+            message: "ERP indisponível",
+          }),
+        ),
       ),
     );
     const user = renderWithProviders(<ApprovalQueue client={client} />);
@@ -159,6 +149,106 @@ describe("ApprovalQueue", () => {
       await screen.findByText(
         "Pedido aprovado. O envio ao ERP falhou; o vendedor pode tentar de novo.",
       ),
+    ).toBeInTheDocument();
+  });
+
+  it("says the order came back to the queue, with the reason", async () => {
+    serveQueue([queueEntry()], [queueEntry()]);
+    server.use(
+      http.post(approvePath, () =>
+        HttpResponse.json(
+          sendResult({
+            status: "AWAITING_FINANCE",
+            erpOrderNumber: null,
+            erpTotalCents: null,
+            reason: "O pedido mudou depois da aprovação",
+          }),
+        ),
+      ),
+    );
+    const user = renderWithProviders(<ApprovalQueue client={client} />);
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Aprovar o pedido de Construtora Maracatu Ltda",
+      }),
+    );
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Aprovar",
+      }),
+    );
+
+    expect(
+      await screen.findByText(
+        "Pedido aprovado, mas voltou para a fila: O pedido mudou depois da aprovação",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("says the ERP refused the send, with the reason", async () => {
+    serveQueue([queueEntry()], []);
+    server.use(
+      http.post(approvePath, () =>
+        HttpResponse.json(
+          sendResult({
+            status: "REJECTED_BY_ERP",
+            erpOrderNumber: null,
+            erpTotalCents: null,
+            reason: "Cliente inativo no ERP",
+          }),
+        ),
+      ),
+    );
+    const user = renderWithProviders(<ApprovalQueue client={client} />);
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Aprovar o pedido de Construtora Maracatu Ltda",
+      }),
+    );
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Aprovar",
+      }),
+    );
+
+    expect(
+      await screen.findByText(
+        "Pedido aprovado, mas o ERP recusou o envio: Cliente inativo no ERP",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("says the approval could not be confirmed and reloads the queue", async () => {
+    // The API commits the approval before the send: a server error afterwards
+    // does not mean the approval failed.
+    serveQueue([queueEntry()], []);
+    server.use(
+      http.post(approvePath, () =>
+        HttpResponse.json(problem(500), { status: 500 }),
+      ),
+    );
+    const user = renderWithProviders(<ApprovalQueue client={client} />);
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Aprovar o pedido de Construtora Maracatu Ltda",
+      }),
+    );
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Aprovar",
+      }),
+    );
+
+    expect(
+      await screen.findByText(
+        "Não foi possível confirmar a aprovação. A lista foi atualizada; confira o pedido antes de tentar de novo.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText("Nenhum pedido aguardando o financeiro"),
     ).toBeInTheDocument();
   });
 
