@@ -19,6 +19,8 @@ import { Alert } from "@/shared/ui/alert";
 import { PageHeader } from "@/shared/ui/page-header";
 
 import { useSessionUser } from "../session-user";
+
+import { LINK } from "./link-style";
 import type { SessionUser } from "@/features/auth/types/session";
 
 import { NoAccessPage } from "./no-access-page";
@@ -167,9 +169,6 @@ function TriageContent({
     </main>
   );
 }
-
-const LINK =
-  "inline-flex min-h-11 items-center text-body-strong text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 // S3-06 (A11, B8): a contract goes to the sales manager. The seller only
 // learns it was forwarded; the sales manager gets the review.

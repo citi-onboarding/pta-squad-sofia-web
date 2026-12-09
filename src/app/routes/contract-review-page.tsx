@@ -25,6 +25,8 @@ import { useToast } from "@/shared/ui/use-toast";
 
 import { useSessionUser } from "../session-user";
 
+import { LINK } from "./link-style";
+
 import { DiscardAction } from "./discard-action";
 import { NoAccessPage } from "./no-access-page";
 import { useReadingWait } from "./use-reading-wait";
@@ -34,9 +36,6 @@ const SLOW = "A leitura está demorando. Tente de novo.";
 const BACK = "Voltar aos contratos";
 export const SAVED_NOTICE = "Contrato salvo.";
 export const DISCARDED_NOTICE = "Contrato descartado.";
-
-const LINK =
-  "inline-flex min-h-11 items-center text-body-strong text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 type ContractReviewPageProps = {
   apiClient: ApiClient;
