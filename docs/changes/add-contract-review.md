@@ -101,16 +101,16 @@ In `src/app` (continued):
 
 ## Validations executed
 
-On 2026-12-09, Windows, at `4ae0202` (the last code commit):
+On 2026-12-09, Windows, at `c450ac0` (the last code commit):
 
-- Red: `a18f971` and `485c364` (tests only); the unit tests failed on the
+- Red: `ce571b8` and `2791521` (tests only); the unit tests failed on the
   missing modules, the route and the section, and the e2e on the web server
   typecheck (missing modules).
-- Green `51dc710`: `pnpm exec vitest run src/features/contracts src/app/routes …`
+- Green `2eb1a48`: `pnpm exec vitest run src/features/contracts src/app/routes …`
   `Tests 191 passed` then the full unit suite `Tests 2187 passed (2187)`;
   `pnpm exec playwright test e2e/contract-review.spec.ts e2e/contracts.spec.ts`
   `61 passed`.
-- Refactor `4ae0202`: `Tests 553 passed (553)` on `src/features/contracts`
+- Refactor `c450ac0`: `Tests 553 passed (553)` on `src/features/contracts`
   and `src/app`.
 - Proofs of breakage: each guard removed, the named test failed, then
   restored: customer in the save body (3 tests), no 2-minute limit (1),
@@ -129,16 +129,21 @@ On 2026-12-09, Windows, at `4ae0202` (the last code commit):
   'add-contract-review' is valid".
 
 Screen fixes, 2026-12-09, after the task owner's test (the OpenSpec was
-updated after the code, in `83194c9`):
+updated after the code, in `486f4ce`):
 
-- Red `8d95368`: 17 tests failed for the expected reasons (no item region,
+- Red `e7ac0d3`: 17 tests failed for the expected reasons (no item region,
   no text in the "Mensagens" region, `src` without `#view=FitH`).
-- Green `93f2fb8`: `Tests 620 passed (620)` on `src/app`,
+- Green `1138568`: `Tests 620 passed (620)` on `src/app`,
   `src/features/contracts` and `src/features/documents`; typecheck and
   eslint clean.
-- `83194c9` e2e in `mcr.microsoft.com/playwright:v1.65.1-noble`, Node
+- `486f4ce` e2e in `mcr.microsoft.com/playwright:v1.65.1-noble`, Node
   22.23.5, no `.env`: `contract-review.spec.ts` and `triage.spec.ts`
   `77 passed`.
+
+Rebase on `develop` (`7b99bd2`, with #20, #21 and #17), 2026-12-09: the
+hashes above are the rebased ones. `30c5787` replaced `h-[75svh]`, which
+the design token rule refuses, after the full unit suite caught it:
+typecheck clean, `Tests 2347 passed (2347)`.
 
 ## Related artifacts
 
