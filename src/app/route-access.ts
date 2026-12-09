@@ -58,15 +58,21 @@ export const routeAccess: readonly RouteAccess[] = [
     ready: true,
     menu: { label: "Aprovações", as: "item" },
   },
-  // Dashboard and Contracts enter the menu in Sprint 3.
+  // The dashboard enters the menu with its screen.
   { path: "/painel", roles: ["SALES_MANAGER", "FINANCE"], ready: true },
-  { path: "/contratos", roles: ["SALES_MANAGER"], ready: true },
-  // S3-07: customers that may stop buying, before the triage.
+  // S3-07: customers that may stop buying, before the contracts and the triage.
   {
     path: "/clientes-em-risco",
     roles: ORDERS,
     ready: true,
     menu: { label: "Clientes em risco", as: "item", tab: false },
+  },
+  // S3-03: before Triagem, as in the prototype.
+  {
+    path: "/contratos",
+    roles: ["SALES_MANAGER"],
+    ready: true,
+    menu: { label: "Contratos", as: "item" },
   },
   // S3-02a: last in the menu, as in the prototype.
   {

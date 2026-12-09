@@ -76,6 +76,7 @@ describe("menu", () => {
         { path: "/clientes", label: "Clientes" },
         { path: "/pedidos", label: "Meus pedidos" },
         { path: "/clientes-em-risco", label: "Clientes em risco" },
+        { path: "/contratos", label: "Contratos" },
         { path: "/triagem", label: "Triagem" },
       ],
     ],
@@ -112,9 +113,9 @@ describe("menu", () => {
     expect(newOrderFor("SELLER", onlyCustomers)).toBeNull();
   });
 
-  // S2-05, S2-06, S2-08, S2-09, S3-02a, and S3-07: the customer screens, the
-  // new order, the finance queue, "Meus pedidos", the triage, and the
-  // customers at risk exist.
+  // S2-05, S2-06, S2-08, S2-09, S3-02a, S3-03, and S3-07: the customer
+  // screens, the new order, the finance queue, "Meus pedidos", the triage, the
+  // manager's contracts, and the customers at risk exist.
   const NEW_ORDER = { path: "/pedidos/novo", label: "Novo pedido" };
   const CUSTOMERS_AND_ORDERS = [
     { path: "/clientes", label: "Clientes" },
@@ -122,9 +123,16 @@ describe("menu", () => {
     { path: "/clientes-em-risco", label: "Clientes em risco" },
     { path: "/triagem", label: "Triagem" },
   ];
+  const MANAGER_ITEMS = [
+    { path: "/clientes", label: "Clientes" },
+    { path: "/pedidos", label: "Meus pedidos" },
+    { path: "/clientes-em-risco", label: "Clientes em risco" },
+    { path: "/contratos", label: "Contratos" },
+    { path: "/triagem", label: "Triagem" },
+  ];
   it.each([
     ["SELLER", CUSTOMERS_AND_ORDERS, NEW_ORDER],
-    ["SALES_MANAGER", CUSTOMERS_AND_ORDERS, NEW_ORDER],
+    ["SALES_MANAGER", MANAGER_ITEMS, NEW_ORDER],
     [
       "FINANCE",
       [
@@ -183,12 +191,13 @@ describe("triage", () => {
   });
 });
 
-// The phone tab bar fits four tabs with one-line labels (S3-02a); what does not
-// fit goes to the account menu (S3-07).
+// The phone tab bar fits at most five tabs with one-line labels (S3-02a, and
+// the manager's compact five of S3-03); what does not fit goes to the account
+// menu (S3-07).
 describe("tab bar and account menu", () => {
-  it.each(ROLES)("keeps %s at most four tabs, with the new order", (role) => {
+  it.each(ROLES)("keeps %s at most five tabs, with the new order", (role) => {
     const tabs = tabsFor(role);
-    expect(tabs.length + (newOrderFor(role) ? 1 : 0)).toBeLessThanOrEqual(4);
+    expect(tabs.length + (newOrderFor(role) ? 1 : 0)).toBeLessThanOrEqual(5);
   });
 
   it.each(ROLES)(
@@ -209,5 +218,35 @@ describe("tab bar and account menu", () => {
     expect(moreFor("SELLER")).toEqual([risk]);
     expect(moreFor("SALES_MANAGER")).toEqual([risk]);
     expect(moreFor("FINANCE")).toEqual([]);
+  });
+});
+
+// S3-03: the contracts list, for the sales manager only (RN-08).
+describe("contracts", () => {
+  it("opens /contratos only to the sales manager, and it is ready", () => {
+    const route = routeAccess.find(
+      (candidate) => candidate.path === "/contratos",
+    );
+
+    expect(route?.roles).toEqual(["SALES_MANAGER"]);
+    expect(route?.ready).toBe(true);
+  });
+
+  it.each([
+    ["SELLER", false],
+    ["SALES_MANAGER", true],
+    ["FINANCE", false],
+    ["ADMIN", false],
+  ] as const)("offers Contratos in the menu of %s: %s", (role, offered) => {
+    expect(menuFor(role).some((item) => item.label === "Contratos")).toBe(
+      offered,
+    );
+  });
+
+  it("comes right before Triagem, as in the prototype", () => {
+    expect(menuFor("SALES_MANAGER").slice(-2)).toEqual([
+      { path: "/contratos", label: "Contratos" },
+      { path: "/triagem", label: "Triagem" },
+    ]);
   });
 });

@@ -435,6 +435,9 @@ describe("protected pages", () => {
         http.get(`${API_URL}/api/v1/risk/customers`, () =>
           HttpResponse.json({ calculatedAt: null, items: [] }),
         ),
+        http.get(`${API_URL}/api/v1/contracts`, () =>
+          HttpResponse.json({ items: [] }),
+        ),
       );
       const address = concrete(path);
       server.use(
@@ -717,14 +720,26 @@ describe("home and reserved pages", () => {
     },
   );
 
-  it.each(["/painel", "/contratos"])(
-    "%s says that its contents are not available yet",
-    async (path) => {
-      await openAs("SALES_MANAGER", path);
+  it("/painel says that its contents are not available yet", async () => {
+    await openAs("SALES_MANAGER", "/painel");
 
-      expect(screen.getByText(`${NOT_AVAILABLE}.`)).toBeInTheDocument();
-    },
-  );
+    expect(screen.getByText(`${NOT_AVAILABLE}.`)).toBeInTheDocument();
+  });
+
+  // S3-03: the contracts list replaces the provisional page.
+  it("/contratos is the contracts list", async () => {
+    server.use(
+      http.get(`${API_URL}/api/v1/contracts`, () =>
+        HttpResponse.json({ items: [] }),
+      ),
+    );
+    await openAs("SALES_MANAGER", "/contratos");
+
+    expect(
+      await screen.findByText("Nenhum contrato salvo"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(`${NOT_AVAILABLE}.`)).not.toBeInTheDocument();
+  });
 });
 
 describe("blocked orders summary", () => {
@@ -903,7 +918,7 @@ describe("blocked orders summary", () => {
     {
       action: "reopening the home",
       returnToHome: async (router: ReturnType<typeof open>["router"]) => {
-        await act(() => router.navigate("/contratos"));
+        await act(() => router.navigate("/painel"));
         expect(screen.getByText(`${NOT_AVAILABLE}.`)).toBeInTheDocument();
         await act(() => router.navigate("/"));
       },
