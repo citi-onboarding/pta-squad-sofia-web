@@ -111,7 +111,7 @@ test.describe("review", () => {
     await expect(
       page.getByTitle("Prévia de contrato-palmares.pdf"),
     ).toBeVisible();
-    const contract = page.getByRole("group", { name: "Contrato CF-2026-005" });
+    const contract = page.getByRole("region", { name: "Contrato CF-2026-005" });
     await expect(contract.getByLabel("Início")).toHaveValue("2026-03-01");
     await expect(
       contract.getByText("Trecho: vigência a partir de 1º de março de 2026"),
@@ -129,7 +129,7 @@ test.describe("review", () => {
     const proposals = await openAs(page, "SALES_MANAGER", { path: REVIEW });
 
     const notice = page
-      .getByRole("group", { name: "Contrato CF-2026-005" })
+      .getByRole("region", { name: "Contrato CF-2026-005" })
       .getByLabel("Aviso prévio (dias)");
     await notice.focus();
     await notice.fill("90");
@@ -171,15 +171,23 @@ test.describe("review", () => {
     });
 
     await page.getByRole("button", { name: "Salvar" }).click();
+    const said = "O contrato CF-2025-016 deste aditivo ainda não foi salvo.";
+    // Said at the bottom of the screen and in the page alert, which takes
+    // focus and comes into view.
     await expect(
-      page.getByText(
-        "O contrato CF-2025-016 deste aditivo ainda não foi salvo.",
-      ),
+      page.getByRole("region", { name: "Mensagens" }).getByText(said),
     ).toBeVisible();
+    const alert = page.getByRole("main").getByRole("alert");
+    await expect(alert.getByText(said)).toBeInViewport();
+    expect(
+      await alert.evaluate((element) =>
+        element.parentElement?.contains(document.activeElement),
+      ),
+    ).toBe(true);
     await expect(page.getByText(ENGLISH_DETAIL)).toHaveCount(0);
     await expect(
       page
-        .getByRole("group", { name: "Aditivo nº 1 do contrato CF-2025-016" })
+        .getByRole("region", { name: "Aditivo nº 1 do contrato CF-2025-016" })
         .getByLabel("Fim"),
     ).toHaveValue("2027-05-15");
     await expectNoViolations(page);
@@ -232,12 +240,43 @@ test.describe("access", () => {
 // Phone widths: the layout viewport must stay the device width, and nothing
 // scrolls sideways, on the queue and on the review.
 for (const isMobile of [false, true]) {
-  for (const width of [360, 375, 390]) {
+  for (const width of [360, 375, 390, 430]) {
     test.describe(`phone at ${width}px${isMobile ? " with phone emulation" : ""}`, () => {
       test.use({
         viewport: { width, height: 800 },
         isMobile,
         hasTouch: isMobile,
+      });
+
+      test("the PDF fits the width, takes most of the screen and opens full screen", async ({
+        page,
+      }) => {
+        await openAs(page, "SALES_MANAGER", { path: REVIEW });
+        const frame = page.getByTitle("Prévia de contrato-palmares.pdf");
+        await expect(frame).toHaveAttribute("src", /^blob:.*#view=FitH$/);
+        const box = await frame.boundingBox();
+        expect(box?.width).toBeLessThanOrEqual(width);
+        expect(box?.height).toBeGreaterThanOrEqual(800 * 0.6);
+
+        // Headless Chromium downloads a PDF opened in a tab instead of
+        // showing it: record the address the button opens.
+        await page.evaluate(() => {
+          const seen: unknown[][] = [];
+          Object.assign(window, { openedWith: seen });
+          window.open = (...args: unknown[]) => {
+            seen.push(args);
+            return null;
+          };
+        });
+        await page
+          .getByRole("button", { name: "Abrir PDF em tela cheia" })
+          .click();
+        const source = (await frame.getAttribute("src")) ?? "";
+        expect(
+          await page.evaluate(
+            () => (window as unknown as { openedWith: unknown[][] }).openedWith,
+          ),
+        ).toEqual([[source.replace("#view=FitH", ""), "_blank", "noopener"]]);
       });
 
       for (const path of [

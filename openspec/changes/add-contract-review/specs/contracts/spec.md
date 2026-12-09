@@ -30,7 +30,7 @@ On `/contratos`, above the contracts list, the portal SHALL show a section title
 
 ### Requirement: Review a proposal next to its PDF
 
-`/contratos/conferir/:documentId` SHALL show the title "Conferir contrato", the file name, the original document from `GET /api/v1/documents/:id/file` and, next to it on wide screens and above it on narrow ones, the proposal of `GET /api/v1/contract-proposals/:documentId`. The customer SHALL be read only, as its name and code, or "Sem cliente", with a link "Trocar cliente" to `/triagem?documento=<documentId>`. Each extracted item SHALL be a group titled "Contrato <number>" or "Aditivo nº <amendmentNumber> do contrato <number>" (with "sem número" where a value is missing). Each group SHALL have editable fields filled with the API value: "Número do contrato", "Número do aditivo" (amendments only), "Início" (contracts only), "Fim", "Prazo em meses", "Assinado em", "Aviso prévio (dias)", "Renovação automática" (Sim/Não/Não informado), "Condição de pagamento" and "Volume mínimo mensal (R$)". Below each field the portal SHALL show, as plain text, "No documento: <text>" and "Trecho: <excerpt>" when the API sends them, and "Não encontrado no documento" when the field has no value from the document. An amendment field the API marks as inherited SHALL say "Vem do contrato". Each group SHALL show "Fim da vigência" and "Data limite de aviso" from the API's computed conditions, as `dd/mm/aaaa`, or "A calcular" when absent; the portal SHALL NOT compute them. The page SHALL show the API's observations and, for `TERM_DISAGREES`, "O fim escrito e o prazo em meses não batem; vale o fim escrito.", and for `EXCERPT_NOT_FOUND`, "Um campo foi deixado em branco porque o trecho não estava no documento.". Text that comes from the document SHALL be rendered as text, never as markup.
+`/contratos/conferir/:documentId` SHALL show the title "Conferir contrato", the file name, the original document from `GET /api/v1/documents/:id/file` and, next to it on wide screens and above it on narrow ones, the proposal of `GET /api/v1/contract-proposals/:documentId`. The customer SHALL be read only, as its name and code, or "Sem cliente", with a link "Trocar cliente" to `/triagem?documento=<documentId>`. Each extracted item SHALL be a section whose heading, "Contrato <number>" or "Aditivo nº <amendmentNumber> do contrato <number>" (with "sem número" where a value is missing), sits above its box with the section line, never inside the box's border. Each group SHALL have editable fields filled with the API value: "Número do contrato", "Número do aditivo" (amendments only), "Início" (contracts only), "Fim", "Prazo em meses", "Assinado em", "Aviso prévio (dias)", "Renovação automática" (Sim/Não/Não informado), "Condição de pagamento" and "Volume mínimo mensal (R$)". Below each field the portal SHALL show, as plain text, "No documento: <text>" and "Trecho: <excerpt>" when the API sends them, and "Não encontrado no documento" when the field has no value from the document. An amendment field the API marks as inherited SHALL say "Vem do contrato". Each group SHALL show "Fim da vigência" and "Data limite de aviso" from the API's computed conditions, as `dd/mm/aaaa`, or "A calcular" when absent; the portal SHALL NOT compute them. The page SHALL show the API's observations and, for `TERM_DISAGREES`, "O fim escrito e o prazo em meses não batem; vale o fim escrito.", and for `EXCERPT_NOT_FOUND`, "Um campo foi deixado em branco porque o trecho não estava no documento.". Text that comes from the document SHALL be rendered as text, never as markup.
 
 #### Scenario: Fields with the document's text
 
@@ -120,7 +120,7 @@ The portal SHALL show each error of the save, discard and read-again routes by i
 - any other `400`: "Algum valor não pode ser salvo. Confira os campos."
 - any other error: "Não foi possível concluir agora. Tente de novo."
 
-A `403` SHALL show the no-access page. A `proposal_not_found` on opening the page SHALL show "Este documento não tem contrato para conferir." with a link back to `/contratos`.
+A save, discard or read-again error SHALL show its text in the page alert and in the failure message at the bottom of the screen, and focus and scroll SHALL move to the page alert; missing fields SHALL still be marked below each field. A `403` SHALL show the no-access page. A `proposal_not_found` on opening the page SHALL show "Este documento não tem contrato para conferir." with a link back to `/contratos`.
 
 #### Scenario: Missing fields named by the API
 
@@ -136,6 +136,11 @@ A `403` SHALL show the no-access page. A `proposal_not_found` on opening the pag
 
 - **WHEN** the save answers `503 contracts_unavailable`
 - **THEN** the page says "Não é possível salvar contratos agora. Tente mais tarde." and the form stays filled
+
+#### Scenario: Error seen where the manager is
+
+- **WHEN** the save or the discard fails while the manager is at the end of the form
+- **THEN** the error appears in the failure message at the bottom of the screen, and focus and scroll move to the page alert with the same text
 
 #### Scenario: Every code has its text
 
