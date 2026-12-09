@@ -3,11 +3,13 @@ import { useEffect } from "react";
 import { reportError } from "@/shared/lib/report-error";
 
 import { findOrderStatus } from "./order-status";
-import type { StatusTone } from "./order-status";
+import type { OrderStatusDisplay, StatusTone } from "./order-status";
 
-type StatusBadgeProps = {
-  status: string;
-};
+type StatusBadgeProps =
+  | { status: string; display?: never }
+  // Opt-in (S3-03): a status that is not an order's, with its label and tone
+  // already chosen. Nothing is looked up or reported.
+  | { display: OrderStatusDisplay; status?: never };
 
 const TONE_CLASSES: Record<StatusTone, { dot: string; word: string }> = {
   neutral: { dot: "bg-status-neutral-dot", word: "text-status-neutral-ink" },
@@ -38,12 +40,28 @@ function useReportUnknownStatus(status: string, isUnknown: boolean) {
   }, [isUnknown, status]);
 }
 
-export function StatusBadge({ status }: StatusBadgeProps) {
+export function StatusBadge(props: StatusBadgeProps) {
+  return props.display ? (
+    <Badge {...props.display} />
+  ) : (
+    <OrderStatusBadge status={props.status} />
+  );
+}
+
+function OrderStatusBadge({ status }: { status: string }) {
   const known = findOrderStatus(status);
 
   useReportUnknownStatus(status, known === undefined);
 
-  const tone = known?.tone ?? "neutral";
+  return (
+    <Badge
+      tone={known?.tone ?? "neutral"}
+      label={known?.label ?? (status.trim() || "Sem status")}
+    />
+  );
+}
+
+function Badge({ label, tone }: OrderStatusDisplay) {
   const classes = TONE_CLASSES[tone];
 
   return (
@@ -52,9 +70,7 @@ export function StatusBadge({ status }: StatusBadgeProps) {
         aria-hidden="true"
         className={`size-2 shrink-0 rounded-pill ${classes.dot}`}
       />
-      <span className={`text-label ${classes.word}`}>
-        {known?.label ?? (status.trim() || "Sem status")}
-      </span>
+      <span className={`text-label ${classes.word}`}>{label}</span>
     </span>
   );
 }

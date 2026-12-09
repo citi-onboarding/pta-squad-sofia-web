@@ -277,13 +277,21 @@ test.describe("access by role", () => {
     await expect(page.getByText("Novo pedido")).toHaveCount(0);
   });
 
-  // Today the customer screens (S2-05), the new order (S2-06), "Meus
-  // pedidos" (S2-09), and the triage (S3-02a) are ready: Clientes for the
-  // three roles that use them, "Novo pedido", "Meus pedidos", and "Triagem"
-  // for sellers and sales managers, nothing for ADMIN.
+  // Today the customer screens (S2-05), the new order (S2-06), the finance
+  // queue (S2-08), "Meus pedidos" (S2-09), the triage (S3-02a), and the
+  // contracts (S3-03) are ready: Clientes for the three roles that use them,
+  // "Novo pedido", "Meus pedidos", and "Triagem" for sellers and sales
+  // managers, "Contratos" for sales managers only, "Aprovações" for finance,
+  // nothing for ADMIN.
   const MENU_OF_TODAY: Record<Role, string[]> = {
     SELLER: ["Novo pedido", "Clientes", "Meus pedidos", "Triagem"],
-    SALES_MANAGER: ["Novo pedido", "Clientes", "Meus pedidos", "Triagem"],
+    SALES_MANAGER: [
+      "Novo pedido",
+      "Clientes",
+      "Meus pedidos",
+      "Contratos",
+      "Triagem",
+    ],
     FINANCE: ["Clientes", "Aprovações"],
     ADMIN: [],
   };

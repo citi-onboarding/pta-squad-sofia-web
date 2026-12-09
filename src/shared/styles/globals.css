@@ -95,6 +95,9 @@
   --text-tag: 12px;
   --text-tag--line-height: 1.2;
   --text-tag--font-weight: 600;
+  --text-tab-compact: 11px;
+  --text-tab-compact--line-height: 1.2;
+  --text-tab-compact--font-weight: 600;
   --text-document: 12.5px;
   --text-document--line-height: 1.6;
   --text-document--font-weight: 400;
