@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { readReviewFailure } from "@/features/contracts/api/review-failure";
@@ -11,7 +11,6 @@ import {
   extractAgainMutationOptions,
   proposalQueryKeys,
   proposalQueryOptions,
-  READING_WAIT_LIMIT_MS,
   saveProposalMutationOptions,
 } from "@/features/contracts/queries/contract-proposals-queries";
 import type { ProposalDetail } from "@/features/contracts/types/contract-proposal";
@@ -25,7 +24,9 @@ import { Section } from "@/shared/ui/section";
 
 import { useSessionUser } from "../session-user";
 
+import { DiscardAction } from "./discard-action";
 import { NoAccessPage } from "./no-access-page";
+import { useReadingWait } from "./use-reading-wait";
 
 const READING = "Lendo o contrato. Isso pode levar alguns segundos.";
 const SLOW = "A leitura está demorando. Tente de novo.";
@@ -48,29 +49,17 @@ export function ContractReviewPage({ apiClient }: ContractReviewPageProps) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
-  // The reading is waited for up to 2 minutes; "Tentar de novo" starts again.
-  const [waitStart, setWaitStart] = useState(() => Date.now());
-  const [timedOut, setTimedOut] = useState(false);
   const [failure, setFailure] = useState<ReviewFailure | null>(null);
   const [confirming, setConfirming] = useState(false);
 
+  const wait = useReadingWait();
   const proposal = useQuery(
-    proposalQueryOptions(apiClient, documentId, !timedOut),
+    proposalQueryOptions(apiClient, documentId, !wait.timedOut),
   );
   const original = useQuery({
     ...originalQueryOptions(apiClient, userId, documentId),
     enabled: proposal.isSuccess,
   });
-  const reading = proposal.data?.status === "EXTRACTING";
-
-  useEffect(() => {
-    if (!reading || timedOut) return;
-    const timer = setTimeout(
-      () => setTimedOut(true),
-      Math.max(0, waitStart + READING_WAIT_LIMIT_MS - Date.now()),
-    );
-    return () => clearTimeout(timer);
-  }, [reading, timedOut, waitStart]);
 
   function leave(notice: string) {
     void queryClient.invalidateQueries({ queryKey: ["contracts"] });
@@ -95,8 +84,7 @@ export function ContractReviewPage({ apiClient }: ContractReviewPageProps) {
     onMutate: () => setFailure(null),
     onSuccess(result: ProposalDetail) {
       queryClient.setQueryData(proposalQueryKeys.detail(documentId), result);
-      setWaitStart(Date.now());
-      setTimedOut(false);
+      wait.restart();
     },
     onError,
   });
@@ -161,7 +149,7 @@ export function ContractReviewPage({ apiClient }: ContractReviewPageProps) {
       );
     }
     if (data.status === "EXTRACTING" || data.status === "FAILED") {
-      const slow = data.status === "EXTRACTING" && timedOut;
+      const slow = data.status === "EXTRACTING" && wait.timedOut;
       if (data.status === "EXTRACTING" && !slow) {
         return (
           <p role="status" className="text-body text-ink">
@@ -252,59 +240,5 @@ export function ContractReviewPage({ apiClient }: ContractReviewPageProps) {
         </div>
       </div>
     </main>
-  );
-}
-
-type DiscardActionProps = {
-  busy: boolean;
-  confirming: boolean;
-  onAsk: () => void;
-  onCancel: () => void;
-  onConfirm: () => void;
-};
-
-const QUESTION = "Descartar este contrato? O PDF continua na triagem.";
-
-function DiscardAction({
-  busy,
-  confirming,
-  onAsk,
-  onCancel,
-  onConfirm,
-}: DiscardActionProps) {
-  const back = useRef<HTMLButtonElement>(null);
-  const ask = useRef<HTMLButtonElement>(null);
-  const wasConfirming = useRef(false);
-
-  // The focus goes into the question, and back to Descartar when it closes.
-  useEffect(() => {
-    if (confirming) back.current?.focus();
-    else if (wasConfirming.current) ask.current?.focus();
-    wasConfirming.current = confirming;
-  }, [confirming]);
-
-  if (!confirming) {
-    return (
-      <Button ref={ask} variant="danger" disabled={busy} onClick={onAsk}>
-        Descartar
-      </Button>
-    );
-  }
-  return (
-    <div
-      role="alertdialog"
-      aria-label={QUESTION}
-      className="flex w-full flex-col gap-sm rounded-lg bg-status-error-soft p-md"
-    >
-      <p className="text-body-strong text-primary">{QUESTION}</p>
-      <div className="flex flex-wrap gap-sm">
-        <Button variant="danger" disabled={busy} onClick={onConfirm}>
-          Descartar
-        </Button>
-        <Button ref={back} variant="secondary" onClick={onCancel}>
-          Voltar
-        </Button>
-      </div>
-    </div>
   );
 }

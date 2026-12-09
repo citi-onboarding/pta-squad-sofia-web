@@ -18,7 +18,7 @@
 
 ## 4. Refactor
 
-- [ ] 4.1 Improve structure without changing behavior; tests stay green
+- [x] 4.1 Improve structure without changing behavior; tests stay green
 
 ## 5. Consolidation
 

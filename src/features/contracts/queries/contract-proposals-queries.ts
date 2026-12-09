@@ -9,7 +9,7 @@ import {
   listProposals,
   saveProposal,
 } from "../api/contract-proposals";
-import type { ProposalStatus, SaveItem } from "../types/contract-proposal";
+import type { SaveItem } from "../types/contract-proposal";
 
 // While the API reads the PDF, the review asks again every 3 s, for up to
 // 2 minutes of waiting (task owner, 2026-12-09).
@@ -42,7 +42,7 @@ export function proposalQueryOptions(
     queryFn: ({ signal }) => getProposal(client, documentId, signal),
     retry: false,
     refetchInterval: (query) =>
-      polling && query.state.data?.status === ("EXTRACTING" as ProposalStatus)
+      polling && query.state.data?.status === "EXTRACTING"
         ? READING_POLL_MS
         : false,
   });
