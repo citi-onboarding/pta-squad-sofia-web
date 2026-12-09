@@ -73,12 +73,13 @@ const CUSTOMERS = ["/clientes", "Clientes"];
 const ORDERS = ["/pedidos", "Meus pedidos"];
 const NEW_ORDER = ["/pedidos/novo", "Novo pedido"];
 const APPROVALS = ["/aprovacoes", "Aprovações"];
+const RISK = ["/clientes-em-risco", "Clientes em risco"];
 const TRIAGE = ["/triagem", "Triagem"];
 
 describe("menu", () => {
   it.each<[Role, string[][]]>([
-    ["SELLER", [NEW_ORDER, CUSTOMERS, ORDERS, TRIAGE]],
-    ["SALES_MANAGER", [NEW_ORDER, CUSTOMERS, ORDERS, TRIAGE]],
+    ["SELLER", [NEW_ORDER, CUSTOMERS, ORDERS, RISK, TRIAGE]],
+    ["SALES_MANAGER", [NEW_ORDER, CUSTOMERS, ORDERS, RISK, TRIAGE]],
     ["FINANCE", [CUSTOMERS, APPROVALS]],
     ["ADMIN", []],
   ])("in the sidebar has only the items of %s", (role, items) => {
@@ -88,8 +89,8 @@ describe("menu", () => {
   });
 
   it.each<[Role, string[][]]>([
-    ["SELLER", [CUSTOMERS, ORDERS, NEW_ORDER, TRIAGE]],
-    ["SALES_MANAGER", [CUSTOMERS, ORDERS, NEW_ORDER, TRIAGE]],
+    ["SELLER", [CUSTOMERS, ORDERS, NEW_ORDER, RISK, TRIAGE]],
+    ["SALES_MANAGER", [CUSTOMERS, ORDERS, NEW_ORDER, RISK, TRIAGE]],
     ["FINANCE", [CUSTOMERS, APPROVALS]],
   ])("in the tab bar has only the items of %s", (role, items) => {
     setUp({ role });
@@ -103,13 +104,13 @@ describe("menu", () => {
   it.each<[Role, string[][], string[][]]>([
     [
       "SELLER",
-      [NEW_ORDER, CUSTOMERS, ORDERS, TRIAGE],
-      [CUSTOMERS, ORDERS, NEW_ORDER, TRIAGE],
+      [NEW_ORDER, CUSTOMERS, ORDERS, RISK, TRIAGE],
+      [CUSTOMERS, ORDERS, NEW_ORDER, RISK, TRIAGE],
     ],
     [
       "SALES_MANAGER",
-      [NEW_ORDER, CUSTOMERS, ORDERS, TRIAGE],
-      [CUSTOMERS, ORDERS, NEW_ORDER, TRIAGE],
+      [NEW_ORDER, CUSTOMERS, ORDERS, RISK, TRIAGE],
+      [CUSTOMERS, ORDERS, NEW_ORDER, RISK, TRIAGE],
     ],
     ["FINANCE", [CUSTOMERS, APPROVALS], [CUSTOMERS, APPROVALS]],
   ])(
@@ -131,13 +132,15 @@ describe("menu", () => {
   // S3-02a: the triage tab makes the bar four tabs wide; at 360 px "Meus
   // pedidos" did not fit a tab in the small type (measured on Linux).
   it.each<[string, string, Role, typeof allReady]>([
-    ["four tabs", "text-tag", "SELLER", allReady],
+    ["five tabs", "text-tag", "SELLER", allReady],
     [
       "three tabs",
       "text-small",
       "SELLER",
       allReady.map((route) =>
-        route.path === "/triagem" ? { ...route, ready: false } : route,
+        route.path === "/triagem" || route.path === "/clientes-em-risco"
+          ? { ...route, ready: false }
+          : route,
       ),
     ],
     ["two tabs", "text-small", "FINANCE", allReady],

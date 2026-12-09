@@ -21,6 +21,7 @@ import { AppLayout } from "./routes/app-layout";
 import { ApprovalsPage } from "./routes/approvals-page";
 import { ContractsPlaceholderPage } from "./routes/contracts-placeholder-page";
 import { CustomerProfilePage } from "./routes/customer-profile-page";
+import { CustomersAtRiskPage } from "./routes/customers-at-risk-page";
 import { MyOrdersPage } from "./routes/my-orders-page";
 import { NewOrderPage } from "./routes/new-order-page";
 import { OrderEditPage } from "./routes/order-edit-page";
@@ -72,6 +73,7 @@ export function createRoutes({
       <CustomersPage apiClient={apiClient} searchMemory={searchMemory} />
     ),
     "/clientes/:code": <CustomerProfilePage apiClient={apiClient} />,
+    "/clientes-em-risco": <CustomersAtRiskPage apiClient={apiClient} />,
     "/pedidos/novo": <NewOrderPage apiClient={apiClient} />,
     "/pedidos/:id/editar": <OrderEditPage apiClient={apiClient} />,
     "/pedidos": <MyOrdersPage apiClient={apiClient} />,

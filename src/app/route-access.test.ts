@@ -28,6 +28,7 @@ const EXPECTED: [string, string[]][] = [
   ["/aprovacoes", ["FINANCE"]],
   ["/painel", ["SALES_MANAGER", "FINANCE"]],
   ["/contratos", ["SALES_MANAGER"]],
+  ["/clientes-em-risco", ["SELLER", "SALES_MANAGER"]],
   ["/triagem", ["SELLER", "SALES_MANAGER"]],
 ];
 
@@ -63,6 +64,7 @@ describe("menu", () => {
       [
         { path: "/clientes", label: "Clientes" },
         { path: "/pedidos", label: "Meus pedidos" },
+        { path: "/clientes-em-risco", label: "Clientes em risco" },
         { path: "/triagem", label: "Triagem" },
       ],
     ],
@@ -71,6 +73,7 @@ describe("menu", () => {
       [
         { path: "/clientes", label: "Clientes" },
         { path: "/pedidos", label: "Meus pedidos" },
+        { path: "/clientes-em-risco", label: "Clientes em risco" },
         { path: "/triagem", label: "Triagem" },
       ],
     ],
@@ -107,12 +110,14 @@ describe("menu", () => {
     expect(newOrderFor("SELLER", onlyCustomers)).toBeNull();
   });
 
-  // S2-05, S2-06, S2-08, S2-09, and S3-02a: the customer screens, the new
-  // order, the finance queue, "Meus pedidos", and the triage exist.
+  // S2-05, S2-06, S2-08, S2-09, S3-02a, and S3-07: the customer screens, the
+  // new order, the finance queue, "Meus pedidos", the triage, and the
+  // customers at risk exist.
   const NEW_ORDER = { path: "/pedidos/novo", label: "Novo pedido" };
   const CUSTOMERS_AND_ORDERS = [
     { path: "/clientes", label: "Clientes" },
     { path: "/pedidos", label: "Meus pedidos" },
+    { path: "/clientes-em-risco", label: "Clientes em risco" },
     { path: "/triagem", label: "Triagem" },
   ];
   it.each([

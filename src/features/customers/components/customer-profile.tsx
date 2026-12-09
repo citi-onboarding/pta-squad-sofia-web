@@ -15,6 +15,7 @@ import { customerQueryOptions } from "../queries/customers-queries";
 import type { CustomerProfile as Profile, ViewerRole } from "../types/customer";
 
 import { CreditSummary } from "./credit-summary";
+import { CustomerRisk } from "./customer-risk";
 import { CustomerStatus } from "./customer-status";
 import { OverdueReceivables } from "./overdue-receivables";
 import { SpreadsheetReceivables } from "./spreadsheet-receivables";
@@ -199,6 +200,7 @@ export function CustomerProfile({
             overdueReceivablesCents={profile.data.overdueReceivablesCents}
             badge={badge}
           />
+          {profile.data.risk ? <CustomerRisk risk={profile.data.risk} /> : null}
           <OverdueReceivables
             receivables={overdueReceivables}
             sourceNote={notePlace === "overdue" ? sourceNote : undefined}

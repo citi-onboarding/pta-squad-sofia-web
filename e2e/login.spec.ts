@@ -282,8 +282,20 @@ test.describe("access by role", () => {
   // three roles that use them, "Novo pedido", "Meus pedidos", and "Triagem"
   // for sellers and sales managers, nothing for ADMIN.
   const MENU_OF_TODAY: Record<Role, string[]> = {
-    SELLER: ["Novo pedido", "Clientes", "Meus pedidos", "Triagem"],
-    SALES_MANAGER: ["Novo pedido", "Clientes", "Meus pedidos", "Triagem"],
+    SELLER: [
+      "Novo pedido",
+      "Clientes",
+      "Meus pedidos",
+      "Clientes em risco",
+      "Triagem",
+    ],
+    SALES_MANAGER: [
+      "Novo pedido",
+      "Clientes",
+      "Meus pedidos",
+      "Clientes em risco",
+      "Triagem",
+    ],
     FINANCE: ["Clientes", "Aprovações"],
     ADMIN: [],
   };
