@@ -4,8 +4,6 @@ import { useId, useState } from "react";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { formatCalendarDate } from "@/shared/lib/datetime";
 import { formatCents } from "@/shared/lib/money";
-import { Alert } from "@/shared/ui/alert";
-import { Button } from "@/shared/ui/button";
 import { DataTable } from "@/shared/ui/data-table";
 import type { DataTableColumn } from "@/shared/ui/data-table";
 import { Section } from "@/shared/ui/section";
@@ -17,6 +15,7 @@ import {
 } from "../queries/dashboard-queries";
 
 import { daysLabel, sellerLabel } from "./dashboard-format";
+import { LoadError } from "./load-error";
 
 const CUSTOMER_COLUMNS: DataTableColumn<OverdueCustomerRow>[] = [
   {
@@ -88,22 +87,6 @@ const TITLE_COLUMNS: DataTableColumn<OverdueTitle>[] = [
     render: (row) => formatCents(row.amountCents),
   },
 ];
-
-function LoadError({ onRetry }: { onRetry: () => void }) {
-  return (
-    <Alert
-      tone="error"
-      title="Não foi possível carregar agora"
-      actions={
-        <Button variant="navy" onClick={onRetry}>
-          Tentar de novo
-        </Button>
-      }
-    >
-      {null}
-    </Alert>
-  );
-}
 
 function CustomerTitles({ client, code }: { client: ApiClient; code: string }) {
   const { data, isError, refetch } = useQuery(

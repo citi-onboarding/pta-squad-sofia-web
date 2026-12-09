@@ -3,7 +3,6 @@ import { useState } from "react";
 
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { formatCents } from "@/shared/lib/money";
-import { Alert } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
 import { ColorField } from "@/shared/ui/color-field";
 import { DataTable } from "@/shared/ui/data-table";
@@ -22,6 +21,7 @@ import {
   sellerLabel,
   shiftDays,
 } from "./dashboard-format";
+import { LoadError } from "./load-error";
 
 type SellerRow = DashboardWeek["bySeller"][number];
 type StateRow = DashboardWeek["byState"][number];
@@ -67,21 +67,7 @@ export function WeeklyDashboard({ client }: WeeklyDashboardProps) {
     dashboardWeekQueryOptions(client, week),
   );
 
-  if (isError) {
-    return (
-      <Alert
-        tone="error"
-        title="Não foi possível carregar agora"
-        actions={
-          <Button variant="navy" onClick={() => void refetch()}>
-            Tentar de novo
-          </Button>
-        }
-      >
-        {null}
-      </Alert>
-    );
-  }
+  if (isError) return <LoadError onRetry={() => void refetch()} />;
 
   const start = data?.week.start;
 
