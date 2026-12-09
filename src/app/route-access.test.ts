@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   EVERY_ROLE,
   menuFor,
+  moreFor,
   newOrderFor,
+  tabsFor,
   routeAccess,
   SIGN_IN_PATH,
 } from "./route-access";
@@ -28,6 +30,7 @@ const EXPECTED: [string, string[]][] = [
   ["/aprovacoes", ["FINANCE"]],
   ["/painel", ["SALES_MANAGER", "FINANCE"]],
   ["/contratos", ["SALES_MANAGER"]],
+  ["/clientes-em-risco", ["SELLER", "SALES_MANAGER"]],
   ["/triagem", ["SELLER", "SALES_MANAGER"]],
 ];
 
@@ -63,6 +66,7 @@ describe("menu", () => {
       [
         { path: "/clientes", label: "Clientes" },
         { path: "/pedidos", label: "Meus pedidos" },
+        { path: "/clientes-em-risco", label: "Clientes em risco" },
         { path: "/triagem", label: "Triagem" },
       ],
     ],
@@ -71,6 +75,7 @@ describe("menu", () => {
       [
         { path: "/clientes", label: "Clientes" },
         { path: "/pedidos", label: "Meus pedidos" },
+        { path: "/clientes-em-risco", label: "Clientes em risco" },
         { path: "/contratos", label: "Contratos" },
         { path: "/triagem", label: "Triagem" },
       ],
@@ -108,18 +113,20 @@ describe("menu", () => {
     expect(newOrderFor("SELLER", onlyCustomers)).toBeNull();
   });
 
-  // S2-05, S2-06, S2-08, S2-09, S3-02a, and S3-03: the customer screens,
-  // the new order, the finance queue, "Meus pedidos", the triage, and the
-  // manager's contracts exist.
+  // S2-05, S2-06, S2-08, S2-09, S3-02a, S3-03, and S3-07: the customer
+  // screens, the new order, the finance queue, "Meus pedidos", the triage, the
+  // manager's contracts, and the customers at risk exist.
   const NEW_ORDER = { path: "/pedidos/novo", label: "Novo pedido" };
   const CUSTOMERS_AND_ORDERS = [
     { path: "/clientes", label: "Clientes" },
     { path: "/pedidos", label: "Meus pedidos" },
+    { path: "/clientes-em-risco", label: "Clientes em risco" },
     { path: "/triagem", label: "Triagem" },
   ];
   const MANAGER_ITEMS = [
     { path: "/clientes", label: "Clientes" },
     { path: "/pedidos", label: "Meus pedidos" },
+    { path: "/clientes-em-risco", label: "Clientes em risco" },
     { path: "/contratos", label: "Contratos" },
     { path: "/triagem", label: "Triagem" },
   ];
@@ -181,6 +188,36 @@ describe("triage", () => {
       path: "/triagem",
       label: "Triagem",
     });
+  });
+});
+
+// The phone tab bar fits at most five tabs with one-line labels (S3-02a, and
+// the manager's compact five of S3-03); what does not fit goes to the account
+// menu (S3-07).
+describe("tab bar and account menu", () => {
+  it.each(ROLES)("keeps %s at most five tabs, with the new order", (role) => {
+    const tabs = tabsFor(role);
+    expect(tabs.length + (newOrderFor(role) ? 1 : 0)).toBeLessThanOrEqual(5);
+  });
+
+  it.each(ROLES)(
+    "splits every menu item of %s between the tabs and the account",
+    (role) => {
+      expect(
+        [...tabsFor(role), ...moreFor(role)].sort((a, b) =>
+          a.path.localeCompare(b.path),
+        ),
+      ).toEqual(
+        [...menuFor(role)].sort((a, b) => a.path.localeCompare(b.path)),
+      );
+    },
+  );
+
+  it("puts the customers at risk in the account of sellers and managers", () => {
+    const risk = { path: "/clientes-em-risco", label: "Clientes em risco" };
+    expect(moreFor("SELLER")).toEqual([risk]);
+    expect(moreFor("SALES_MANAGER")).toEqual([risk]);
+    expect(moreFor("FINANCE")).toEqual([]);
   });
 });
 

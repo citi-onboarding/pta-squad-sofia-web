@@ -636,4 +636,76 @@ describe("CustomerProfile", () => {
       ).toHaveAttribute("href", "/clientes");
     });
   });
+
+  // Spec: customer-risk — "Risk in the customer profile" (S3-07).
+  describe("churn risk", () => {
+    it("shows the band and each reason when the API sends a risk", async () => {
+      respondWith({
+        ...maracatuProfile,
+        risk: {
+          band: "MEDIUM",
+          reasons: [
+            {
+              code: "SILENCE_ABOVE_HABIT",
+              text: "Compra a cada 14 dias e está há 40 sem comprar.",
+            },
+            {
+              code: "OVERDUE_OPEN",
+              text: "Tem R$ 800,00 vencidos há 20 dias.",
+            },
+          ],
+          highSince: null,
+          calculatedAt: "2026-12-14T09:15:00.000Z",
+        },
+      });
+      renderProfile();
+
+      const risk = within(
+        await screen.findByRole("region", {
+          name: "Risco de parar de comprar",
+        }),
+      );
+      expect(risk.getByText("Risco médio")).toBeInTheDocument();
+      expect(
+        risk.getByText("Compra a cada 14 dias e está há 40 sem comprar."),
+      ).toBeInTheDocument();
+      expect(
+        risk.getByText("Tem R$ 800,00 vencidos há 20 dias."),
+      ).toBeInTheDocument();
+      expect(risk.getByText(/Calculado em 14\/12\/2026/)).toBeInTheDocument();
+    });
+
+    it("shows the failure when the risk calculation time is not a date", async () => {
+      respondWith({
+        ...maracatuProfile,
+        risk: {
+          band: "HIGH",
+          reasons: [],
+          highSince: "2026-12-07",
+          calculatedAt: "segunda",
+        },
+      });
+      renderProfile();
+
+      // The profile retries once before the failure, as in the 503 case.
+      expect(
+        await screen.findByText("Ficha indisponível", {}, { timeout: 5_000 }),
+      ).toBeInTheDocument();
+    });
+
+    it.each([
+      ["null", { ...maracatuProfile, risk: null }],
+      ["absent", maracatuProfile],
+    ])("shows no risk block when the risk is %s", async (_, body) => {
+      respondWith(body);
+      renderProfile();
+
+      expect(
+        await screen.findByRole("heading", { level: 1 }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("region", { name: "Risco de parar de comprar" }),
+      ).not.toBeInTheDocument();
+    });
+  });
 });

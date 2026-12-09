@@ -73,13 +73,14 @@ const CUSTOMERS = ["/clientes", "Clientes"];
 const ORDERS = ["/pedidos", "Meus pedidos"];
 const NEW_ORDER = ["/pedidos/novo", "Novo pedido"];
 const APPROVALS = ["/aprovacoes", "Aprovações"];
+const RISK = ["/clientes-em-risco", "Clientes em risco"];
 const TRIAGE = ["/triagem", "Triagem"];
 const CONTRACTS = ["/contratos", "Contratos"];
 
 describe("menu", () => {
   it.each<[Role, string[][]]>([
-    ["SELLER", [NEW_ORDER, CUSTOMERS, ORDERS, TRIAGE]],
-    ["SALES_MANAGER", [NEW_ORDER, CUSTOMERS, ORDERS, CONTRACTS, TRIAGE]],
+    ["SELLER", [NEW_ORDER, CUSTOMERS, ORDERS, RISK, TRIAGE]],
+    ["SALES_MANAGER", [NEW_ORDER, CUSTOMERS, ORDERS, RISK, CONTRACTS, TRIAGE]],
     ["FINANCE", [CUSTOMERS, APPROVALS]],
     ["ADMIN", []],
   ])("in the sidebar has only the items of %s", (role, items) => {
@@ -89,6 +90,7 @@ describe("menu", () => {
   });
 
   it.each<[Role, string[][]]>([
+    // At most four tabs: "Clientes em risco" is in the account menu.
     ["SELLER", [CUSTOMERS, ORDERS, NEW_ORDER, TRIAGE]],
     ["SALES_MANAGER", [CUSTOMERS, ORDERS, NEW_ORDER, CONTRACTS, TRIAGE]],
     ["FINANCE", [CUSTOMERS, APPROVALS]],
@@ -104,12 +106,12 @@ describe("menu", () => {
   it.each<[Role, string[][], string[][]]>([
     [
       "SELLER",
-      [NEW_ORDER, CUSTOMERS, ORDERS, TRIAGE],
+      [NEW_ORDER, CUSTOMERS, ORDERS, RISK, TRIAGE],
       [CUSTOMERS, ORDERS, NEW_ORDER, TRIAGE],
     ],
     [
       "SALES_MANAGER",
-      [NEW_ORDER, CUSTOMERS, ORDERS, CONTRACTS, TRIAGE],
+      [NEW_ORDER, CUSTOMERS, ORDERS, RISK, CONTRACTS, TRIAGE],
       [CUSTOMERS, ORDERS, NEW_ORDER, CONTRACTS, TRIAGE],
     ],
     ["FINANCE", [CUSTOMERS, APPROVALS], [CUSTOMERS, APPROVALS]],
@@ -299,6 +301,36 @@ describe("top strip", () => {
     expect(account()).toHaveAttribute("aria-expanded", "true");
   });
 
+  it.each<[Role, string[][]]>([
+    ["SELLER", [RISK]],
+    ["SALES_MANAGER", [RISK]],
+    ["FINANCE", []],
+  ])(
+    "offers %s in the account the menu items outside the tab bar",
+    async (role, items) => {
+      setUp({ role, routes: [...routeAccess] });
+
+      await userEvent.click(account());
+
+      const panel = within(await screen.findByRole("dialog"));
+      expect(links(panel)).toEqual(items);
+    },
+  );
+
+  it("closes the account when one of its items is chosen", async () => {
+    setUp({ role: "SELLER", routes: [...routeAccess] });
+    await userEvent.click(account());
+    const panel = within(await screen.findByRole("dialog"));
+
+    await userEvent.click(
+      panel.getByRole("link", { name: "Clientes em risco" }),
+    );
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+  });
+
   it("signs out from the account", async () => {
     const { onSignOut } = setUp();
     await userEvent.click(account());
@@ -324,7 +356,13 @@ describe("top strip", () => {
 
     await user.keyboard("{Enter}");
     const panel = within(await screen.findByRole("dialog"));
+    // The menu items outside the tab bar come first, then Sair.
+    const items = panel.queryAllByRole("link");
     const signOut = panel.getByRole("button", { name: "Sair" });
+    if (items.length > 0) {
+      await waitFor(() => expect(items[0]).toHaveFocus());
+      for (let step = 0; step < items.length; step += 1) await user.tab();
+    }
     await waitFor(() => expect(signOut).toHaveFocus());
     await user.keyboard("{Enter}");
     expect(onSignOut).toHaveBeenCalledTimes(1);

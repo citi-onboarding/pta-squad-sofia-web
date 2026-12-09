@@ -301,6 +301,7 @@ test.describe("access", () => {
     await expect(menu.getByRole("link")).toHaveText([
       "Clientes",
       "Meus pedidos",
+      "Clientes em risco",
       "Contratos",
       "Triagem",
     ]);

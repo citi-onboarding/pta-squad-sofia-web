@@ -416,6 +416,7 @@ describe("protected pages", () => {
         "/pedidos": "Meus pedidos",
         "/pedidos/:id": "Meus pedidos",
         "/triagem": "Triagem de documentos",
+        "/clientes-em-risco": "Clientes em risco",
         "/aprovacoes": "Aprovações",
       };
       server.use(
@@ -430,6 +431,9 @@ describe("protected pages", () => {
         ),
         http.get(`${API_URL}/api/v1/documents/quota`, () =>
           HttpResponse.json({ limit: 30, usedToday: 0 }),
+        ),
+        http.get(`${API_URL}/api/v1/risk/customers`, () =>
+          HttpResponse.json({ calculatedAt: null, items: [] }),
         ),
         http.get(`${API_URL}/api/v1/contracts`, () =>
           HttpResponse.json({ items: [] }),

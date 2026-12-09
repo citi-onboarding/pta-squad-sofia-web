@@ -54,6 +54,16 @@ export const customerProfileSchema = z.object({
     }),
   ),
   spreadsheetExportedOn: calendarDate.nullable(),
+  // S3-07: the churn band of the latest weekly run; absent from an older API.
+  risk: z
+    .object({
+      band: z.enum(["HIGH", "MEDIUM"]),
+      reasons: z.array(z.object({ code: z.string(), text: z.string() })),
+      highSince: calendarDate.nullable(),
+      calculatedAt: z.iso.datetime({ offset: true }).nullable(),
+    })
+    .nullable()
+    .optional(),
 });
 
 export type CustomerSummary = z.infer<typeof customerSummarySchema>;
