@@ -90,7 +90,8 @@ passed (36)` ("offers a new attempt after 409 triage_in_progress", "shows the
 - `prettier --check --end-of-line auto` on the files of this change: "All
   matched files use Prettier code style!". Without that flag it fails on this
   Windows checkout only because of CRLF line endings; CI on Linux passes.
-  Run on 2026-12-09, after wiring the block into `/triagem` (task 3.1):
+
+Run on 2026-12-09, after wiring the block into `/triagem` (task 3.1):
 
 - `npx vitest run src/app/routes/triage-page.test.tsx`: before the wiring,
   `Tests 2 failed | 16 passed (18)` (the upload and the reload expected the
@@ -103,6 +104,10 @@ passed (36)` ("offers a new attempt after 409 triage_in_progress", "shows the
 - `pnpm test:e2e` with axe: `249 passed`, `6 skipped`. It covers the result,
   the options and the saved choice, and a failure with "Tentar de novo", each
   with no accessibility violations.
+- After the review fixes (the simulated triage answer checked with the strict
+  schema, a choice outside the offered options refused with 422
+  `customer_not_a_candidate`, and the options kept after a choice, as the API
+  does): `pnpm playwright test e2e/triage.spec.ts` `38 passed`.
 
 ## Related artifacts
 

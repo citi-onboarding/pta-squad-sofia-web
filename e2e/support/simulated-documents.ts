@@ -33,6 +33,7 @@ type Stored = {
 
 const strictMetadata = z.strictObject(documentMetadataSchema.shape);
 const strictQuota = z.strictObject(documentQuotaSchema.shape);
+const strictTriage = z.strictObject(triageResultSchema.shape);
 const DOCUMENT_PATH = /:3001\/api\/v1\/documents\/([^/]+)(\/file)?$/;
 const TRIAGE_PATH = /:3001\/api\/v1\/documents\/([^/]+)\/(triage|customer)$/;
 
@@ -105,6 +106,8 @@ export class SimulatedDocuments {
   usedToday = 2;
   quotaFails = false;
   private readonly stored = new Map<string, Stored>();
+  // The options each triage offered: a choice outside them is refused.
+  private readonly offered = new Map<string, string[]>();
   private readonly byContent = new Map<string, string>();
   private held: Promise<void> | null = null;
 
@@ -211,7 +214,7 @@ export class SimulatedDocuments {
       candidates: ReturnType<typeof customer>[];
     }) =>
       route.fulfill({
-        json: triageResultSchema.parse({
+        json: strictTriage.parse({
           documentId,
           runId: "00000000-0000-4000-9000-000000000001",
           documentType: "CONTRACT",
@@ -228,23 +231,32 @@ export class SimulatedDocuments {
     if (action === "customer") {
       const code = (request.postDataJSON() as { customerCode?: string })
         .customerCode;
-      const chosen = [FOUND, OTHER_OPTION].find((c) => c.code === code);
+      const options = this.offered.get(documentId) ?? [];
+      const chosen = [FOUND, OTHER_OPTION].find(
+        (c) => c.code === code && options.includes(c.code),
+      );
       if (!chosen) {
         return problem(route, {
           status: 422,
           code: "customer_not_a_candidate",
         });
       }
-      return answer({ customer: customer(chosen), candidates: [] });
+      // Like the API, the answer keeps the options and names the chosen one.
+      return answer({
+        customer: customer(chosen),
+        candidates: [customer(FOUND), customer(OTHER_OPTION)],
+      });
     }
     const outcome = this.triageOutcomes.shift() ?? "found";
     if (typeof outcome === "object") return problem(route, outcome);
     if (outcome === "options") {
+      this.offered.set(documentId, [FOUND.code, OTHER_OPTION.code]);
       return answer({
         customer: null,
         candidates: [customer(FOUND), customer(OTHER_OPTION)],
       });
     }
+    this.offered.set(documentId, []);
     return answer({ customer: customer(FOUND), candidates: [] });
   }
 
