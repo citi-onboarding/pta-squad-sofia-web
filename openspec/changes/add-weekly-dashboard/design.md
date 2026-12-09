@@ -18,7 +18,9 @@ and sections with a title rule.
    filter is a select filled from `sellers`; choosing a row shows the
    customer's overdue titles in a section below the list.
 5. **Access.** `/painel` and `/painel/atraso` for `SALES_MANAGER` only, both in
-   the menu.
+   the sidebar menu. On the phone the manager's five tabs are already full
+   (S3-03), so both go to the account menu with `tab: false`, like the
+   customers at risk (S3-07).
 
 ## Risks / Trade-offs
 
