@@ -16,6 +16,15 @@ Add before/after screenshots for visual changes, or write "Not applicable".
 
 Describe compatibility concerns, migrations, environment variables, or rollback steps.
 
+## Test results
+
+<!-- Filled in by the reviewer before approving. One row per test case of the task checklist. -->
+<!-- Test case ID: for example TC-TEC01.4.1. Result: Pass or Fail. Evidence: command output, link, or screenshot. -->
+
+| Test case ID | Result (Pass/Fail) | Evidence |
+| ------------ | ------------------ | -------- |
+|              |                    |          |
+
 ## Checklist
 
 - [ ] The change follows the app → features → shared dependency direction.

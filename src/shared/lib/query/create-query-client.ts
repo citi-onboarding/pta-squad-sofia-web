@@ -7,6 +7,8 @@ export function createQueryClient() {
         staleTime: 60_000,
         retry: 1,
         refetchOnWindowFocus: false,
+        // It would happen without anyone there and keep the session alive.
+        refetchOnReconnect: false,
       },
     },
   });

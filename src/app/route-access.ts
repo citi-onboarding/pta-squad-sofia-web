@@ -1,0 +1,92 @@
+import type { UserRole } from "@/features/auth/types/session";
+
+export const SIGN_IN_PATH = "/entrar";
+export const HOME_PATH = "/";
+
+export const EVERY_ROLE: readonly UserRole[] = [
+  "SELLER",
+  "SALES_MANAGER",
+  "FINANCE",
+  "ADMIN",
+];
+
+const CUSTOMERS: readonly UserRole[] = ["SELLER", "SALES_MANAGER", "FINANCE"];
+const ORDERS: readonly UserRole[] = ["SELLER", "SALES_MANAGER"];
+
+export type RouteAccess = {
+  path: string;
+  // Who may open it. The API checks every call again.
+  roles: readonly UserRole[];
+  // False until the screen of the route exists.
+  ready: boolean;
+  // Where the route is offered; without it, it is in no menu.
+  menu?: { label: string; as: "item" | "new-order" };
+};
+
+export type MenuItem = { path: string; label: string };
+
+// The only place that says who opens what: the protection and the menu read it.
+export const routeAccess: readonly RouteAccess[] = [
+  { path: HOME_PATH, roles: EVERY_ROLE, ready: true },
+  { path: "/sem-acesso", roles: EVERY_ROLE, ready: true },
+  {
+    path: "/clientes",
+    roles: CUSTOMERS,
+    ready: true,
+    menu: { label: "Clientes", as: "item" },
+  },
+  { path: "/clientes/:code", roles: CUSTOMERS, ready: true },
+  {
+    path: "/pedidos/novo",
+    roles: ORDERS,
+    ready: true,
+    menu: { label: "Novo pedido", as: "new-order" },
+  },
+  {
+    path: "/pedidos",
+    roles: ORDERS,
+    ready: true,
+    menu: { label: "Meus pedidos", as: "item" },
+  },
+  { path: "/pedidos/:id", roles: ORDERS, ready: true },
+  { path: "/pedidos/:id/editar", roles: ORDERS, ready: true },
+  {
+    path: "/aprovacoes",
+    roles: ["FINANCE"],
+    ready: true,
+    menu: { label: "Aprovações", as: "item" },
+  },
+  // Dashboard and Contracts enter the menu in Sprint 3.
+  { path: "/painel", roles: ["SALES_MANAGER", "FINANCE"], ready: true },
+  { path: "/contratos", roles: ["SALES_MANAGER"], ready: true },
+  // S3-02a: last in the menu, as in the prototype.
+  {
+    path: "/triagem",
+    roles: ORDERS,
+    ready: true,
+    menu: { label: "Triagem", as: "item" },
+  },
+];
+
+function offered(
+  as: "item" | "new-order",
+  role: UserRole,
+  routes: readonly RouteAccess[],
+): MenuItem[] {
+  return routes.flatMap(({ path, roles, ready, menu }) =>
+    ready && menu?.as === as && roles.includes(role)
+      ? [{ path, label: menu.label }]
+      : [],
+  );
+}
+
+export function menuFor(role: UserRole, routes = routeAccess): MenuItem[] {
+  return offered("item", role, routes);
+}
+
+export function newOrderFor(
+  role: UserRole,
+  routes = routeAccess,
+): MenuItem | null {
+  return offered("new-order", role, routes)[0] ?? null;
+}

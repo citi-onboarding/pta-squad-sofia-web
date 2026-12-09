@@ -75,3 +75,60 @@ export function parseAbsolute(iso: string): number {
 
   return timestamp;
 }
+
+const CALENDAR_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+// A date without time (such as a due date) stays the same day in any time zone.
+export function formatCalendarDate(isoDate: string): string {
+  const match = isoDate.match(CALENDAR_DATE_PATTERN);
+
+  if (!match) {
+    throw new TypeError("Calendar dates must use YYYY-MM-DD.");
+  }
+
+  const [, year, month, day] = match;
+  // Throws a RangeError for a day that does not exist, such as 2026-02-30.
+  wallClockTimestamp({
+    year: Number(year),
+    month: Number(month),
+    day: Number(day),
+    hour: 0,
+    minute: 0,
+    second: 0,
+    millisecond: 0,
+  });
+
+  return `${day}/${month}/${year}`;
+}
+
+const RECIFE = "America/Recife";
+const recifeDate = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: RECIFE,
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+});
+const recifeDayTime = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: RECIFE,
+  day: "2-digit",
+  month: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+// An absolute API date (with Z or an offset) as the day in Recife: dd/mm/aaaa.
+export function formatRecifeDate(iso: string): string {
+  return recifeDate.format(parseAbsolute(iso));
+}
+
+// An absolute API date as day/month and time in Recife: dd/mm hh:mm.
+export function formatRecifeDayTime(iso: string): string {
+  const parts = Object.fromEntries(
+    recifeDayTime
+      .formatToParts(parseAbsolute(iso))
+      .map(({ type, value }) => [type, value]),
+  );
+
+  return `${parts.day}/${parts.month} ${parts.hour}:${parts.minute}`;
+}

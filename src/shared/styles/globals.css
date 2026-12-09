@@ -1,27 +1,460 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/manrope";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* The tokens of DESIGN.md, with the same names. Change both together. */
+@theme {
+  --color-*: initial;
+  --color-primary: #11243b;
+  --color-primary-hover: #1b3352;
+  --color-accent: #f5a623;
+  --color-accent-hover: #e8971a;
+  --color-accent-soft: #fdebc8;
+  --color-accent-tint: #fff4e0;
+  --color-ink: #334155;
+  --color-muted: #5b6b80;
+  --color-background: #f5f7fa;
+  --color-surface: #ffffff;
+  --color-fill: #e9edf2;
+  --color-fill-subtle: #f1f4f8;
+  --color-rule: #dce3eb;
+  --color-line: #e3e8ef;
+  --color-field-border: #8494a8;
+  --color-on-primary: #ffffff;
+  --color-on-primary-muted: #c9d4e3;
+  --color-on-primary-subtle: #9fb0c6;
+  --color-disabled-ink: #7a8799;
+  --color-document-ink: #1f2937;
+  --color-scrim: rgba(17, 36, 59, 0.4);
+  --color-status-neutral-dot: #94a3b8;
+  --color-status-neutral-ink: #475569;
+  --color-status-info-dot: #1d4ed8;
+  --color-status-info-ink: #1d4ed8;
+  --color-status-info-soft: #eef3fc;
+  --color-status-info-alert-ink: #1e3a8a;
+  --color-status-ok-dot: #15803d;
+  --color-status-ok-ink: #15803d;
+  --color-status-ok-soft: #e8f6ee;
+  --color-status-ok-alert-ink: #14532d;
+  --color-status-attention-dot: #e8971a;
+  --color-status-attention-ink: #8a4b00;
+  --color-status-error-dot: #b91c1c;
+  --color-status-error-ink: #b91c1c;
+  --color-status-error-soft: #fdecec;
+  --color-status-error-alert-ink: #7f1d1d;
+  --color-status-closed-dot: #cbd5e1;
+  --color-status-closed-ink: #5b6b80;
+
+  --font-display: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-document: ui-monospace, "SFMono-Regular", Consolas, monospace;
+
+  --text-display: 64px;
+  --text-display--line-height: 0.95;
+  --text-display--font-weight: 800;
+  --text-display--letter-spacing: -0.045em;
+  --text-display-mobile: 36px;
+  --text-display-mobile--line-height: 1;
+  --text-display-mobile--font-weight: 800;
+  --text-display-mobile--letter-spacing: -0.04em;
+  --text-title-page: 40px;
+  --text-title-page--line-height: 1;
+  --text-title-page--font-weight: 800;
+  --text-title-page--letter-spacing: -0.035em;
+  --text-figure-lg: 56px;
+  --text-figure-lg--line-height: 1;
+  --text-figure-lg--font-weight: 600;
+  --text-figure-lg--letter-spacing: -0.04em;
+  --text-figure: 44px;
+  --text-figure--line-height: 1;
+  --text-figure--font-weight: 600;
+  --text-figure--letter-spacing: -0.035em;
+  --text-title: 17px;
+  --text-title--line-height: 1.25;
+  --text-title--font-weight: 700;
+  --text-body: 15px;
+  --text-body--line-height: 1.5;
+  --text-body--font-weight: 400;
+  --text-body-strong: 15px;
+  --text-body-strong--line-height: 1.5;
+  --text-body-strong--font-weight: 600;
+  --text-label: 13px;
+  --text-label--line-height: 1.3;
+  --text-label--font-weight: 600;
+  --text-small: 13px;
+  --text-small--line-height: 1.45;
+  --text-small--font-weight: 400;
+  --text-eyebrow: 11px;
+  --text-eyebrow--line-height: 1.2;
+  --text-eyebrow--font-weight: 600;
+  --text-eyebrow--letter-spacing: 0.16em;
+  --text-search: 28px;
+  --text-search--line-height: 1.2;
+  --text-search--font-weight: 500;
+  --text-search--letter-spacing: -0.02em;
+  --text-tag: 12px;
+  --text-tag--line-height: 1.2;
+  --text-tag--font-weight: 600;
+  --text-document: 12.5px;
+  --text-document--line-height: 1.6;
+  --text-document--font-weight: 400;
+
+  --spacing: 4px;
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+  --spacing-2xl: 48px;
+  --spacing-3xl: 56px;
+  --spacing-4xl: 88px;
+  --spacing-gutter: 24px;
+  --spacing-page-x: 56px;
+  --spacing-page-x-mobile: 20px;
+  --spacing-content-max: 1280px;
+  --spacing-sidebar: 252px;
+
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 18px;
+  --radius-2xl: 28px;
+  --radius-pill: 999px;
+
+  --transition-duration-press: 80ms;
+  --ease-press: ease-out;
+  --transition-duration-quick: 120ms;
+  --ease-quick: ease-out;
+  --transition-duration-base: 180ms;
+  --ease-base: cubic-bezier(0.2, 0, 0, 1);
+
+  --shadow-float:
+    0 1px 2px rgba(17, 36, 59, 0.06), 0 24px 48px -16px rgba(17, 36, 59, 0.25);
+  --shadow-focus-ring: 0 0 0 4px rgba(17, 36, 59, 0.12);
+
+  --breakpoint-*: initial;
+  --breakpoint-tablet: 760px;
+  --breakpoint-desktop-sm: 1024px;
+  --breakpoint-desktop: 1200px;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: Arial, Helvetica, sans-serif;
-  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+/* The theme has no name for text-transform, so it joins the text style here. */
+@utility text-eyebrow {
+  text-transform: uppercase;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  body {
+    min-width: 320px;
+    min-height: 100vh;
+    background: var(--color-background);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
   }
 }
 
-body {
-  min-width: 320px;
-  min-height: 100vh;
-  background: var(--background);
-  color: var(--foreground);
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0s !important;
+    transition-duration: 0s !important;
+  }
+}
+
+/* Sign-in drawing: the rings move when a field fills, and the bolt charges. */
+.sign-in-ring {
+  transition: d 900ms var(--ease-base);
+}
+
+.sign-in-level {
+  transition: transform 450ms var(--ease-base);
+}
+
+.sign-in-wave {
+  animation: sign-in-wave 1.4s linear infinite;
+}
+
+@keyframes sign-in-wave {
+  to {
+    transform: translateX(50.2px);
+  }
+}
+
+.sign-in-bar-top {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.sign-in-bar-bottom {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+
+.sign-in-charge {
+  opacity: 0;
+}
+
+.sign-in-spin {
+  transform-origin: 50% 50%;
+  animation: sign-in-spin 800ms linear infinite;
+}
+
+@keyframes sign-in-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.sign-in-curtain {
+  display: none;
+}
+
+/* Opening of the sign-in page (S2-X1), 2.5 s. The logo is in the middle of
+   the screen; the D is sliced into the ball around its bolt (0.5 to 1 s), the
+   name turns into the rings (0.8 to 1.6 s), the ball grows into its place and
+   the navy pulls back from the form (1.6 to 2.1 s), and the form comes in. */
+.opening-intro {
+  animation: opening-intro 370ms var(--ease-base) both;
+}
+
+.opening-intro > span {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  background-repeat: no-repeat;
+}
+
+.opening-strip {
+  animation: opening-slice 426ms var(--ease-base) both;
+}
+
+.opening-name {
+  animation: opening-out 246ms 820ms both;
+}
+
+.opening-lines {
+  animation: opening-out 1ms 1599ms both;
+}
+
+[data-opening] .sign-in-bar {
+  animation: opening-bar 344ms var(--ease-base) var(--bar-delay) both;
+}
+
+[data-opening] .sign-in-ring {
+  animation:
+    opening-show 1ms 1599ms both,
+    opening-ring-stroke 533ms var(--ease-base) 1599ms both;
+}
+
+[data-opening] .sign-in-ring-accent {
+  animation:
+    opening-show 1ms 1599ms both,
+    opening-accent-stroke 533ms var(--ease-base) 1599ms both;
+}
+
+[data-opening] .sign-in-charge {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: opening-charge 426ms 1025ms both;
+}
+
+[data-opening] .sign-in-ball {
+  transform-box: view-box;
+  transform-origin: 330px 412.5px;
+  animation: opening-ball 533ms var(--ease-base) 1599ms both;
+}
+
+/* The ball forms where the logo is, which on a phone is below the navy band. */
+[data-opening] .sign-in-panel,
+[data-opening] .sign-in-panel svg {
+  overflow: visible;
+}
+
+[data-opening] .sign-in-panel {
+  animation: opening-clip 1ms 1680ms both;
+}
+
+/* Navy behind everything, so no light seam shows where the two sides meet. */
+[data-opening] body {
+  background: var(--color-primary);
+}
+
+[data-opening] .sign-in-curtain {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: var(--color-primary);
+  transform-origin: 50% 0;
+  animation: opening-curtain-up 451ms cubic-bezier(0.7, 0, 0.2, 1) 1680ms both;
+}
+
+@media (width >= 1024px) {
+  [data-opening] .sign-in-curtain {
+    transform-origin: 0 50%;
+    animation-name: opening-curtain-left;
+  }
+}
+
+/* On a phone the ball travels up into the band: it gets there a little faster,
+   and the band closes and the form opens once it has arrived. */
+@media (width < 1024px) {
+  [data-opening] .sign-in-ball {
+    animation-duration: 450ms;
+  }
+
+  [data-opening] .sign-in-panel {
+    animation-delay: 2049ms;
+  }
+
+  [data-opening] .sign-in-curtain {
+    animation-delay: 2049ms;
+    animation-duration: 400ms;
+  }
+}
+
+[data-opening] .sign-in-content > * {
+  animation: opening-rise 312ms var(--ease-base) both;
+}
+
+[data-opening] .sign-in-content > :nth-child(1) {
+  animation-delay: 1968ms;
+}
+
+[data-opening] .sign-in-content > :nth-child(2) {
+  animation-delay: 2009ms;
+}
+
+[data-opening] .sign-in-content > :nth-child(3) {
+  animation-delay: 2050ms;
+}
+
+[data-opening] .sign-in-content > :nth-child(4) {
+  animation-delay: 2091ms;
+}
+
+[data-opening] .sign-in-content > :nth-child(5) {
+  animation-delay: 2131ms;
+}
+
+[data-opening] .sign-in-lead,
+[data-opening] .sign-in-foot {
+  animation: opening-in 328ms 1968ms both;
+}
+
+[data-opening] .sign-in-logo {
+  animation: opening-in 328ms 2050ms both;
+}
+
+@keyframes opening-intro {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@keyframes opening-slice {
+  35% {
+    opacity: 1;
+    transform: translateY(var(--opening-shift));
+  }
+  to {
+    opacity: 0;
+    transform: translateY(var(--opening-shift)) scaleY(0.4);
+  }
+}
+
+@keyframes opening-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes opening-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes opening-show {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes opening-bar {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes opening-ring-stroke {
+  from {
+    stroke-width: var(--opening-ring-stroke, 1);
+  }
+}
+
+@keyframes opening-accent-stroke {
+  from {
+    stroke-width: var(--opening-accent-stroke, 1.4);
+  }
+}
+
+@keyframes opening-charge {
+  0% {
+    opacity: 1;
+    transform: scaleY(0);
+  }
+  55% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+  to {
+    opacity: 0;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes opening-ball {
+  from {
+    transform: var(--opening-ball-from, none);
+  }
+}
+
+@keyframes opening-clip {
+  from {
+    clip-path: inset(0 0 -100vh 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes opening-curtain-up {
+  to {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes opening-curtain-left {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes opening-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
 }
