@@ -76,11 +76,16 @@ const APPROVALS = ["/aprovacoes", "Aprovações"];
 const RISK = ["/clientes-em-risco", "Clientes em risco"];
 const TRIAGE = ["/triagem", "Triagem"];
 const CONTRACTS = ["/contratos", "Contratos"];
+const DASHBOARD = ["/painel", "Painel"];
+const OVERDUE = ["/painel/atraso", "Clientes em atraso"];
 
 describe("menu", () => {
   it.each<[Role, string[][]]>([
     ["SELLER", [NEW_ORDER, CUSTOMERS, ORDERS, RISK, TRIAGE]],
-    ["SALES_MANAGER", [NEW_ORDER, CUSTOMERS, ORDERS, RISK, CONTRACTS, TRIAGE]],
+    [
+      "SALES_MANAGER",
+      [NEW_ORDER, CUSTOMERS, ORDERS, DASHBOARD, OVERDUE, RISK, CONTRACTS, TRIAGE],
+    ],
     ["FINANCE", [CUSTOMERS, APPROVALS]],
     ["ADMIN", []],
   ])("in the sidebar has only the items of %s", (role, items) => {
@@ -102,7 +107,8 @@ describe("menu", () => {
   });
 
   // Today the customer screens (S2-05), the new order (S2-06), the finance
-  // queue (S2-08), "Meus pedidos" (S2-09), and the triage (S3-02a) are ready.
+  // queue (S2-08), "Meus pedidos" (S2-09), the triage (S3-02a), and the
+  // manager's dashboard and overdue customers (S3-04) are ready.
   it.each<[Role, string[][], string[][]]>([
     [
       "SELLER",
@@ -111,7 +117,7 @@ describe("menu", () => {
     ],
     [
       "SALES_MANAGER",
-      [NEW_ORDER, CUSTOMERS, ORDERS, RISK, CONTRACTS, TRIAGE],
+      [NEW_ORDER, CUSTOMERS, ORDERS, DASHBOARD, OVERDUE, RISK, CONTRACTS, TRIAGE],
       [CUSTOMERS, ORDERS, NEW_ORDER, CONTRACTS, TRIAGE],
     ],
     ["FINANCE", [CUSTOMERS, APPROVALS], [CUSTOMERS, APPROVALS]],
