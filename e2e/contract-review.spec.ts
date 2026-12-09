@@ -248,15 +248,28 @@ for (const isMobile of [false, true]) {
         hasTouch: isMobile,
       });
 
-      test("the PDF fits the width, takes most of the screen and opens full screen", async ({
+      test("the PDF fits the width, leaves page below it and opens full screen", async ({
         page,
       }) => {
+        // A 700 px tall phone: the PDF takes 60 to 75% of the screen, so a
+        // finger beside or below it still scrolls the page.
+        const PHONE_HEIGHT = 700;
+        await page.setViewportSize({ width, height: PHONE_HEIGHT });
         await openAs(page, "SALES_MANAGER", { path: REVIEW });
         const frame = page.getByTitle("Prévia de contrato-palmares.pdf");
         await expect(frame).toHaveAttribute("src", /^blob:.*#view=FitH$/);
         const box = await frame.boundingBox();
         expect(box?.width).toBeLessThanOrEqual(width);
-        expect(box?.height).toBeGreaterThanOrEqual(800 * 0.6);
+        expect(box?.height).toBeGreaterThanOrEqual(PHONE_HEIGHT * 0.6);
+        expect(box?.height).toBeLessThanOrEqual(PHONE_HEIGHT * 0.75);
+        // With the frame's top at the top of the screen, page is left below.
+        await frame.evaluate((element) =>
+          element.scrollIntoView({ block: "start" }),
+        );
+        const top = await frame.boundingBox();
+        expect(
+          PHONE_HEIGHT - ((top?.y ?? 0) + (top?.height ?? 0)),
+        ).toBeGreaterThanOrEqual(PHONE_HEIGHT * 0.25);
 
         // Headless Chromium downloads a PDF opened in a tab instead of
         // showing it: record the address the button opens.
