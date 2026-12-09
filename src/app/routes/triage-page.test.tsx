@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -19,12 +19,31 @@ import { SessionUserContext } from "../session-user";
 import { TriagePage } from "./triage-page";
 
 // Spec: documents — "Triage entry", "Reading and refusal feedback" and
-// "Authorized original beside the result area". fetch is injected, as in
-// the other page tests.
+// "Authorized original beside the result area"; triage — the result block in
+// the result area (S3-02b). fetch is injected, as in the other page tests.
 const API_URL = "http://localhost:3001";
 const CHOOSE = "Arraste o documento aqui ou clique para escolher";
 const READING = "Lendo o documento…";
 const DEFAULT_RESULT = "A leitura do documento aparece aqui";
+const TRIAGE_REASON = "Contrato de fornecimento com vigência e aviso prévio.";
+
+function triageResult() {
+  return {
+    documentId: DOCUMENT_ID,
+    runId: "r-1",
+    documentType: "CONTRACT",
+    reason: TRIAGE_REASON,
+    customer: {
+      code: "C0042",
+      name: "Mercado Boa Vista",
+      outsidePortfolio: false,
+    },
+    candidates: [],
+    observations: [],
+    steps: [{ tool: "responder", summary: "Respondeu.", refused: false }],
+    costUsd: 0.001,
+  };
+}
 const PROTECTION =
   "Os dados do documento ficam protegidos: CNPJ, endereço, CPF e RG são escondidos antes da análise.";
 
@@ -84,6 +103,7 @@ function open({
   upload = () => json(metadata(), 201),
   document = () => json(metadata()),
   file = () => original(),
+  triage = () => json(triageResult()),
 }: {
   address?: string;
   user?: SessionUser;
@@ -91,8 +111,15 @@ function open({
   upload?: Handler;
   document?: Handler;
   file?: Handler;
+  triage?: Handler;
 } = {}) {
-  const calls = { quota: 0, upload: 0, document: 0, file: 0 };
+  const calls = {
+    quota: 0,
+    upload: 0,
+    document: 0,
+    file: 0,
+    triage: [] as string[],
+  };
   const fetchMock = vi.fn(
     async (input: RequestInfo | URL, init?: RequestInit) => {
       const request = new Request(input, init);
@@ -104,6 +131,10 @@ function open({
       if (pathname === "/api/v1/documents" && request.method === "POST") {
         calls.upload += 1;
         return upload(request, init?.body);
+      }
+      if (pathname.endsWith("/triage") && request.method === "POST") {
+        calls.triage.push(pathname);
+        return triage(request);
       }
       if (pathname.endsWith("/file")) {
         calls.file += 1;
@@ -194,7 +225,7 @@ describe("triage entry", () => {
 });
 
 describe("upload", () => {
-  it("reads a PDF, shows it beside the default result and refreshes the quota", async () => {
+  it("reads a PDF, shows it beside the triage result and refreshes the quota", async () => {
     let finish!: () => void;
     const answered = new Promise<void>((resolve) => {
       finish = resolve;
@@ -217,9 +248,10 @@ describe("upload", () => {
     finish();
     const frame = await screen.findByTitle("Prévia de contrato-palmares.pdf");
     expect(frame).toHaveAttribute("src", "blob:http://localhost/1");
-    expect(screen.getByRole("region", { name: "Resultado" })).toHaveTextContent(
-      DEFAULT_RESULT,
-    );
+    const result = screen.getByRole("region", { name: "Resultado" });
+    expect(await within(result).findByText(TRIAGE_REASON)).toBeVisible();
+    expect(result).not.toHaveTextContent(DEFAULT_RESULT);
+    expect(calls.triage).toEqual([`/api/v1/documents/${DOCUMENT_ID}/triage`]);
     expect(router.state.location.search).toBe(`?documento=${DOCUMENT_ID}`);
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({ name: "contrato-palmares.pdf" });
@@ -245,8 +277,10 @@ describe("upload", () => {
     ).toHaveAttribute("src", "blob:http://localhost/1");
   });
 
-  it("shows the unreadable message with the original beside the result", async () => {
-    open({ upload: () => json(metadata({ status: "UNREADABLE" }), 201) });
+  it("shows the unreadable message with the original beside the result, without a triage", async () => {
+    const { calls } = open({
+      upload: () => json(metadata({ status: "UNREADABLE" }), 201),
+    });
     const user = userEvent.setup();
 
     await user.upload(fileInput(), pdf);
@@ -257,6 +291,10 @@ describe("upload", () => {
     expect(
       await screen.findByTitle("Prévia de contrato-palmares.pdf"),
     ).toBeVisible();
+    expect(screen.getByRole("region", { name: "Resultado" })).toHaveTextContent(
+      DEFAULT_RESULT,
+    );
+    expect(calls.triage).toEqual([]);
   });
 
   it.each([
@@ -364,9 +402,11 @@ describe("reload", () => {
       await screen.findByTitle("Prévia de contrato-palmares.pdf"),
     ).toBeVisible();
     expect(screen.getByText("contrato-palmares.pdf")).toBeVisible();
-    expect(screen.getByRole("region", { name: "Resultado" })).toHaveTextContent(
-      DEFAULT_RESULT,
-    );
+    expect(
+      await within(
+        screen.getByRole("region", { name: "Resultado" }),
+      ).findByText(TRIAGE_REASON),
+    ).toBeVisible();
     expect(calls.upload).toBe(0);
   });
 
