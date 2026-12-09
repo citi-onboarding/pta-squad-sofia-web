@@ -21,7 +21,7 @@ export function PdfViewer({ file, filename }: PdfViewerProps) {
       <iframe
         ref={frame}
         title={`Prévia de ${filename}`}
-        className="h-[75svh] min-h-96 w-full rounded-lg border border-rule bg-surface tablet:aspect-3/4 tablet:h-auto"
+        className="h-svh min-h-96 w-full rounded-lg border border-rule bg-surface tablet:aspect-3/4 tablet:h-auto"
       />
       <div>
         <Button

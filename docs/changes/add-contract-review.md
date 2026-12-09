@@ -54,8 +54,8 @@ In `src/app`:
 In `src/features/documents` (S3-02a viewer, so `/triagem` changes too):
 
 - `components/pdf-viewer.tsx` and `use-object-url.ts`: the PDF opens fit to
-  the width (`#view=FitH` on the `blob:` address), with a frame of 75% of
-  the screen height on a phone, and "Abrir PDF em tela cheia" opens the same
+  the width (`#view=FitH` on the `blob:` address), with a frame of the full screen
+  height on a phone (`h-svh`), and "Abrir PDF em tela cheia" opens the same
   `blob:` in a new tab.
 
 In `src/app` (continued):
