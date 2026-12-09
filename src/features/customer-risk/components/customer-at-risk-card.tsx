@@ -11,8 +11,6 @@ import { RiskBandBadge } from "./risk-band-badge";
 
 type CustomerAtRiskCardProps = {
   customer: CustomerAtRisk;
-  // Only the manager records contacts (prototype).
-  canRecordContact: boolean;
   recording: boolean;
   onRecordContact: (customerCode: string) => void;
 };
@@ -27,7 +25,6 @@ function lastContactText({ lastContactAt, lastContactBy }: CustomerAtRisk) {
 
 export function CustomerAtRiskCard({
   customer,
-  canRecordContact,
   recording,
   onRecordContact,
 }: CustomerAtRiskCardProps) {
@@ -68,19 +65,14 @@ export function CustomerAtRiskCard({
       <div className="flex flex-wrap items-center gap-sm">
         {lastContact ? (
           <span className="text-caption text-muted">{lastContact}</span>
-        ) : canRecordContact ? null : (
-          <span className="text-caption text-muted">
-            Sem contato registrado
-          </span>
-        )}
-        {canRecordContact ? (
-          <Button
-            loading={recording}
-            onClick={() => onRecordContact(customer.customerCode)}
-          >
-            {lastContact ? "Registrar novo contato" : "Registrar contato"}
-          </Button>
         ) : null}
+        {/* Sellers and managers; the API keeps a seller to their portfolio. */}
+        <Button
+          loading={recording}
+          onClick={() => onRecordContact(customer.customerCode)}
+        >
+          {lastContact ? "Registrar novo contato" : "Registrar contato"}
+        </Button>
         <Link
           to={`/clientes/${encodeURIComponent(customer.customerCode)}`}
           className="ml-auto text-label text-primary underline underline-offset-4"

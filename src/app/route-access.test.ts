@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   EVERY_ROLE,
   menuFor,
+  moreFor,
   newOrderFor,
+  tabsFor,
   routeAccess,
   SIGN_IN_PATH,
 } from "./route-access";
@@ -178,5 +180,34 @@ describe("triage", () => {
       path: "/triagem",
       label: "Triagem",
     });
+  });
+});
+
+// The phone tab bar fits four tabs with one-line labels (S3-02a); what does not
+// fit goes to the account menu (S3-07).
+describe("tab bar and account menu", () => {
+  it.each(ROLES)("keeps %s at most four tabs, with the new order", (role) => {
+    const tabs = tabsFor(role);
+    expect(tabs.length + (newOrderFor(role) ? 1 : 0)).toBeLessThanOrEqual(4);
+  });
+
+  it.each(ROLES)(
+    "splits every menu item of %s between the tabs and the account",
+    (role) => {
+      expect(
+        [...tabsFor(role), ...moreFor(role)].sort((a, b) =>
+          a.path.localeCompare(b.path),
+        ),
+      ).toEqual(
+        [...menuFor(role)].sort((a, b) => a.path.localeCompare(b.path)),
+      );
+    },
+  );
+
+  it("puts the customers at risk in the account of sellers and managers", () => {
+    const risk = { path: "/clientes-em-risco", label: "Clientes em risco" };
+    expect(moreFor("SELLER")).toEqual([risk]);
+    expect(moreFor("SALES_MANAGER")).toEqual([risk]);
+    expect(moreFor("FINANCE")).toEqual([]);
   });
 });

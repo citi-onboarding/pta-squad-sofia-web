@@ -20,7 +20,9 @@ export type RouteAccess = {
   // False until the screen of the route exists.
   ready: boolean;
   // Where the route is offered; without it, it is in no menu.
-  menu?: { label: string; as: "item" | "new-order" };
+  // tab: false keeps an item out of the phone tab bar, which fits four tabs
+  // with one-line labels (S3-02a); the account menu offers it instead.
+  menu?: { label: string; as: "item" | "new-order"; tab?: false };
 };
 
 export type MenuItem = { path: string; label: string };
@@ -64,7 +66,7 @@ export const routeAccess: readonly RouteAccess[] = [
     path: "/clientes-em-risco",
     roles: ORDERS,
     ready: true,
-    menu: { label: "Clientes em risco", as: "item" },
+    menu: { label: "Clientes em risco", as: "item", tab: false },
   },
   // S3-02a: last in the menu, as in the prototype.
   {
@@ -79,9 +81,13 @@ function offered(
   as: "item" | "new-order",
   role: UserRole,
   routes: readonly RouteAccess[],
+  inTabs?: boolean,
 ): MenuItem[] {
   return routes.flatMap(({ path, roles, ready, menu }) =>
-    ready && menu?.as === as && roles.includes(role)
+    ready &&
+    menu?.as === as &&
+    roles.includes(role) &&
+    (inTabs === undefined || (menu.tab !== false) === inTabs)
       ? [{ path, label: menu.label }]
       : [],
   );
@@ -89,6 +95,16 @@ function offered(
 
 export function menuFor(role: UserRole, routes = routeAccess): MenuItem[] {
   return offered("item", role, routes);
+}
+
+// The items of the phone tab bar.
+export function tabsFor(role: UserRole, routes = routeAccess): MenuItem[] {
+  return offered("item", role, routes, true);
+}
+
+// The items the phone offers in the account menu instead of a tab.
+export function moreFor(role: UserRole, routes = routeAccess): MenuItem[] {
+  return offered("item", role, routes, false);
 }
 
 export function newOrderFor(

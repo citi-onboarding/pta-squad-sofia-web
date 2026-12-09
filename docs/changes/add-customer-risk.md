@@ -21,7 +21,10 @@ reason, so the contact happens before the 60-day rule.
   `add-customer-risk`, the list and contact calls, the query, the card, and the
   filters.
 - Page `src/app/routes/customers-at-risk-page.tsx` at `/clientes-em-risco`, in
-  the route map for `SELLER` and `SALES_MANAGER`, in the menu before "Triagem".
+  the route map for `SELLER` and `SALES_MANAGER`, in the sidebar before
+  "Triagem".
+- Menu items can say `tab: false`. The phone tab bar keeps four tabs with
+  one-line labels, and the account menu offers those items above "Sair".
 - The list comes once and is filtered in the portal. The filters live in the
   address: `vendedor`, `segmento`, and `contato=pendente`.
 - The customer profile reads the optional `risk` field and shows the band and
@@ -33,9 +36,11 @@ reason, so the contact happens before the 60-day rule.
   purchase, revenue of 12 months, and the last contact with who made it.
 - A customer in high risk for more than 5 business days without contact shows
   "Risco alto sem contato há mais de 5 dias úteis".
-- The manager records a contact from the card; the list is asked again and
-  shows the new last contact. The seller sees no contact button and no
-  portfolio filter.
+- The seller and the manager record a contact from the card; the list is
+  asked again and shows the new last contact. The seller sees no portfolio
+  filter.
+- On the phone the tab bar keeps its four tabs; "Clientes em risco" is in the
+  account menu.
 - Without a calculated run the screen says so. A failure shows "Tentar de
   novo". Filters with no match show their own message.
 - The profile shows "Risco de parar de comprar" only when the API sends a risk.
@@ -45,7 +50,7 @@ reason, so the contact happens before the 60-day rule.
 - Depends on the API routes `GET /api/v1/risk/customers`,
   `POST /api/v1/risk/customers/{code}/contacts`, and the `risk` field of the
   customer profile. The API applies the portfolio and the roles.
-- The tab bar has five tabs for sellers and managers.
+- Painel and Contratos (S3-04) can use `tab: false` the same way.
 - No new dependency, environment value, or shared component change.
 
 ## Validations executed
@@ -62,7 +67,7 @@ Filled in at Consolidation with the real output.
 
 ## Usage
 
-Sign in as a seller or a manager and open "Clientes em risco" in the menu.
+Sign in as a seller or a manager and open "Clientes em risco" in the sidebar, or in the account menu on the phone.
 
 ## Implementation notes
 

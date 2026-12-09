@@ -13,11 +13,22 @@ contact in the portal. The options of the seller and segment filters come from
 the list itself, so a filter never offers an empty choice. The filters live in
 the address (`?vendedor=&segmento=&contato=pendente`).
 
-### Contact only for the manager
+### Contact for sellers and managers
 
-The prototype gives "Registrar contato" to the manager; the seller sees the
-last contact or "Sem contato registrado". After a contact, the list is asked
-again, so the highlight and the last contact come from the API.
+The prototype gives "Registrar contato" to the manager only. The rest of the
+portal lets both roles act on a portfolio customer ("Novo pedido", orders, the
+triage), and the API spec lets a seller record a contact for their own
+portfolio. The seller is the one who calls, so both see the button. After a
+contact, the list is asked again, so the highlight and the last contact come
+from the API.
+
+### Phone tab bar
+
+The phone tab bar fits four tabs with one-line labels (measured in S3-02a). A
+fifth tab broke "Novo pedido" and "Clientes em risco" into two lines from 320
+to 430 px. A menu item can now say `tab: false`: it stays in the sidebar, and
+on the phone the account menu offers it above "Sair". "Clientes em risco" is
+the first such item; Painel and Contratos (S3-04) can follow the same rule.
 
 ### Profile
 

@@ -259,14 +259,17 @@ describe("CustomersAtRiskPage", () => {
     expect(page.contacts).toEqual(["C0001"]);
   });
 
-  it("offers neither the seller filter nor the contact to a seller", async () => {
-    open("SELLER");
-
+  it("lets a seller record a contact, without the portfolio filter", async () => {
+    // Every action on a portfolio customer is for sellers and managers, and the
+    // API keeps a seller to their portfolio (spec customer-risk, API side).
+    const page = open("SELLER");
     const maracatu = within(await card("Construtora Maracatu"));
-    expect(
-      maracatu.queryByRole("button", { name: /Registrar contato/ }),
-    ).toBeNull();
-    expect(maracatu.getByText("Sem contato registrado")).toBeInTheDocument();
+
+    await page.user.click(
+      maracatu.getByRole("button", { name: "Registrar contato" }),
+    );
+
+    expect(page.contacts).toEqual(["C0001"]);
     expect(screen.queryByRole("combobox", { name: "Carteira" })).toBeNull();
   });
 });

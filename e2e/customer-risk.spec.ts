@@ -63,23 +63,71 @@ test("the manager filters and records a contact, with no accessibility violation
   await expectNoViolations(page);
 });
 
-test("the seller sees the list without the contact, accessible at 390 px", async ({
+test("the seller records a contact without the portfolio filter, accessible at 390 px", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await openAs(page, "SELLER");
+  const risk = await openAs(page, "SELLER");
 
   await expect(page.getByLabel("Carteira")).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: /Registrar contato/ }),
-  ).toHaveCount(0);
   await expectNoHorizontalScroll(page);
   await expectNoViolations(page);
 
-  await page
-    .getByRole("article", { name: /Construtora Maracatu/ })
-    .getByRole("link", { name: "Abrir cliente" })
-    .focus();
+  const maracatu = page.getByRole("article", { name: /Construtora Maracatu/ });
+  await maracatu.getByRole("button", { name: "Registrar contato" }).click();
+  await expect(
+    maracatu.getByText(/Último contato em 15\/12\/2026/),
+  ).toBeVisible();
+  expect(risk.contacts).toEqual(["C0001"]);
+
+  await maracatu.getByRole("link", { name: "Abrir cliente" }).focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/clientes\/C0001$/);
 });
+
+// S3-02a measured four tabs with one-line labels; the screen does not add a fifth.
+for (const width of [320, 390]) {
+  test(`keeps four one-line tabs at ${width} px and opens the screen from the account menu`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await openAs(page, "SELLER");
+
+    const tabs = page
+      .getByRole("navigation", { name: "Abas" })
+      .getByRole("link");
+    await expect(tabs).toHaveText([
+      "Clientes",
+      "Meus pedidos",
+      "Novo pedido",
+      "Triagem",
+    ]);
+    for (const tab of await tabs.all()) {
+      const lines = await tab.evaluate((element) => {
+        const label = [...element.childNodes].find(
+          (node) =>
+            node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
+        );
+        if (!label) return 0;
+        const range = document.createRange();
+        range.selectNodeContents(label);
+        return new Set([...range.getClientRects()].map((rect) => rect.top))
+          .size;
+      });
+      // As in triage.spec.ts: at 320 px "Meus pedidos" already took two lines.
+      const label = (await tab.textContent())?.trim();
+      expect(lines).toBe(width === 320 && label === "Meus pedidos" ? 2 : 1);
+    }
+
+    await tabs.first().click();
+    await expect(page).toHaveURL(/\/clientes$/);
+    await page.getByRole("button", { name: /^Conta de / }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("link", { name: "Clientes em risco" })
+      .click();
+    await expect(page).toHaveURL(/\/clientes-em-risco$/);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expectNoViolations(page);
+  });
+}

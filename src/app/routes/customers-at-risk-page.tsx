@@ -146,7 +146,6 @@ export function CustomersAtRiskPage({ apiClient }: CustomersAtRiskPageProps) {
                 <li key={customer.customerCode} className="min-w-0">
                   <CustomerAtRiskCard
                     customer={customer}
-                    canRecordContact={isManager}
                     recording={
                       contact.isPending &&
                       contact.variables === customer.customerCode

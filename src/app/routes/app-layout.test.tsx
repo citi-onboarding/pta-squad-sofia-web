@@ -89,8 +89,9 @@ describe("menu", () => {
   });
 
   it.each<[Role, string[][]]>([
-    ["SELLER", [CUSTOMERS, ORDERS, NEW_ORDER, RISK, TRIAGE]],
-    ["SALES_MANAGER", [CUSTOMERS, ORDERS, NEW_ORDER, RISK, TRIAGE]],
+    // At most four tabs: "Clientes em risco" is in the account menu.
+    ["SELLER", [CUSTOMERS, ORDERS, NEW_ORDER, TRIAGE]],
+    ["SALES_MANAGER", [CUSTOMERS, ORDERS, NEW_ORDER, TRIAGE]],
     ["FINANCE", [CUSTOMERS, APPROVALS]],
   ])("in the tab bar has only the items of %s", (role, items) => {
     setUp({ role });
@@ -105,12 +106,12 @@ describe("menu", () => {
     [
       "SELLER",
       [NEW_ORDER, CUSTOMERS, ORDERS, RISK, TRIAGE],
-      [CUSTOMERS, ORDERS, NEW_ORDER, RISK, TRIAGE],
+      [CUSTOMERS, ORDERS, NEW_ORDER, TRIAGE],
     ],
     [
       "SALES_MANAGER",
       [NEW_ORDER, CUSTOMERS, ORDERS, RISK, TRIAGE],
-      [CUSTOMERS, ORDERS, NEW_ORDER, RISK, TRIAGE],
+      [CUSTOMERS, ORDERS, NEW_ORDER, TRIAGE],
     ],
     ["FINANCE", [CUSTOMERS, APPROVALS], [CUSTOMERS, APPROVALS]],
   ])(
@@ -132,15 +133,13 @@ describe("menu", () => {
   // S3-02a: the triage tab makes the bar four tabs wide; at 360 px "Meus
   // pedidos" did not fit a tab in the small type (measured on Linux).
   it.each<[string, string, Role, typeof allReady]>([
-    ["five tabs", "text-tag", "SELLER", allReady],
+    ["four tabs", "text-tag", "SELLER", allReady],
     [
       "three tabs",
       "text-small",
       "SELLER",
       allReady.map((route) =>
-        route.path === "/triagem" || route.path === "/clientes-em-risco"
-          ? { ...route, ready: false }
-          : route,
+        route.path === "/triagem" ? { ...route, ready: false } : route,
       ),
     ],
     ["two tabs", "text-small", "FINANCE", allReady],
@@ -253,6 +252,36 @@ describe("top strip", () => {
     expect(account()).toHaveAttribute("aria-expanded", "true");
   });
 
+  it.each<[Role, string[][]]>([
+    ["SELLER", [RISK]],
+    ["SALES_MANAGER", [RISK]],
+    ["FINANCE", []],
+  ])(
+    "offers %s in the account the menu items outside the tab bar",
+    async (role, items) => {
+      setUp({ role, routes: [...routeAccess] });
+
+      await userEvent.click(account());
+
+      const panel = within(await screen.findByRole("dialog"));
+      expect(links(panel)).toEqual(items);
+    },
+  );
+
+  it("closes the account when one of its items is chosen", async () => {
+    setUp({ role: "SELLER", routes: [...routeAccess] });
+    await userEvent.click(account());
+    const panel = within(await screen.findByRole("dialog"));
+
+    await userEvent.click(
+      panel.getByRole("link", { name: "Clientes em risco" }),
+    );
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+  });
+
   it("signs out from the account", async () => {
     const { onSignOut } = setUp();
     await userEvent.click(account());
@@ -278,7 +307,13 @@ describe("top strip", () => {
 
     await user.keyboard("{Enter}");
     const panel = within(await screen.findByRole("dialog"));
+    // The menu items outside the tab bar come first, then Sair.
+    const items = panel.queryAllByRole("link");
     const signOut = panel.getByRole("button", { name: "Sair" });
+    if (items.length > 0) {
+      await waitFor(() => expect(items[0]).toHaveFocus());
+      for (let step = 0; step < items.length; step += 1) await user.tab();
+    }
     await waitFor(() => expect(signOut).toHaveFocus());
     await user.keyboard("{Enter}");
     expect(onSignOut).toHaveBeenCalledTimes(1);

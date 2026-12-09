@@ -7,7 +7,13 @@ import { LastSyncBadge } from "@/shared/ui/last-sync-badge";
 
 import { initialOf } from "../initial-of";
 import { ROLE_LABELS } from "../role-label";
-import { menuFor, newOrderFor, routeAccess } from "../route-access";
+import {
+  menuFor,
+  moreFor,
+  newOrderFor,
+  routeAccess,
+  tabsFor,
+} from "../route-access";
 import type { MenuItem, RouteAccess } from "../route-access";
 import { useSessionUser } from "../session-user";
 import { AccountMenu } from "./account-menu";
@@ -37,10 +43,11 @@ export function AppLayout({
   const items = menuFor(user.role, routes);
   const newOrder = newOrderFor(user.role, routes);
 
-  const middle = Math.ceil(items.length / 2);
+  const tabItems = tabsFor(user.role, routes);
+  const middle = Math.ceil(tabItems.length / 2);
   const tabs = newOrder
-    ? [...items.slice(0, middle), newOrder, ...items.slice(middle)]
-    : items;
+    ? [...tabItems.slice(0, middle), newOrder, ...tabItems.slice(middle)]
+    : tabItems;
   // Four tabs are (width − 8)/4 px each: "Meus pedidos" fits one line in the
   // tag type from 344 px. Fewer tabs keep the Sprint 2 type.
   const labelType = tabs.length >= 4 ? "text-tag" : "text-small";
@@ -63,7 +70,12 @@ export function AppLayout({
       <header className="sticky top-0 z-20 flex min-h-15 items-center gap-sm border-b border-line bg-surface px-page-x-mobile tablet:hidden">
         <Logo on="light" className="h-5.5" />
         <div className="flex-1" />
-        <AccountMenu name={name} role={role} onSignOut={onSignOut} />
+        <AccountMenu
+          name={name}
+          role={role}
+          items={moreFor(user.role, routes)}
+          onSignOut={onSignOut}
+        />
       </header>
       {/* The logo leaves no room for the badge in the strip. */}
       <div className="px-page-x-mobile pt-sm tablet:hidden">{badge}</div>
