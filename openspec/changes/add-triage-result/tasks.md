@@ -14,5 +14,5 @@
 
 ## 3. Close
 
-- [ ] 3.1 Wire `TriageResult` into the `resultSlot` of the S3-02a `/triagem` page and run `pnpm test:e2e` with axe (scenario Acessibilidade; waits for that page).
+- [x] 3.1 Wire `TriageResult` into the `resultSlot` of the S3-02a `/triagem` page and run `pnpm test:e2e` with axe (scenario Acessibilidade; waits for that page).
 - [x] 3.2 `pnpm verify`, and `prettier --check` on the files of this change (the full `pnpm format:check` fails on this Windows checkout for every file because of CRLF).

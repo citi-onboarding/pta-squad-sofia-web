@@ -29,6 +29,11 @@ them confirm the customer when there are options.
   shows the type, the reason, the customer or the options, the notice for a
   customer of another portfolio, the observations, and the steps. Notices and
   errors use the shared `Alert`; buttons use the shared `Button`.
+- The `/triagem` page passes `TriageResult` in the `resultSlot` of its layout
+  for a readable document. An unreadable file keeps the page's own message and
+  starts no triage.
+- The e2e simulated API answers `POST /documents/:id/triage` and
+  `/customer` with a result, options, or a failure.
 
 ## Resulting behavior
 
@@ -62,9 +67,8 @@ them confirm the customer when there are options.
 
 - Web only. It calls the routes of the API change `add-document-triage-agent`
   (pull request #28, merged).
-- No route, navigation, or environment change. The block is not on any page yet:
-  the `/triagem` page of S3-02a (#19, merged) passes it in its `resultSlot` in
-  the next change.
+- No route, navigation, or environment change. The block shows on the
+  `/triagem` page of S3-02a (#19, merged), beside the original.
 - No new dependency.
 
 ## Validations executed
@@ -86,8 +90,19 @@ passed (36)` ("offers a new attempt after 409 triage_in_progress", "shows the
 - `prettier --check --end-of-line auto` on the files of this change: "All
   matched files use Prettier code style!". Without that flag it fails on this
   Windows checkout only because of CRLF line endings; CI on Linux passes.
-- `pnpm test:e2e` with axe: Not applicable yet. It waits for the `/triagem` page
-  of S3-02a (task 3.1).
+  Run on 2026-12-09, after wiring the block into `/triagem` (task 3.1):
+
+- `npx vitest run src/app/routes/triage-page.test.tsx`: before the wiring,
+  `Tests 2 failed | 16 passed (18)` (the upload and the reload expected the
+  triage reason in the result area); after it, `Tests 18 passed (18)`.
+- `pnpm verify`: `Test Files 100 passed (100)`, `Tests 2184 passed (2184)`,
+  skills check `Totals: 15 passed, 0 failed (15 items)`.
+- `pnpm build`: exit code 0.
+- `pnpm prettier --check . --end-of-line auto`: "All matched files use Prettier
+  code style!".
+- `pnpm test:e2e` with axe: `249 passed`, `6 skipped`. It covers the result,
+  the options and the saved choice, and a failure with "Tentar de novo", each
+  with no accessibility violations.
 
 ## Related artifacts
 
