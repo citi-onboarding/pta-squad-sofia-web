@@ -55,7 +55,17 @@ On `/contratos`, above the contracts list, the portal SHALL show a section title
 #### Scenario: Proposal still being read
 
 - **WHEN** the proposal is `EXTRACTING`
-- **THEN** the page says "Lendo o contrato. Isso pode levar alguns segundos." without the form, and asks the API again until the state changes
+- **THEN** the page says "Lendo o contrato. Isso pode levar alguns segundos." without the form, and asks the API again every 3 seconds until the state changes
+
+#### Scenario: Reading takes too long
+
+- **WHEN** the proposal is still `EXTRACTING` 2 minutes after the page started waiting
+- **THEN** the page stops asking, says "A leitura está demorando. Tente de novo." with "Tentar de novo", which calls the read-again route and waits again for up to 2 minutes
+
+#### Scenario: Leaving the page stops the waiting
+
+- **WHEN** the manager leaves the review page while the proposal is `EXTRACTING`
+- **THEN** the portal stops asking the API for that proposal
 
 #### Scenario: Reading failed
 

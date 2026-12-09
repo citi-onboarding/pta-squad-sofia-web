@@ -1,6 +1,6 @@
 ## Context
 
-See proposal.md for why. The API side is the change `add-contract-proposal` on the API branch `feat/s3-06-contrato-pdf`; its design sections 8 to 11 (routes and answers, save and discard races, customer choice B4, business rules B1 to B8) fix what this portal consumes. The task owner called them A8 to A11. This branch starts from the S3-03 Web branch, which has `/contratos` and the `contracts` feature; the triage result screen of S3-02b (Web #17) is on neither.
+See proposal.md for why. The API side is the change `add-contract-proposal` on the API branch `feat/s3-06-contrato-pdf`; its design sections 8 to 11 (routes and answers, save and discard races, customer choice B4, business rules B1 to B8) fix what this portal consumes. The task owner's labels: A8 and A9 are the routes, answers, save and discard; A10 is the customer read only with "Trocar cliente" to `/triagem?documento=<id>`; A11 is the triage notices ("Encaminhado à gerente" for the seller, "Conferir contrato" for the sales manager), pending here. This branch starts from the S3-03 Web branch, which has `/contratos` and the `contracts` feature; the triage result screen of S3-02b (Web #17) is on neither.
 
 ## Goals / Non-Goals
 
@@ -25,7 +25,8 @@ See proposal.md for why. The API side is the change `add-contract-proposal` on t
 
 7. **Discard asks inline.** The confirmation is an alert with "Descartar" and "Voltar" on the page; no modal component exists in `src/shared/ui` and adding one is out of scope.
 
-8. **`EXTRACTING` polls.** The proposal query refetches every 3 s while the state is `EXTRACTING`, and stops otherwise.
+8. **`EXTRACTING` polls, for a while.** The proposal query refetches every 3 s while the state is `EXTRACTING`, and stops otherwise. The page gives up after 2 minutes of waiting (task owner, 2026-12-09) and offers "Tentar de novo", which calls the read-again route and starts a new 2-minute wait. The interval belongs to the query observer, so leaving the page stops it.
+   - Rejected: polling with no limit. A stuck extraction would ask the API forever while the tab stays open.
 
 ## Risks / Trade-offs
 
