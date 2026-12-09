@@ -28,12 +28,17 @@ to date as the change evolves.
 
 ## Index
 
-| Change ID                                                       | Title                                              | Status      | Related ADRs |
-| --------------------------------------------------------------- | -------------------------------------------------- | ----------- | ------------ |
-| [add-contracts-list](add-contracts-list.md)                     | Contracts list with notice deadlines (S3-03)       | in-progress | —            |
-| [add-document-upload](add-document-upload.md)                   | Document upload and preview for triage (S3-02a)    | in-progress | —            |
-| [add-sign-in-and-route-access](add-sign-in-and-route-access.md) | Sign-in, session, and access by role in the portal | in-progress | ADR-0008     |
-| [add-design-system-foundation](add-design-system-foundation.md) | Design system in the web                           | in-progress | ADR-0007     |
+| Change ID                                   | Title                                        | Status      | Related ADRs |
+| ------------------------------------------- | -------------------------------------------- | ----------- | ------------ |
+| <<<<<<< HEAD                                |
+| [add-triage-result](add-triage-result.md)   | Triage result block                          | in-progress | —            |
+| =======                                     |
+| [add-contracts-list](add-contracts-list.md) | Contracts list with notice deadlines (S3-03) | in-progress | —            |
+
+> > > > > > > origin/develop
+> > > > > > > | [add-document-upload](add-document-upload.md) | Document upload and preview for triage (S3-02a) | in-progress | — |
+> > > > > > > | [add-sign-in-and-route-access](add-sign-in-and-route-access.md) | Sign-in, session, and access by role in the portal | in-progress | ADR-0008 |
+> > > > > > > | [add-design-system-foundation](add-design-system-foundation.md) | Design system in the web | in-progress | ADR-0007 |
 
 <!--
 Add one row per change doc.
