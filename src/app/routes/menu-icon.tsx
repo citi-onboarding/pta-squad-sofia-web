@@ -4,6 +4,9 @@ const PATHS: Record<string, string> = {
   "/pedidos": "M8 4H5v17h14V4h-3M8 2h8v4H8zM8 11h8M8 16h5",
   "/pedidos/novo": "M12 5v14M5 12h14",
   "/aprovacoes": "M9 11l3 3 8-8M20 12v8H4V4h11",
+  // The prototype's file icon.
+  "/contratos":
+    "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 15l2 2 4-4",
   "/triagem": "M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3",
 };
 const DEFAULT_PATH = "M4 6h16M4 12h16M4 18h16";

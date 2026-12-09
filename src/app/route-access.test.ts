@@ -71,6 +71,7 @@ describe("menu", () => {
       [
         { path: "/clientes", label: "Clientes" },
         { path: "/pedidos", label: "Meus pedidos" },
+        { path: "/contratos", label: "Contratos" },
         { path: "/triagem", label: "Triagem" },
       ],
     ],
@@ -107,17 +108,24 @@ describe("menu", () => {
     expect(newOrderFor("SELLER", onlyCustomers)).toBeNull();
   });
 
-  // S2-05, S2-06, S2-08, S2-09, and S3-02a: the customer screens, the new
-  // order, the finance queue, "Meus pedidos", and the triage exist.
+  // S2-05, S2-06, S2-08, S2-09, S3-02a, and S3-03: the customer screens,
+  // the new order, the finance queue, "Meus pedidos", the triage, and the
+  // manager's contracts exist.
   const NEW_ORDER = { path: "/pedidos/novo", label: "Novo pedido" };
   const CUSTOMERS_AND_ORDERS = [
     { path: "/clientes", label: "Clientes" },
     { path: "/pedidos", label: "Meus pedidos" },
     { path: "/triagem", label: "Triagem" },
   ];
+  const MANAGER_ITEMS = [
+    { path: "/clientes", label: "Clientes" },
+    { path: "/pedidos", label: "Meus pedidos" },
+    { path: "/contratos", label: "Contratos" },
+    { path: "/triagem", label: "Triagem" },
+  ];
   it.each([
     ["SELLER", CUSTOMERS_AND_ORDERS, NEW_ORDER],
-    ["SALES_MANAGER", CUSTOMERS_AND_ORDERS, NEW_ORDER],
+    ["SALES_MANAGER", MANAGER_ITEMS, NEW_ORDER],
     [
       "FINANCE",
       [
@@ -173,5 +181,35 @@ describe("triage", () => {
       path: "/triagem",
       label: "Triagem",
     });
+  });
+});
+
+// S3-03: the contracts list, for the sales manager only (RN-08).
+describe("contracts", () => {
+  it("opens /contratos only to the sales manager, and it is ready", () => {
+    const route = routeAccess.find(
+      (candidate) => candidate.path === "/contratos",
+    );
+
+    expect(route?.roles).toEqual(["SALES_MANAGER"]);
+    expect(route?.ready).toBe(true);
+  });
+
+  it.each([
+    ["SELLER", false],
+    ["SALES_MANAGER", true],
+    ["FINANCE", false],
+    ["ADMIN", false],
+  ] as const)("offers Contratos in the menu of %s: %s", (role, offered) => {
+    expect(menuFor(role).some((item) => item.label === "Contratos")).toBe(
+      offered,
+    );
+  });
+
+  it("comes right before Triagem, as in the prototype", () => {
+    expect(menuFor("SALES_MANAGER").slice(-2)).toEqual([
+      { path: "/contratos", label: "Contratos" },
+      { path: "/triagem", label: "Triagem" },
+    ]);
   });
 });

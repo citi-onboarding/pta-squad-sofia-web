@@ -74,11 +74,12 @@ const ORDERS = ["/pedidos", "Meus pedidos"];
 const NEW_ORDER = ["/pedidos/novo", "Novo pedido"];
 const APPROVALS = ["/aprovacoes", "Aprovações"];
 const TRIAGE = ["/triagem", "Triagem"];
+const CONTRACTS = ["/contratos", "Contratos"];
 
 describe("menu", () => {
   it.each<[Role, string[][]]>([
     ["SELLER", [NEW_ORDER, CUSTOMERS, ORDERS, TRIAGE]],
-    ["SALES_MANAGER", [NEW_ORDER, CUSTOMERS, ORDERS, TRIAGE]],
+    ["SALES_MANAGER", [NEW_ORDER, CUSTOMERS, ORDERS, CONTRACTS, TRIAGE]],
     ["FINANCE", [CUSTOMERS, APPROVALS]],
     ["ADMIN", []],
   ])("in the sidebar has only the items of %s", (role, items) => {
@@ -89,7 +90,7 @@ describe("menu", () => {
 
   it.each<[Role, string[][]]>([
     ["SELLER", [CUSTOMERS, ORDERS, NEW_ORDER, TRIAGE]],
-    ["SALES_MANAGER", [CUSTOMERS, ORDERS, NEW_ORDER, TRIAGE]],
+    ["SALES_MANAGER", [CUSTOMERS, ORDERS, NEW_ORDER, CONTRACTS, TRIAGE]],
     ["FINANCE", [CUSTOMERS, APPROVALS]],
   ])("in the tab bar has only the items of %s", (role, items) => {
     setUp({ role });
@@ -108,8 +109,8 @@ describe("menu", () => {
     ],
     [
       "SALES_MANAGER",
-      [NEW_ORDER, CUSTOMERS, ORDERS, TRIAGE],
-      [CUSTOMERS, ORDERS, NEW_ORDER, TRIAGE],
+      [NEW_ORDER, CUSTOMERS, ORDERS, CONTRACTS, TRIAGE],
+      [CUSTOMERS, ORDERS, NEW_ORDER, CONTRACTS, TRIAGE],
     ],
     ["FINANCE", [CUSTOMERS, APPROVALS], [CUSTOMERS, APPROVALS]],
   ])(
@@ -152,6 +153,54 @@ describe("menu", () => {
         type === "text-tag" ? "text-small" : "text-tag",
       );
     }
+  });
+
+  // S3-03: the manager's five tabs. Equal tabs at 12 px wrap "Meus pedidos"
+  // and "Novo pedido" from 320 to 416 px; each tab takes its label's width
+  // plus an equal share of the rest, in the 11 px tab type (measured in
+  // Chromium, task owner's choice, 2026-12-08).
+  it("with five tabs sizes each tab by its label, on one line, in text-tab-compact", () => {
+    setUp({ role: "SALES_MANAGER", routes: [...routeAccess] });
+
+    const labels = tabs().getAllByRole("link");
+    expect(labels).toHaveLength(5);
+    for (const label of labels) {
+      expect(label).toHaveClass(
+        "text-tab-compact",
+        "flex-auto",
+        "whitespace-nowrap",
+      );
+      expect(label).not.toHaveClass("text-tag");
+      expect(label).not.toHaveClass("text-small");
+      expect(label).not.toHaveClass("flex-1");
+    }
+  });
+
+  it.each<[string, Role, typeof allReady]>([
+    ["four tabs", "SELLER", allReady],
+    ["two tabs", "FINANCE", allReady],
+  ])("with %s keeps equal tabs that may wrap", (_, role, routes) => {
+    setUp({ role, routes });
+
+    for (const label of tabs().getAllByRole("link")) {
+      expect(label).toHaveClass("flex-1");
+      expect(label).not.toHaveClass("flex-auto");
+      expect(label).not.toHaveClass("whitespace-nowrap");
+      expect(label).not.toHaveClass("text-tab-compact");
+    }
+  });
+
+  it("draws Contratos with its own icon", () => {
+    setUp({ role: "SALES_MANAGER", routes: [...routeAccess] });
+
+    const iconOf = (name: string) =>
+      tabs()
+        .getByRole("link", { name })
+        .querySelector("path")
+        ?.getAttribute("d");
+    expect(iconOf("Contratos")).toBeTruthy();
+    expect(iconOf("Contratos")).not.toBe("M4 6h16M4 12h16M4 18h16");
+    expect(iconOf("Contratos")).not.toBe(iconOf("Triagem"));
   });
 
   it("has no tab bar without items", () => {

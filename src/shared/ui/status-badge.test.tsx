@@ -120,3 +120,59 @@ describe("StatusBadge", () => {
     },
   );
 });
+
+// S3-03: an opt-in display for statuses that are not orders. Off by default:
+// the cases above are the default behavior and stay unchanged.
+describe("StatusBadge with a given display", () => {
+  const reporter = vi.fn();
+  let restoreReporter: () => void;
+
+  beforeEach(() => {
+    reporter.mockReset();
+    restoreReporter = setErrorReporter(reporter);
+  });
+
+  afterEach(() => {
+    restoreReporter();
+  });
+
+  it.each([
+    ["Em dia", "neutral"],
+    ["Avisar até 30/12/2026", "attention"],
+    ["Prazo de aviso vencido", "error"],
+    ["Renovado automaticamente", "info"],
+  ] as const)(
+    "shows %s as a dot and the word in the %s tone",
+    (label, tone) => {
+      render(<StatusBadge display={{ label, tone }} />);
+
+      const badge = screen.getByText(label).closest("[data-tone]");
+      expect(badge).toHaveAttribute("data-tone", tone);
+      expect(badge?.querySelectorAll('[aria-hidden="true"]')).toHaveLength(1);
+      expect(badge).toHaveTextContent(new RegExp(`^${label}$`));
+    },
+  );
+
+  it("draws the same markup as an order status of the same tone and word", () => {
+    const { container: order } = render(
+      <StatusBadge status="CREDIT_BLOCKED" />,
+    );
+    const { container: given } = render(
+      <StatusBadge
+        display={{ label: "Bloqueado por crédito", tone: "attention" }}
+      />,
+    );
+
+    expect(given.innerHTML).toBe(order.innerHTML);
+  });
+
+  it("does not look the word up among order statuses nor record it", () => {
+    render(<StatusBadge display={{ label: "DRAFT", tone: "error" }} />);
+
+    expect(screen.getByText("DRAFT").closest("[data-tone]")).toHaveAttribute(
+      "data-tone",
+      "error",
+    );
+    expect(reporter).not.toHaveBeenCalled();
+  });
+});
