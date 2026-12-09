@@ -25,5 +25,5 @@
 - [x] 5.1 `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, `pnpm test:e2e`
 - [ ] 5.2 CI simulation once on the final commit (clean clone, no `.env`, Playwright Docker image)
 - [x] 5.3 `docs/changes/add-contract-review.md` from the template; ADR decision
-- [ ] 5.4 Pending: triage notices ("Encaminhado à gerente", "Conferir contrato"). The S3-02b result block is on `develop` (#17), but `/triagem` does not render it yet: its `resultSlot` is still commented out in `src/app/routes/triage-page.tsx:143`, which is S3-02b scope. Added when that slot is wired
+- [ ] 5.4 Triage notices (A11): at the end of the S3-02b result block on `/triagem` (wired in develop by #24), "Encaminhado à gerente" for the seller and "Conferir contrato" for the sales manager
 - [ ] 5.5 Real-API test plan for the task owner

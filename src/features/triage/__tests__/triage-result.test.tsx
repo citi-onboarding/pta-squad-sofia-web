@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -55,12 +56,16 @@ function problem(status: number, body: object) {
   );
 }
 
-function renderBlock() {
+function renderBlock(contractNotice?: ReactNode) {
   const client = createApiClient({ baseUrl: API_URL });
   const queryClient = createQueryClient();
   const view = render(
     <QueryClientProvider client={queryClient}>
-      <TriageResult client={client} documentId="d-1" />
+      <TriageResult
+        client={client}
+        documentId="d-1"
+        contractNotice={contractNotice}
+      />
     </QueryClientProvider>,
   );
   return { ...view, client, queryClient, user: userEvent.setup() };
@@ -359,4 +364,34 @@ describe("TriageResult", () => {
       await screen.findByText("Pediu uma ferramenta fora da lista. (recusado)"),
     ).toBeInTheDocument();
   });
+
+  it("ends the block with the contract notice when the document is a contract", async () => {
+    server.use(
+      http.post(triagePath, () =>
+        HttpResponse.json(result({ documentType: "CONTRACT" })),
+      ),
+    );
+    renderBlock(<p>Aviso do contrato</p>);
+
+    const block = await screen.findByRole("region", {
+      name: "Resultado da triagem",
+    });
+    const notice = await within(block).findByText("Aviso do contrato");
+    expect(block.lastElementChild).toBe(notice);
+  });
+
+  it.each(["ORDER", "OTHER"])(
+    "shows no contract notice for %s",
+    async (documentType) => {
+      server.use(
+        http.post(triagePath, () =>
+          HttpResponse.json(result({ documentType })),
+        ),
+      );
+      renderBlock(<p>Aviso do contrato</p>);
+
+      await screen.findByRole("region", { name: "Resultado da triagem" });
+      expect(screen.queryByText("Aviso do contrato")).not.toBeInTheDocument();
+    },
+  );
 });

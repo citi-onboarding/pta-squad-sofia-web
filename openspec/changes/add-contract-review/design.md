@@ -1,12 +1,12 @@
 ## Context
 
-See proposal.md for why. The API side is the change `add-contract-proposal` on the API branch `feat/s3-06-contrato-pdf`; its design sections 8 to 11 (routes and answers, save and discard races, customer choice B4, business rules B1 to B8) fix what this portal consumes. The task owner's labels: A8 and A9 are the routes, answers, save and discard; A10 is the customer read only with "Trocar cliente" to `/triagem?documento=<id>`; A11 is the triage notices ("Encaminhado à gerente" for the seller, "Conferir contrato" for the sales manager), pending here. This branch starts from the S3-03 Web branch, which has `/contratos` and the `contracts` feature; the triage result screen of S3-02b (Web #17) is on neither.
+See proposal.md for why. The API side is the change `add-contract-proposal` on the API branch `feat/s3-06-contrato-pdf`; its design sections 8 to 11 (routes and answers, save and discard races, customer choice B4, business rules B1 to B8) fix what this portal consumes. The task owner's labels: A8 and A9 are the routes, answers, save and discard; A10 is the customer read only with "Trocar cliente" to `/triagem?documento=<id>`; A11 is the triage notices ("Encaminhado à gerente" for the seller, "Conferir contrato" for the sales manager), added at the end of the S3-02b result block once #24 wired it on `/triagem`. This branch starts from the S3-03 Web branch, which has `/contratos` and the `contracts` feature; the triage result screen of S3-02b (Web #17) is on neither.
 
 ## Goals / Non-Goals
 
 **Goals:** the queue on `/contratos`; the review page with the PDF; save and discard with every error code in Portuguese; sales-manager-only access.
 
-**Non-Goals:** the triage notices (pending on Web #17); computing the end or the deadline in the portal; keeping edits after leaving the page.
+**Non-Goals:** computing the end or the deadline in the portal; keeping edits after leaving the page.
 
 ## Decisions
 
@@ -32,7 +32,7 @@ See proposal.md for why. The API side is the change `add-contract-proposal` on t
 
 - [API schemas copied by hand drift] → The e2e simulated API and the unit fixtures use the API's shapes; the real-API test plan covers the drift.
 - [Save answers 503 until API #30 is wired] → The screen shows the `contracts_unavailable` text and keeps the form.
-- [Triage notices missing] → Recorded as pending; the queue still reaches the manager because the API creates the proposal by itself.
+- [Triage notices depend on the S3-02b block] → They are an optional `contractNotice` of `TriageResult`, filled by the page by role, so the block keeps its layout and the triage feature does not import contracts.
 - [Base branch not merged] → The PR is based on `feat/s3-03-contratos`; it is rebased on `develop` after S3-03 Web merges.
 
 ## Migration Plan

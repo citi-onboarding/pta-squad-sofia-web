@@ -11,7 +11,7 @@ The sales manager still reads every supply contract to find its dates and notice
 
 Out of scope:
 
-- In `/triagem`, "Encaminhado à gerente" for the seller (B8) and "Conferir contrato" for the sales manager: the triage result screen (S3-02b Web, Fernando) is not on `develop` nor on the S3-03 Web branch. Recorded as pending; it is added when that screen exists.
+- In `/triagem`, "Encaminhado à gerente" for the seller (B8) and "Conferir contrato" for the sales manager, at the end of the S3-02b result block (wired on `/triagem` by #24).
 - Editing a saved contract (US-032), notices (US-022), keeping unsaved edits across visits (the form keeps them only while the page is open).
 
 ## Capabilities

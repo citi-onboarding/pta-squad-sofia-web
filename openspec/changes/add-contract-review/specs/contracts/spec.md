@@ -147,6 +147,25 @@ A save, discard or read-again error SHALL show its text in the page alert and in
 - **WHEN** the save answers each code of the list
 - **THEN** the page shows that code's Portuguese text, never the API's English detail
 
+### Requirement: Triage notice on a contract
+
+When the triage result on `/triagem` says the document is a contract (`CONTRACT`), the result block SHALL end with a notice, without changing the rest of the block: for a seller, "Encaminhado à gerente" (B8: the seller only learns the contract was forwarded); for the sales manager, a link "Conferir contrato" to `/contratos/conferir/<documentId>`. An order or another document SHALL show neither.
+
+#### Scenario: Seller uploads a contract
+
+- **WHEN** a seller's upload is triaged as `CONTRACT`
+- **THEN** the result block says "Encaminhado à gerente" and has no "Conferir contrato" link
+
+#### Scenario: Sales manager uploads a contract
+
+- **WHEN** the sales manager's upload is triaged as `CONTRACT`
+- **THEN** the result block has the link "Conferir contrato" to `/contratos/conferir/<documentId>` and does not say "Encaminhado à gerente"
+
+#### Scenario: An order has no contract notice
+
+- **WHEN** the upload is triaged as `ORDER`
+- **THEN** the result block shows neither "Encaminhado à gerente" nor "Conferir contrato"
+
 ### Requirement: Review is for the sales manager only
 
 The "Para conferir" section and `/contratos/conferir/:documentId` SHALL be offered only to the sales manager. A seller, finance or admin opening the review address SHALL see the no-access page and the portal SHALL NOT call the proposal, save or discard routes for them.

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { Alert } from "@/shared/ui/alert";
@@ -25,6 +26,9 @@ const TYPE_LABELS: Record<Result["documentType"], string> = {
 export interface TriageResultProps {
   client: ApiClient;
   documentId: string;
+  // S3-06 (A11): shown at the end of the block when the document is a
+  // contract. The page fills it by role; the triage does not know contracts.
+  contractNotice?: ReactNode;
 }
 
 // Every text from the API goes in as React text, never as HTML.
