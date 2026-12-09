@@ -52,32 +52,40 @@ them confirm the customer when there are options.
   image.
 - Failures show the Portuguese text of the API's error code, never its English
   detail. A run without a valid answer, a hit limit, or a 503 shows it with
-  "Tentar de novo", which starts the triage again. An unreadable document, a
-  document out of reach, and a running triage show the message without it.
+  "Tentar de novo", which starts the triage again. A triage still running
+  (`triage_in_progress`) also offers it: the page stops waiting after 90 s,
+  before the API frees a running triage, and once the run ends the API returns
+  the saved result. An unreadable document, a document out of reach, and the
+  daily limit of failed triages show the message without it.
 
 ## Impact
 
-- Web only. Depends on the API change `add-document-triage-agent`; the block
-  calls routes that exist only after that pull request merges.
+- Web only. It calls the routes of the API change `add-document-triage-agent`
+  (pull request #28, merged).
 - No route, navigation, or environment change. The block is not on any page yet:
-  the `/triagem` page of S3-02a passes it in its `resultSlot` when that page
-  exists.
+  the `/triagem` page of S3-02a (#19, merged) passes it in its `resultSlot` in
+  the next change.
 - No new dependency.
 
 ## Validations executed
 
+Run on 2026-12-08, after the fix for a triage still running:
+
+- `npx vitest run src/features/triage`: before the fix, `Tests 2 failed | 34
+passed (36)` ("offers a new attempt after 409 triage_in_progress", "shows the
+  failure 409 and starts again on Tentar de novo"); after it, `Tests 36 passed
+(36)`.
 - `pnpm verify` (typecheck, lint, test, spec:validate, skills:check):
-  `Test Files 73 passed (73)`, `Tests 1580 passed (1580)`, skills check
-  `Totals: 9 passed, 0 failed (9 items)`.
+  `Test Files 92 passed (92)`, `Tests 2007 passed (2007)`, skills check
+  `Totals: 13 passed, 0 failed (13 items)`.
 - `pnpm build`: exit code 0.
-- `pnpm test:coverage` on the feature: `Tests 33 passed (33)`, 96.07% of lines,
-  95.34% of branches, and 100% of functions in `src/features/triage`.
+- Coverage of `src/features/triage`: `Tests 36 passed (36)`, 95.65% of lines,
+  94.87% of branches, and 100% of functions.
 - `openspec validate add-triage-result --strict`: "Change 'add-triage-result' is
   valid".
-- `prettier --check src/features/triage openspec/changes/add-triage-result`: "All
-  matched files use Prettier code style!". The full `pnpm format:check` fails on
-  this Windows checkout for every file of the repository, because
-  `core.autocrlf=true` writes CRLF; the files of this change pass.
+- `prettier --check --end-of-line auto` on the files of this change: "All
+  matched files use Prettier code style!". Without that flag it fails on this
+  Windows checkout only because of CRLF line endings; CI on Linux passes.
 - `pnpm test:e2e` with axe: Not applicable yet. It waits for the `/triagem` page
   of S3-02a (task 3.1).
 

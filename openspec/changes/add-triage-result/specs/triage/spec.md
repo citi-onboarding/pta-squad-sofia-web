@@ -84,9 +84,14 @@ The system SHALL show the Portuguese text of the error code of a failed triage, 
 - **WHEN** the triage fails with `triage_invalid_output`, `triage_limit_reached`, `triage_timeout`, or `triage_unavailable`
 - **THEN** the block shows the Portuguese text of the code and "Tentar de novo", and clicking it starts the triage again
 
+#### Scenario: Triage still running
+
+- **WHEN** the triage answers `triage_in_progress`, because the page stopped waiting before the API or another tab started it
+- **THEN** the block says the triage is still running and offers "Tentar de novo", and once the run ends a new attempt shows the saved result
+
 #### Scenario: Failure without a new attempt
 
-- **WHEN** the triage fails with `document_not_found`, `triage_not_found`, `triage_in_progress`, or `triage_retry_limit` (the daily limit of failed runs)
+- **WHEN** the triage fails with `document_not_found`, `triage_not_found`, or `triage_retry_limit` (the daily limit of failed runs)
 - **THEN** the block shows the Portuguese text of the code without "Tentar de novo"
 
 #### Scenario: Unexpected failure

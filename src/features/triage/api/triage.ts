@@ -71,9 +71,13 @@ const failureByCode: Record<string, TriageFailure> = {
     message: "Este documento ainda não foi triado.",
     canRetry: false,
   },
+  // The page may give up (TRIAGE_TIMEOUT_MS) before the API frees a running
+  // triage, and another tab may have started it. A new attempt is safe: once
+  // the run ends, the API returns the saved result without a new run.
   triage_in_progress: {
-    message: "A triagem deste documento já está em andamento.",
-    canRetry: false,
+    message:
+      "A triagem deste documento ainda está em andamento. Tente de novo em alguns segundos.",
+    canRetry: true,
   },
   customer_not_a_candidate: {
     message: "Escolha um cliente entre as opções da triagem.",

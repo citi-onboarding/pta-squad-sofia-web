@@ -228,6 +228,13 @@ describe("TriageResult", () => {
       { code: "triage_unavailable" },
       "A triagem automática está indisponível agora.",
     ],
+    // The page gave up while the API still ran the triage, or another tab
+    // started it: once it ends, the API returns the saved result.
+    [
+      409,
+      { code: "triage_in_progress" },
+      "A triagem deste documento ainda está em andamento. Tente de novo em alguns segundos.",
+    ],
   ])(
     "shows the failure %i and starts again on Tentar de novo",
     async (status, body, message) => {

@@ -89,6 +89,12 @@ describe("triage failures", () => {
       "triage_unavailable",
       "A triagem automática está indisponível agora.",
     ],
+    // The API answers the saved result once the running triage ends.
+    [
+      409,
+      "triage_in_progress",
+      "A triagem deste documento ainda está em andamento. Tente de novo em alguns segundos.",
+    ],
   ])("offers a new attempt after %i %s", (status, code, message) => {
     expect(
       readTriageFailure(problem(status, { code, detail: "In English." })),
@@ -103,11 +109,6 @@ describe("triage failures", () => {
     ],
     [404, "document_not_found", "Documento não encontrado."],
     [404, "triage_not_found", "Este documento ainda não foi triado."],
-    [
-      409,
-      "triage_in_progress",
-      "A triagem deste documento já está em andamento.",
-    ],
     [
       422,
       "customer_not_a_candidate",
