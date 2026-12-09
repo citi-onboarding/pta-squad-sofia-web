@@ -31,7 +31,9 @@ In the `contracts` feature:
 - `components/reais.ts`: the minimum volume in reais (`1.234,56` or `1234`)
   to integer cents and back (RN-13), with the PostgreSQL integer as ceiling.
 - `components/review-queue.tsx`: "Para conferir", oldest upload first.
-- `components/review-form.tsx`: one group per contract or amendment; under
+- `components/review-form.tsx`: one section per contract or amendment, its
+  title ("Contrato <number>" or "Aditivo nº …") above the white box with the
+  line of `Section` (S2-01), never inside the box's border; under
   each field "No documento" and "Trecho" as text, or "Vem do contrato" /
   "Não encontrado no documento"; "Fim da vigência" and "Data limite de aviso"
   from the API. The save body holds only filled fields and never a customer.
@@ -45,6 +47,19 @@ In `src/app`:
   (sales manager only, in `route-access.ts`): joins the `documents` PDF
   preview and the `contracts` form, the read-only customer with "Trocar
   cliente" (A10), the states, and save, discard and read again.
+- A save, discard or read-again error shows in the page alert and in the
+  S2-01 failure toast at the bottom of the screen; focus and scroll move to
+  the alert. Field errors stay below each field.
+
+In `src/features/documents` (S3-02a viewer, so `/triagem` changes too):
+
+- `components/pdf-viewer.tsx` and `use-object-url.ts`: the PDF opens fit to
+  the width (`#view=FitH` on the `blob:` address), with a frame of 75% of
+  the screen height on a phone, and "Abrir PDF em tela cheia" opens the same
+  `blob:` in a new tab.
+
+In `src/app` (continued):
+
 - `routes/use-reading-wait.ts`: the wait stops after 2 minutes ("A leitura
   está demorando. Tente de novo."); "Tentar de novo" waits again. The
   interval belongs to the query observer, so leaving the page stops it.
@@ -64,6 +79,10 @@ In `src/app`:
 - Every error code of the API has a Portuguese text; `proposal_incomplete`
   marks the named fields "Obrigatório." and keeps what was typed.
 - A reading in progress is asked for every 3 s, for up to 2 minutes.
+- After the task owner's screen test: an error also shows at the bottom of
+  the screen and focus goes to the page alert; each contract and amendment
+  title sits above its box as a section; the PDF fits the width on phones
+  (360 to 430 px) and opens full screen, on the review and on `/triagem`.
 - A seller, finance or admin gets the no-access page and no proposal call.
 - Pending (A11): in `/triagem`, "Encaminhado à gerente" for the seller and
   "Conferir contrato" for the sales manager. The S3-02b Web triage screen
@@ -108,6 +127,18 @@ On 2026-12-09, Windows, at `4ae0202` (the last code commit):
 - `pnpm test:e2e`: `270 passed`, `6 skipped` (the real-API spec).
 - `openspec validate add-contract-review --strict`: "Change
   'add-contract-review' is valid".
+
+Screen fixes, 2026-12-09, after the task owner's test (the OpenSpec was
+updated after the code, in `83194c9`):
+
+- Red `8d95368`: 17 tests failed for the expected reasons (no item region,
+  no text in the "Mensagens" region, `src` without `#view=FitH`).
+- Green `93f2fb8`: `Tests 620 passed (620)` on `src/app`,
+  `src/features/contracts` and `src/features/documents`; typecheck and
+  eslint clean.
+- `83194c9` e2e in `mcr.microsoft.com/playwright:v1.65.1-noble`, Node
+  22.23.5, no `.env`: `contract-review.spec.ts` and `triage.spec.ts`
+  `77 passed`.
 
 ## Related artifacts
 
