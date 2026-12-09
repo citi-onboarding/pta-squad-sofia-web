@@ -412,7 +412,7 @@ describe("ContractReviewPage — states of the proposal", () => {
       await screen.findByRole("button", { name: "Tentar de novo" }),
     );
     expect(
-      await screen.findByText(
+      await inPage(
         "Este contrato atingiu o limite de leituras de hoje. Tente amanhã.",
       ),
     ).toBeInTheDocument();
@@ -700,7 +700,9 @@ describe("ContractReviewPage — errors by code", () => {
     const { user } = open();
 
     await user.click(await screen.findByRole("button", { name: "Salvar" }));
-    const alert = await screen.findByRole("alert");
+    const alert = await within(await screen.findByRole("main")).findByRole(
+      "alert",
+    );
     expect(
       within(alert).getByText(
         "Escolha o cliente do documento antes de salvar.",

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { readReviewFailure } from "@/features/contracts/api/review-failure";
@@ -21,6 +21,7 @@ import { Alert } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
 import { PageHeader } from "@/shared/ui/page-header";
 import { Section } from "@/shared/ui/section";
+import { useToast } from "@/shared/ui/use-toast";
 
 import { useSessionUser } from "../session-user";
 
@@ -66,7 +67,21 @@ export function ContractReviewPage({ apiClient }: ContractReviewPageProps) {
     void navigate("/contratos", { state: { notice } });
   }
 
-  const onError = (error: unknown) => setFailure(readReviewFailure(error));
+  const toast = useToast();
+  const failureBox = useRef<HTMLDivElement>(null);
+  const onError = (error: unknown) => {
+    const read = readReviewFailure(error);
+    setFailure(read);
+    if (!read.noAccess) toast.showFailure(read.message);
+  };
+
+  // The alert sits at the top of the page, above the form the manager was
+  // filling: take focus and scroll there, for screen readers and phones.
+  useEffect(() => {
+    if (!failure || !failureBox.current) return;
+    failureBox.current.focus({ preventScroll: true });
+    failureBox.current.scrollIntoView({ block: "center" });
+  }, [failure]);
   const save = useMutation({
     ...saveProposalMutationOptions(apiClient, documentId),
     onMutate: () => setFailure(null),
@@ -193,19 +208,21 @@ export function ContractReviewPage({ apiClient }: ContractReviewPageProps) {
         description={data?.document.fileName}
       />
       {failure ? (
-        <Alert
-          tone="error"
-          title={failure.message}
-          actions={
-            failure.offerCustomerChange ? (
-              <Link to={triageLink} className={LINK}>
-                Trocar cliente
-              </Link>
-            ) : undefined
-          }
-        >
-          {null}
-        </Alert>
+        <div ref={failureBox} tabIndex={-1} className="outline-none">
+          <Alert
+            tone="error"
+            title={failure.message}
+            actions={
+              failure.offerCustomerChange ? (
+                <Link to={triageLink} className={LINK}>
+                  Trocar cliente
+                </Link>
+              ) : undefined
+            }
+          >
+            {null}
+          </Alert>
+        </div>
       ) : null}
       <div className="grid min-w-0 grid-cols-1 gap-lg tablet:grid-cols-2">
         <section aria-label="Documento enviado" className="min-w-0">

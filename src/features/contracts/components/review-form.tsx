@@ -3,6 +3,7 @@ import type { FormEvent, ReactNode } from "react";
 
 import { formatCalendarDate } from "@/shared/lib/datetime";
 import { Button } from "@/shared/ui/button";
+import { Section } from "@/shared/ui/section";
 
 import type { MissingField } from "../api/review-failure";
 import type {
@@ -243,37 +244,36 @@ function ItemFields({ item, values, errors, onChange }: ItemFieldsProps) {
   const { endDate, noticeDeadline } = item.conditions;
 
   return (
-    <fieldset className="flex min-w-0 flex-col gap-md rounded-lg border border-rule bg-surface p-md">
-      <legend className="px-xs text-body-strong wrap-anywhere text-primary">
-        {itemTitle(item)}
-      </legend>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-md gap-y-xs text-body">
-        <dt className="text-muted">Fim da vigência</dt>
-        <dd className="text-primary">
-          {endDate === null ? "A calcular" : formatCalendarDate(endDate)}
-        </dd>
-        <dt className="text-muted">Data limite de aviso</dt>
-        <dd className="text-primary">
-          {noticeDeadline === null
-            ? "A calcular"
-            : formatCalendarDate(noticeDeadline)}
-        </dd>
-      </dl>
-      <div className="grid min-w-0 grid-cols-1 gap-md desktop:grid-cols-2">
-        {FIELDS.filter(
-          ({ only }) => only === undefined || only === item.kind,
-        ).map((spec) => (
-          <ReviewField
-            key={spec.key}
-            spec={spec}
-            value={values[spec.key]}
-            hints={hintsOf(item, spec.key)}
-            error={errors[spec.key]}
-            onChange={(value) => onChange(spec.key, value)}
-          />
-        ))}
+    <Section title={itemTitle(item)}>
+      <div className="flex min-w-0 flex-col gap-md rounded-lg border border-rule bg-surface p-md">
+        <dl className="grid grid-cols-[auto_1fr] gap-x-md gap-y-xs text-body">
+          <dt className="text-muted">Fim da vigência</dt>
+          <dd className="text-primary">
+            {endDate === null ? "A calcular" : formatCalendarDate(endDate)}
+          </dd>
+          <dt className="text-muted">Data limite de aviso</dt>
+          <dd className="text-primary">
+            {noticeDeadline === null
+              ? "A calcular"
+              : formatCalendarDate(noticeDeadline)}
+          </dd>
+        </dl>
+        <div className="grid min-w-0 grid-cols-1 gap-md desktop:grid-cols-2">
+          {FIELDS.filter(
+            ({ only }) => only === undefined || only === item.kind,
+          ).map((spec) => (
+            <ReviewField
+              key={spec.key}
+              spec={spec}
+              value={values[spec.key]}
+              hints={hintsOf(item, spec.key)}
+              error={errors[spec.key]}
+              onChange={(value) => onChange(spec.key, value)}
+            />
+          ))}
+        </div>
       </div>
-    </fieldset>
+    </Section>
   );
 }
 

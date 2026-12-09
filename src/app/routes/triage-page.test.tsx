@@ -247,7 +247,7 @@ describe("upload", () => {
     expect(screen.getByRole("button", { name: CHOOSE })).toBeDisabled();
     finish();
     const frame = await screen.findByTitle("Prévia de contrato-palmares.pdf");
-    expect(frame).toHaveAttribute("src", "blob:http://localhost/1");
+    expect(frame).toHaveAttribute("src", "blob:http://localhost/1#view=FitH");
     const result = screen.getByRole("region", { name: "Resultado" });
     expect(await within(result).findByText(TRIAGE_REASON)).toBeVisible();
     expect(result).not.toHaveTextContent(DEFAULT_RESULT);
