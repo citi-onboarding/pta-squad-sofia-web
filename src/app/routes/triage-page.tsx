@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import { OriginalPreview } from "@/features/documents/components/original-preview";
 import { ReadingState } from "@/features/documents/components/reading-state";
@@ -19,6 +19,7 @@ import { Alert } from "@/shared/ui/alert";
 import { PageHeader } from "@/shared/ui/page-header";
 
 import { useSessionUser } from "../session-user";
+import type { SessionUser } from "@/features/auth/types/session";
 
 import { NoAccessPage } from "./no-access-page";
 
@@ -60,15 +61,18 @@ function ShieldIcon() {
 }
 
 export function TriagePage({ apiClient }: TriagePageProps) {
-  const { id } = useSessionUser();
+  const { id, role } = useSessionUser();
   // A new session starts empty: nothing of the previous person stays.
-  return <TriageContent key={id} apiClient={apiClient} userId={id} />;
+  return (
+    <TriageContent key={id} apiClient={apiClient} userId={id} role={role} />
+  );
 }
 
 function TriageContent({
   apiClient,
   userId,
-}: TriagePageProps & { userId: string }) {
+  role,
+}: TriagePageProps & { userId: string; role: SessionUser["role"] }) {
   const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
   const documentId = params.get(DOCUMENT_PARAM) ?? "";
@@ -151,11 +155,34 @@ function TriageContent({
           // S3-02b: an unreadable file already has its message, so no triage.
           resultSlot={
             metadata.data.readable ? (
-              <TriageResult client={apiClient} documentId={metadata.data.id} />
+              <TriageResult
+                client={apiClient}
+                documentId={metadata.data.id}
+                contractNotice={contractNotice(role, metadata.data.id)}
+              />
             ) : undefined
           }
         />
       ) : null}
     </main>
   );
+}
+
+const LINK =
+  "inline-flex min-h-11 items-center text-body-strong text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+
+// S3-06 (A11, B8): a contract goes to the sales manager. The seller only
+// learns it was forwarded; the sales manager gets the review.
+function contractNotice(role: SessionUser["role"], documentId: string) {
+  if (role === "SALES_MANAGER") {
+    return (
+      <Link
+        to={`/contratos/conferir/${encodeURIComponent(documentId)}`}
+        className={LINK}
+      >
+        Conferir contrato
+      </Link>
+    );
+  }
+  return <p className="text-body-strong text-ink">Encaminhado à gerente</p>;
 }

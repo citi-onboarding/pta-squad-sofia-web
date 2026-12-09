@@ -32,7 +32,11 @@ export interface TriageResultProps {
 }
 
 // Every text from the API goes in as React text, never as HTML.
-export function TriageResult({ client, documentId }: TriageResultProps) {
+export function TriageResult({
+  client,
+  documentId,
+  contractNotice,
+}: TriageResultProps) {
   const queryClient = useQueryClient();
   const triage = useQuery(triageQueryOptions(client, documentId));
   const choice = useMutation({
@@ -107,6 +111,7 @@ export function TriageResult({ client, documentId }: TriageResultProps) {
         </ul>
       )}
       <AgentSteps steps={result.steps} />
+      {result.documentType === "CONTRACT" ? contractNotice : null}
     </section>
   );
 }
