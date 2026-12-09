@@ -64,6 +64,10 @@ In `src/app` (continued):
   está demorando. Tente de novo."); "Tentar de novo" waits again. The
   interval belongs to the query observer, so leaving the page stops it.
 - `routes/discard-action.tsx`: "Descartar" asks first, on the page.
+- `routes/triage-page.tsx` (A11): fills the new optional `contractNotice` of
+  the triage feature's `TriageResult` by role. The block shows it last, only
+  for a `CONTRACT`, and keeps its layout; the triage feature does not import
+  contracts. `routes/link-style.ts` holds the text link style both pages use.
 - `routes/contracts-page.tsx`: the queue above the list and the notice
   "Contrato salvo." / "Contrato descartado." after a decision.
 
@@ -84,33 +88,37 @@ In `src/app` (continued):
   title sits above its box as a section; the PDF fits the width on phones
   (360 to 430 px) and opens full screen, on the review and on `/triagem`.
 - A seller, finance or admin gets the no-access page and no proposal call.
-- Pending (A11): in `/triagem`, "Encaminhado à gerente" for the seller and
-  "Conferir contrato" for the sales manager. The S3-02b Web triage screen
-  (Fernando, Web #17) is neither on `develop` nor on this base.
+- A11: in `/triagem`, when the triage result says `CONTRACT`, the S3-02b
+  result block ends with "Encaminhado à gerente" for the seller (B8) or the
+  link "Conferir contrato" to `/contratos/conferir/<id>` for the sales
+  manager; an order shows neither.
 
 ## Impact
 
-- API: consumes API S3-06 (`add-contract-proposal`) and
-  `GET /api/v1/documents/:id/file`; no API change. Until API #30 is wired,
-  saving answers `503 contracts_unavailable`, shown as "Não é possível salvar
-  contratos agora. Tente mais tarde." with the form kept.
-- Base: built on the S3-03 Web branch `feat/s3-03-contratos`, not yet on
-  `develop`; rebase after it merges.
+- API: consumes API S3-06 (`add-contract-proposal`, #35, merged, saving
+  through the contracts module of #30) and `GET /api/v1/documents/:id/file`;
+  no API change.
+- Base: `develop`, with Web #20 (S3-03), #21 (S3-07) and #24 (the triage
+  result on `/triagem`).
+- Follow-up: the error map (`api/review-failure.ts`) still has
+  `contracts_unavailable`, which the API no longer answers; remove it, its
+  unit case and the two page tests that mock a `503` in a later change. The
+  S3-03 list's "Contratos indisponíveis" is its own load error and stays.
 - Tests: the shared MSW handlers answer an empty queue by default; the
   S3-03 e2e answers an empty queue too.
 
 ## Validations executed
 
-On 2026-12-09, Windows, at `c450ac0` (the last code commit):
+On 2026-12-09, Windows, at `004b604` (the last code commit):
 
-- Red: `ce571b8` and `2791521` (tests only); the unit tests failed on the
+- Red: `0e41983` and `90b43eb` (tests only); the unit tests failed on the
   missing modules, the route and the section, and the e2e on the web server
   typecheck (missing modules).
-- Green `2eb1a48`: `pnpm exec vitest run src/features/contracts src/app/routes …`
+- Green `5ad17e0`: `pnpm exec vitest run src/features/contracts src/app/routes …`
   `Tests 191 passed` then the full unit suite `Tests 2187 passed (2187)`;
   `pnpm exec playwright test e2e/contract-review.spec.ts e2e/contracts.spec.ts`
   `61 passed`.
-- Refactor `c450ac0`: `Tests 553 passed (553)` on `src/features/contracts`
+- Refactor `004b604`: `Tests 553 passed (553)` on `src/features/contracts`
   and `src/app`.
 - Proofs of breakage: each guard removed, the named test failed, then
   restored: customer in the save body (3 tests), no 2-minute limit (1),
@@ -129,21 +137,33 @@ On 2026-12-09, Windows, at `c450ac0` (the last code commit):
   'add-contract-review' is valid".
 
 Screen fixes, 2026-12-09, after the task owner's test (the OpenSpec was
-updated after the code, in `486f4ce`):
+updated after the code, in `d9282eb`):
 
-- Red `e7ac0d3`: 17 tests failed for the expected reasons (no item region,
+- Red `eed5009`: 17 tests failed for the expected reasons (no item region,
   no text in the "Mensagens" region, `src` without `#view=FitH`).
-- Green `1138568`: `Tests 620 passed (620)` on `src/app`,
+- Green `4069c83`: `Tests 620 passed (620)` on `src/app`,
   `src/features/contracts` and `src/features/documents`; typecheck and
   eslint clean.
-- `486f4ce` e2e in `mcr.microsoft.com/playwright:v1.65.1-noble`, Node
+- `d9282eb` e2e in `mcr.microsoft.com/playwright:v1.65.1-noble`, Node
   22.23.5, no `.env`: `contract-review.spec.ts` and `triage.spec.ts`
   `77 passed`.
 
-Rebase on `develop` (`7b99bd2`, with #20, #21 and #17), 2026-12-09: the
-hashes above are the rebased ones. `30c5787` replaced `h-[75svh]`, which
-the design token rule refuses, after the full unit suite caught it:
-typecheck clean, `Tests 2347 passed (2347)`.
+Rebases on `develop` (`7b99bd2`, then `c4603d7` with #24), 2026-12-09: the
+hashes above are the rebased ones. `6d12318` replaced `h-[75svh]`, which
+the design token rule refuses, with `h-svh`; full height trapped the finger
+inside the PDF, so `926f99a` (Red, 60 to 75% of a 700 px screen with page
+left below) and `693c48a` (Green, `h-112`, 448 px) fixed it.
+
+A11 (triage notice): Red `30a5cb1` (3 tests failed: no notice, no
+"Encaminhado à gerente", no "Conferir contrato" link), Green `ef24366`
+(`Tests 2354 passed (2354)`), Refactor `f0c6d00` (one link style), e2e
+`3a808f7` (the sales manager sees "Conferir contrato").
+
+Simulated CI on `3a808f7` (clean clone, Node 22.24.0, no `.env`, inside
+`mcr.microsoft.com/playwright:v1.65.1-noble`): `format:check` clean;
+`verify` `Tests 2358 passed (2358)`, skills `16 passed, 0 failed`; `build`
+ok; `test:e2e` `292 passed`, `6 skipped` (real-API spec); "CI SIMULATION
+RESULT: PASSED".
 
 ## Related artifacts
 
