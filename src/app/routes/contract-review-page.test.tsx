@@ -10,6 +10,7 @@ import type { SessionUser } from "@/features/auth/types/session";
 import { createApiClient } from "@/shared/lib/api/create-client";
 import { createQueryClient } from "@/shared/lib/query/create-query-client";
 import { server } from "@/shared/testing/msw/server";
+import { ToastProvider } from "@/shared/ui/toast";
 
 import {
   API_URL,
@@ -53,6 +54,8 @@ beforeEach(() => {
       revokeObjectURL: vi.fn(),
     }),
   );
+  // jsdom does not scroll.
+  Element.prototype.scrollIntoView = vi.fn();
 });
 
 afterEach(() => {
@@ -106,7 +109,9 @@ function open(documentId = PALMARES_DOCUMENT, fakeTimers = false) {
   render(
     <QueryClientProvider client={createQueryClient()}>
       <SessionUserContext.Provider value={MANAGER}>
-        <RouterProvider router={router} />
+        <ToastProvider>
+          <RouterProvider router={router} />
+        </ToastProvider>
       </SessionUserContext.Provider>
     </QueryClientProvider>,
   );
@@ -116,8 +121,15 @@ function open(documentId = PALMARES_DOCUMENT, fakeTimers = false) {
   return { user, router };
 }
 
+// Each contract and amendment is a section titled outside its box.
 async function group(name: string | RegExp) {
-  return screen.findByRole("group", { name });
+  return screen.findByRole("region", { name });
+}
+
+// A save or discard error is said twice: on the page and in the bottom
+// message. Page texts are looked up in the page.
+async function inPage(text: string) {
+  return within(await screen.findByRole("main")).findByText(text);
 }
 
 function computed(scope: HTMLElement, term: string) {
@@ -148,6 +160,20 @@ describe("ContractReviewPage — review next to the PDF", () => {
     expect(
       within(customer).getByRole("link", { name: "Trocar cliente" }),
     ).toHaveAttribute("href", `/triagem?documento=${PALMARES_DOCUMENT}`);
+  });
+
+  it("titles each contract as a section with its line, above the box and not inside it", async () => {
+    answer(palmaresProposal);
+    open();
+
+    const contract = await group("Contrato CF-2026-005");
+    const title = within(contract).getByRole("heading", {
+      level: 2,
+      name: "Contrato CF-2026-005",
+    });
+    expect(contract).toHaveClass("border-t-2");
+    expect(title.closest("fieldset")).toBeNull();
+    expect(contract.querySelector("legend")).toBeNull();
   });
 
   it("fills each field with the API value and shows the document's text below it", async () => {
@@ -624,7 +650,7 @@ describe("ContractReviewPage — errors by code", () => {
     await user.click(screen.getByRole("button", { name: "Salvar" }));
 
     expect(
-      await screen.findByText("Preencha os campos obrigatórios."),
+      await inPage("Preencha os campos obrigatórios."),
     ).toBeInTheDocument();
     expect(start).toHaveAccessibleDescription(
       expect.stringContaining("Obrigatório."),
@@ -645,9 +671,7 @@ describe("ContractReviewPage — errors by code", () => {
 
     await user.click(await screen.findByRole("button", { name: "Salvar" }));
     expect(
-      await screen.findByText(
-        "O contrato CF-2025-016 deste aditivo ainda não foi salvo.",
-      ),
+      await inPage("O contrato CF-2025-016 deste aditivo ainda não foi salvo."),
     ).toBeInTheDocument();
   });
 
@@ -660,9 +684,7 @@ describe("ContractReviewPage — errors by code", () => {
 
     await user.click(await screen.findByRole("button", { name: "Salvar" }));
     expect(
-      await screen.findByText(
-        "Não é possível salvar contratos agora. Tente mais tarde.",
-      ),
+      await inPage("Não é possível salvar contratos agora. Tente mais tarde."),
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Início")).toHaveValue("2026-03-01");
     expect(screen.queryByText(ENGLISH)).not.toBeInTheDocument();
@@ -713,7 +735,7 @@ describe("ContractReviewPage — errors by code", () => {
       const { user } = open();
 
       await user.click(await screen.findByRole("button", { name: "Salvar" }));
-      expect(await screen.findByText(text)).toBeInTheDocument();
+      expect(await inPage(text)).toBeInTheDocument();
       expect(screen.queryByText(ENGLISH)).not.toBeInTheDocument();
     },
   );
@@ -724,7 +746,7 @@ describe("ContractReviewPage — errors by code", () => {
     const { user } = open();
 
     await user.click(await screen.findByRole("button", { name: "Salvar" }));
-    expect(await screen.findByText(NO_ACCESS)).toBeInTheDocument();
+    expect(await inPage(NO_ACCESS)).toBeInTheDocument();
   });
 
   it("shows a refused discard in Portuguese", async () => {
@@ -745,11 +767,59 @@ describe("ContractReviewPage — errors by code", () => {
       }),
     );
     expect(
-      await screen.findByText(
+      await inPage(
         "Este contrato já foi salvo ou descartado, ou ainda está sendo lido. Recarregue a página.",
       ),
     ).toBeInTheDocument();
   });
+
+  it.each([
+    ["save", "Não é possível salvar contratos agora. Tente mais tarde."],
+    [
+      "discard",
+      "Este contrato já foi salvo ou descartado, ou ainda está sendo lido. Recarregue a página.",
+    ],
+  ])(
+    "shows a %s error in the bottom message and takes focus and scroll to the page alert",
+    async (action, text) => {
+      const calls = answer(palmaresProposal);
+      answerSave(calls, () =>
+        HttpResponse.json(problem(503, "contracts_unavailable"), {
+          status: 503,
+        }),
+      );
+      server.use(
+        http.post(proposalUrl(PALMARES_DOCUMENT, "discard"), () =>
+          HttpResponse.json(problem(409, "proposal_not_pending"), {
+            status: 409,
+          }),
+        ),
+      );
+      const { user } = open();
+
+      if (action === "save") {
+        await user.click(await screen.findByRole("button", { name: "Salvar" }));
+      } else {
+        await user.click(
+          await screen.findByRole("button", { name: "Descartar" }),
+        );
+        await user.click(
+          within(screen.getByRole("alertdialog")).getByRole("button", {
+            name: "Descartar",
+          }),
+        );
+      }
+
+      const messages = screen.getByRole("region", { name: "Mensagens" });
+      expect(await within(messages).findByText(text)).toBeInTheDocument();
+      const alert = within(screen.getByRole("main")).getByRole("alert");
+      expect(within(alert).getByText(text)).toBeInTheDocument();
+      await waitFor(() => {
+        expect(document.activeElement).toContainElement(alert);
+      });
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+    },
+  );
 });
 
 describe("ContractReviewPage — waiting for the reading", () => {
