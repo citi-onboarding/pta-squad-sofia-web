@@ -12,6 +12,7 @@ import {
   quotaQueryOptions,
   uploadMutationOptions,
 } from "@/features/documents/queries/documents-queries";
+import { TriageResult } from "@/features/triage/components/triage-result";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { ApiError } from "@/shared/lib/api/errors";
 import { Alert } from "@/shared/ui/alert";
@@ -140,13 +141,18 @@ function TriageContent({
           {null}
         </Alert>
       ) : metadata.data && original.data ? (
-        // S3-02b: resultSlot={<TriageResult client={apiClient} documentId={documentId} />}
         <TriageLayout
           preview={
             <OriginalPreview
               file={original.data}
               filename={metadata.data.originalName}
             />
+          }
+          // S3-02b: an unreadable file already has its message, so no triage.
+          resultSlot={
+            metadata.data.readable ? (
+              <TriageResult client={apiClient} documentId={metadata.data.id} />
+            ) : undefined
           }
         />
       ) : null}
