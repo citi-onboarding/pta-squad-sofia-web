@@ -50,6 +50,16 @@ async function section() {
   return screen.findByRole("region", { name: "Para conferir" });
 }
 
+// The proposals only, not the warnings listed inside each one.
+async function proposals() {
+  const list = await within(await section()).findByRole("list", {
+    name: "Contratos para conferir",
+  });
+  return within(list)
+    .getAllByRole("listitem")
+    .filter((item) => item.parentElement === list);
+}
+
 describe("ContractsPage — Para conferir", () => {
   it("shows the oldest upload first, whatever order the API sends", async () => {
     answerQueue(() =>
@@ -57,7 +67,7 @@ describe("ContractsPage — Para conferir", () => {
     );
     open();
 
-    const items = await within(await section()).findAllByRole("listitem");
+    const items = await proposals();
     expect(items.map((item) => item.textContent)).toEqual([
       expect.stringContaining("contrato-surubim.pdf"),
       expect.stringContaining("contrato-palmares.pdf"),
@@ -68,7 +78,7 @@ describe("ContractsPage — Para conferir", () => {
     answerQueue(() => HttpResponse.json(queue([surubimQueueItem])));
     open();
 
-    const [item] = await within(await section()).findAllByRole("listitem");
+    const [item] = await proposals();
     const surubim = within(item!);
     expect(surubim.getByText("contrato-surubim.pdf")).toBeInTheDocument();
     expect(surubim.getByText("CF-2025-016")).toBeInTheDocument();

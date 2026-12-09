@@ -406,6 +406,18 @@ describe("protected pages", () => {
     EVERY_ROLE.map((role) => [role, route.path, route.roles] as const),
   );
 
+  // S3-06: the contract review shows the PDF through a blob: address.
+  beforeEach(() => {
+    vi.stubGlobal(
+      "URL",
+      Object.assign(URL, {
+        createObjectURL: () => "blob:http://localhost/1",
+        revokeObjectURL: vi.fn(),
+      }),
+    );
+    return () => vi.unstubAllGlobals();
+  });
+
   it.each(COMBINATIONS)(
     "%s on %s gets what the map says, at the same address",
     async (role, path, roles) => {

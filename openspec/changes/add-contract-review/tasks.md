@@ -5,16 +5,16 @@
 
 ## 2. Red
 
-- [ ] 2.1 The developer writes the tests first: endpoint schemas and calls (MSW), money conversion, save body, error table, queue section, review form, review page, route access
-- [ ] 2.2 Write the e2e spec with the simulated API: queue, review, save, discard, errors, axe, keyboard, 360/375/390 px without sideways scroll, seller without access
-- [ ] 2.3 Run the tests and record that they fail for the expected reason
+- [x] 2.1 The developer writes the tests first: endpoint schemas and calls (MSW), money conversion, save body, error table, queue section, review form, review page, route access
+- [x] 2.2 Write the e2e spec with the simulated API: queue, review, save, discard, errors, axe, keyboard, 360/375/390 px without sideways scroll, seller without access
+- [x] 2.3 Run the tests and record that they fail for the expected reason
 
 ## 3. Green
 
-- [ ] 3.1 Endpoints, schemas and query options in `src/features/contracts`
-- [ ] 3.2 Queue section, review form, error table and money conversion
-- [ ] 3.3 Review page in `src/app`, its route and access, the queue on `/contratos`
-- [ ] 3.4 Run the narrow tests, then unit and e2e
+- [x] 3.1 Endpoints, schemas and query options in `src/features/contracts`
+- [x] 3.2 Queue section, review form, error table and money conversion
+- [x] 3.3 Review page in `src/app`, its route and access, the queue on `/contratos`
+- [x] 3.4 Run the narrow tests, then unit and e2e
 
 ## 4. Refactor
 
