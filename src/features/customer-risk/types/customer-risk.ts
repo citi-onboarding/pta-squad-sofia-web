@@ -13,24 +13,24 @@ export const customerAtRiskSchema = z.object({
   band: riskBandSchema,
   reason: z.string(),
   reasons: z.array(z.object({ code: z.string(), text: z.string() })),
-  // A calendar day (YYYY-MM-DD).
-  lastPurchaseOn: z.string().nullable(),
+  // Calendar days (YYYY-MM-DD); a broken one shows the error state.
+  lastPurchaseOn: z.iso.date().nullable(),
   revenue12MonthsCents: z.number().int(),
-  highSince: z.string().nullable(),
+  highSince: z.iso.date().nullable(),
   // Absolute (with Z): shown as the day in Recife.
-  lastContactAt: z.string().nullable(),
+  lastContactAt: z.iso.datetime({ offset: true }).nullable(),
   lastContactBy: z.string().nullable(),
   needsContact: z.boolean(),
 });
 
 export const customersAtRiskSchema = z.object({
-  calculatedAt: z.string().nullable(),
+  calculatedAt: z.iso.datetime({ offset: true }).nullable(),
   items: z.array(customerAtRiskSchema),
 });
 
 export const recordedContactSchema = z.object({
   customerCode: z.string(),
-  contactedAt: z.string(),
+  contactedAt: z.iso.datetime({ offset: true }),
 });
 
 export type RiskBand = z.infer<typeof riskBandSchema>;

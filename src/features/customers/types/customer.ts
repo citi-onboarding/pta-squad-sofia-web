@@ -60,7 +60,7 @@ export const customerProfileSchema = z.object({
       band: z.enum(["HIGH", "MEDIUM"]),
       reasons: z.array(z.object({ code: z.string(), text: z.string() })),
       highSince: calendarDate.nullable(),
-      calculatedAt: z.string().nullable(),
+      calculatedAt: z.iso.datetime({ offset: true }).nullable(),
     })
     .nullable()
     .optional(),

@@ -1,4 +1,5 @@
-import type { RiskBand } from "../types/customer-risk";
+// The churn band of S3-07, shown in the risk list and in the customer profile.
+export type RiskBand = "HIGH" | "MEDIUM";
 
 const BANDS: Record<RiskBand, { label: string; dot: string; word: string }> = {
   HIGH: {

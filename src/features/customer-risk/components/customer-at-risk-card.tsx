@@ -4,10 +4,9 @@ import { Link } from "react-router-dom";
 import { formatCalendarDate, formatRecifeDate } from "@/shared/lib/datetime";
 import { formatCents } from "@/shared/lib/money";
 import { Button } from "@/shared/ui/button";
+import { RiskBandBadge } from "@/shared/ui/risk-band-badge";
 
 import type { CustomerAtRisk } from "../types/customer-risk";
-
-import { RiskBandBadge } from "./risk-band-badge";
 
 type CustomerAtRiskCardProps = {
   customer: CustomerAtRisk;

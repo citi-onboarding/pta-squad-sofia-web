@@ -192,6 +192,33 @@ describe("CustomersAtRiskPage", () => {
     expect(await card("Construtora Maracatu")).toBeInTheDocument();
   });
 
+  it.each([
+    ["last purchase", { lastPurchaseOn: "14/10/2026" }],
+    ["entry in HIGH", { highSince: "2026-02-30" }],
+    ["last contact", { lastContactAt: "ontem" }],
+  ])(
+    "shows the error, without breaking, when the %s is not a date",
+    async (_, broken) => {
+      open("SALES_MANAGER", "/clientes-em-risco", () =>
+        list([{ ...MARACATU, ...broken }]),
+      );
+
+      expect(
+        await screen.findByRole("button", { name: "Tentar de novo" }),
+      ).toBeInTheDocument();
+    },
+  );
+
+  it("shows the error when the calculation time is not a date", async () => {
+    open("SALES_MANAGER", "/clientes-em-risco", () =>
+      list([MARACATU], "segunda"),
+    );
+
+    expect(
+      await screen.findByRole("button", { name: "Tentar de novo" }),
+    ).toBeInTheDocument();
+  });
+
   it("filters by seller, segment, and need of contact in the address", async () => {
     const page = open();
     await card("Construtora Maracatu");

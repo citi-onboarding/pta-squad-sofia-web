@@ -72,5 +72,6 @@ Sign in as a seller or a manager and open "Clientes em risco" in the sidebar, or
 ## Implementation notes
 
 - The list is not paged; the weekly capacity keeps it small.
-- The band colors repeat in the profile section because features do not import
-  each other.
+- The band badge lives in `src/shared/ui/risk-band-badge.tsx`, next to the order
+  status badge, because both features show it and features do not import each
+  other.

@@ -675,6 +675,24 @@ describe("CustomerProfile", () => {
       expect(risk.getByText(/Calculado em 14\/12\/2026/)).toBeInTheDocument();
     });
 
+    it("shows the failure when the risk calculation time is not a date", async () => {
+      respondWith({
+        ...maracatuProfile,
+        risk: {
+          band: "HIGH",
+          reasons: [],
+          highSince: "2026-12-07",
+          calculatedAt: "segunda",
+        },
+      });
+      renderProfile();
+
+      // The profile retries once before the failure, as in the 503 case.
+      expect(
+        await screen.findByText("Ficha indisponível", {}, { timeout: 5_000 }),
+      ).toBeInTheDocument();
+    });
+
     it.each([
       ["null", { ...maracatuProfile, risk: null }],
       ["absent", maracatuProfile],
