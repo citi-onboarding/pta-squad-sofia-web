@@ -5,6 +5,7 @@ import {
   documentMetadataSchema,
   documentQuotaSchema,
 } from "../../src/features/documents/types/document";
+import { triageResultSchema } from "../../src/features/triage/types/triage";
 
 // The S3-02a document routes, as the API answers them (PR #27). The type of
 // the original comes from its first bytes, never from the name or the
@@ -16,6 +17,13 @@ export const LIMIT = 30;
 export type Refusal = { status: number; code?: string };
 // "read" and "unreadable" store the file; a refusal stores nothing.
 export type Outcome = "read" | "unreadable" | Refusal;
+// S3-02b: "found" names the customer; "options" asks the person to choose.
+export type TriageOutcome = "found" | "options" | Refusal;
+
+export const FOUND = { code: "C0042", name: "Mercado Boa Vista" };
+export const OTHER_OPTION = { code: "C0187", name: "Atacado Sertão" };
+export const TRIAGE_REASON =
+  "Contrato de fornecimento com vigência e aviso prévio.";
 
 type Stored = {
   metadata: z.infer<typeof documentMetadataSchema>;
@@ -26,6 +34,7 @@ type Stored = {
 const strictMetadata = z.strictObject(documentMetadataSchema.shape);
 const strictQuota = z.strictObject(documentQuotaSchema.shape);
 const DOCUMENT_PATH = /:3001\/api\/v1\/documents\/([^/]+)(\/file)?$/;
+const TRIAGE_PATH = /:3001\/api\/v1\/documents\/([^/]+)\/(triage|customer)$/;
 
 // Text the screen must never show: the API speaks English.
 export const ENGLISH_DETAIL = "An English detail the screen must never show.";
@@ -91,6 +100,8 @@ export class SimulatedDocuments {
   readonly outcomes: Outcome[] = [];
   readonly calls: string[] = [];
   readonly uploads: FilePart[] = [];
+  // What the next triages answer, in order; then "found".
+  readonly triageOutcomes: TriageOutcome[] = [];
   usedToday = 2;
   quotaFails = false;
   private readonly stored = new Map<string, Stored>();
@@ -102,6 +113,7 @@ export class SimulatedDocuments {
   async start() {
     // The last route registered is tried first: /quota before /:id.
     await this.page.route(DOCUMENT_PATH, (route) => this.read(route));
+    await this.page.route(TRIAGE_PATH, (route) => this.triage(route));
     await this.page.route(/:3001\/api\/v1\/documents$/, (route) =>
       this.upload(route),
     );
@@ -178,6 +190,62 @@ export class SimulatedDocuments {
       return route.fulfill({ contentType: document.type, body: document.body });
     }
     return route.fulfill({ json: strictMetadata.parse(document.metadata) });
+  }
+
+  // The S3-02b POST /documents/:id/triage and /customer, as API PR #28 answers.
+  private triage(route: Route) {
+    const request = route.request();
+    if (request.method() !== "POST") return route.fallback();
+    const [, id = "", action] = request.url().match(TRIAGE_PATH) ?? [];
+    const documentId = decodeURIComponent(id);
+    this.calls.push(`POST ${action}`);
+    if (!this.stored.has(documentId)) {
+      return problem(route, { status: 404, code: "document_not_found" });
+    }
+    const customer = (option: { code: string; name: string }) => ({
+      ...option,
+      outsidePortfolio: false,
+    });
+    const answer = (fields: {
+      customer: ReturnType<typeof customer> | null;
+      candidates: ReturnType<typeof customer>[];
+    }) =>
+      route.fulfill({
+        json: triageResultSchema.parse({
+          documentId,
+          runId: "00000000-0000-4000-9000-000000000001",
+          documentType: "CONTRACT",
+          reason: TRIAGE_REASON,
+          observations: [],
+          steps: [
+            { tool: "buscar_cnpj", summary: "Achou o CNPJ.", refused: false },
+            { tool: "responder", summary: "Respondeu.", refused: false },
+          ],
+          costUsd: 0.001,
+          ...fields,
+        }),
+      });
+    if (action === "customer") {
+      const code = (request.postDataJSON() as { customerCode?: string })
+        .customerCode;
+      const chosen = [FOUND, OTHER_OPTION].find((c) => c.code === code);
+      if (!chosen) {
+        return problem(route, {
+          status: 422,
+          code: "customer_not_a_candidate",
+        });
+      }
+      return answer({ customer: customer(chosen), candidates: [] });
+    }
+    const outcome = this.triageOutcomes.shift() ?? "found";
+    if (typeof outcome === "object") return problem(route, outcome);
+    if (outcome === "options") {
+      return answer({
+        customer: null,
+        candidates: [customer(FOUND), customer(OTHER_OPTION)],
+      });
+    }
+    return answer({ customer: customer(FOUND), candidates: [] });
   }
 
   private store(
