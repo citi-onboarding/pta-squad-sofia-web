@@ -933,8 +933,8 @@ describe("blocked orders summary", () => {
     {
       action: "reopening the home",
       returnToHome: async (router: ReturnType<typeof open>["router"]) => {
-        await act(() => router.navigate("/painel"));
-        expect(screen.getByText(`${NOT_AVAILABLE}.`)).toBeInTheDocument();
+        await act(() => router.navigate("/sem-acesso"));
+        expect(await heading(NO_ACCESS)).toBeInTheDocument();
         await act(() => router.navigate("/"));
       },
     },

@@ -327,7 +327,7 @@ describe("top strip", () => {
 
   it.each<[Role, string[][]]>([
     ["SELLER", [RISK]],
-    ["SALES_MANAGER", [RISK]],
+    ["SALES_MANAGER", [DASHBOARD, OVERDUE, RISK]],
     ["FINANCE", []],
   ])(
     "offers %s in the account the menu items outside the tab bar",
