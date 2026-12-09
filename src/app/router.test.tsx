@@ -11,6 +11,8 @@ import { createQueryClient } from "@/shared/lib/query/create-query-client";
 import { server } from "@/shared/testing/msw/server";
 import { ToastProvider } from "@/shared/ui/toast";
 
+import { palmaresProposal as PALMARES_PROPOSAL } from "@/features/contracts/__tests__/proposal-fixtures";
+
 import { createPortalSession } from "./portal-session";
 import { EVERY_ROLE, routeAccess } from "./route-access";
 import { createRoutes } from "./router";
@@ -213,7 +215,10 @@ const ORDER_DRAFT = {
 };
 
 const concrete = (path: string) =>
-  path.replace(":code", "C0001").replace(":id", "42");
+  path
+    .replace(":code", "C0001")
+    .replace(":documentId", "doc-1")
+    .replace(":id", "42");
 
 beforeEach(() => {
   // The opening of S2-X1 has its own tests; these start without it.
@@ -409,6 +414,7 @@ describe("protected pages", () => {
         "/sem-acesso": NO_ACCESS,
         "/painel": "Painel",
         "/contratos": "Contratos",
+        "/contratos/conferir/:documentId": "Conferir contrato",
         "/clientes": "Clientes",
         "/clientes/:code": "Construtora Maracatu Ltda",
         "/pedidos/novo": "Para qual cliente?",
@@ -437,6 +443,14 @@ describe("protected pages", () => {
         ),
         http.get(`${API_URL}/api/v1/contracts`, () =>
           HttpResponse.json({ items: [] }),
+        ),
+        http.get(`${API_URL}/api/v1/contract-proposals/doc-1`, () =>
+          HttpResponse.json(PALMARES_PROPOSAL),
+        ),
+        http.get(`${API_URL}/api/v1/documents/doc-1/file`, () =>
+          HttpResponse.arrayBuffer(new Uint8Array([37, 80, 68, 70]).buffer, {
+            headers: { "Content-Type": "application/pdf" },
+          }),
         ),
       );
       const address = concrete(path);
@@ -717,6 +731,27 @@ describe("home and reserved pages", () => {
       expect(home.getByText(label)).toBeInTheDocument();
       expect(home.getByText(text)).toBeInTheDocument();
       expect(await home.findByText("API online")).toBeInTheDocument();
+    },
+  );
+
+  // S3-06: the review is the sales manager's; nobody else reaches its routes.
+  it.each<Role>(["SELLER", "FINANCE", "ADMIN"])(
+    "%s on the contract review gets no access and no proposal call",
+    async (role) => {
+      const proposalCalls: string[] = [];
+      server.events.on("request:start", ({ request }) => {
+        if (request.url.includes("/api/v1/contract-proposals")) {
+          proposalCalls.push(request.url);
+        }
+      });
+      try {
+        await openAs(role, "/contratos/conferir/doc-1");
+
+        expect(await heading(NO_ACCESS)).toBeInTheDocument();
+        expect(proposalCalls).toEqual([]);
+      } finally {
+        server.events.removeAllListeners("request:start");
+      }
     },
   );
 

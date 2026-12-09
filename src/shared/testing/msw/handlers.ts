@@ -7,4 +7,8 @@ export const handlers: HttpHandler[] = [
   http.get("*/api/v1/erp-sync/status", () =>
     HttpResponse.json({ lastSuccessfulSyncAt: null }),
   ),
+  // S3-06: /contratos also reads the review queue; empty unless a test says.
+  http.get("*/api/v1/contract-proposals", () =>
+    HttpResponse.json({ items: [] }),
+  ),
 ];
