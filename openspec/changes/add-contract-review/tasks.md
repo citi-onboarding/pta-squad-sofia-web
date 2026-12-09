@@ -22,8 +22,8 @@
 
 ## 5. Consolidation
 
-- [ ] 5.1 `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, `pnpm test:e2e`
+- [x] 5.1 `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, `pnpm test:e2e`
 - [ ] 5.2 CI simulation once on the final commit (clean clone, no `.env`, Playwright Docker image)
-- [ ] 5.3 `docs/changes/add-contract-review.md` from the template; ADR decision
+- [x] 5.3 `docs/changes/add-contract-review.md` from the template; ADR decision
 - [ ] 5.4 Pending: triage notices ("Encaminhado à gerente", "Conferir contrato") once the S3-02b Web screen is on `develop`
 - [ ] 5.5 Real-API test plan for the task owner
