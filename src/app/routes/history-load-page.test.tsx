@@ -204,6 +204,29 @@ describe("HistoryLoadPage", () => {
     expect(screen.queryByText(/^Mostrando as/)).not.toBeInTheDocument();
   });
 
+  it("says how the line number counts", async () => {
+    open();
+
+    expect(
+      await screen.findByText(
+        "A linha conta a partir da primeira depois do cabeçalho.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("says when the rows of a file were all left out by the cut", async () => {
+    const report = historyLoad();
+    report.files[2] = { ...report.files[2]!, rows: 700, discarded: 699 };
+    report.rows = report.rows.filter((row) => row.file !== TITLES);
+    open(report);
+
+    expect(
+      within(await block(TITLES)).getByText(
+        "As linhas deste arquivo ficaram fora das 500 primeiras.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("shows the command when the load never ran", async () => {
     answer(() => HttpResponse.json({ status: 404 }, { status: 404 }));
     open(null);
