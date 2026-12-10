@@ -4,7 +4,7 @@ import { ApiContractError, ApiError } from "@/shared/lib/api/errors";
 
 import { listAuditEvents } from "../api/audit-events";
 import { listErpSellers } from "../api/erp-sellers";
-import { problemMessage } from "../api/problem-message";
+import { problemMessage } from "@/shared/lib/api/problem-message";
 import {
   createUser,
   listUsers,

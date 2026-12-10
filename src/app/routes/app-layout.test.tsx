@@ -315,9 +315,9 @@ describe("top strip", () => {
   });
 
   it.each<[Role, string[][]]>([
-    ["SELLER", [RISK]],
-    ["SALES_MANAGER", [RISK]],
-    ["FINANCE", []],
+    ["SELLER", [RISK, CHANGE_PASSWORD]],
+    ["SALES_MANAGER", [RISK, CHANGE_PASSWORD]],
+    ["FINANCE", [CHANGE_PASSWORD]],
   ])(
     "offers %s in the account the menu items outside the tab bar",
     async (role, items) => {
@@ -460,7 +460,8 @@ describe("pending password change", () => {
 
     await userEvent.click(account());
 
-    expect(screen.getByRole("link", { name: "Trocar senha" })).toHaveAttribute(
+    const panel = within(await screen.findByRole("dialog"));
+    expect(panel.getByRole("link", { name: "Trocar senha" })).toHaveAttribute(
       "href",
       "/trocar-senha",
     );

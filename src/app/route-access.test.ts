@@ -152,7 +152,14 @@ describe("menu", () => {
       ],
       null,
     ],
-    ["ADMIN", [], null],
+    [
+      "ADMIN",
+      [
+        { path: "/usuarios", label: "Usuários" },
+        { path: "/auditoria", label: "Auditoria" },
+      ],
+      null,
+    ],
   ] as const)("offers %s only the ready screens", (role, items, newOrder) => {
     expect(menuFor(role)).toEqual(items);
     expect(newOrderFor(role)).toEqual(newOrder);
