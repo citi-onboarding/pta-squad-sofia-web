@@ -37,7 +37,8 @@ change of the same name.
 - "Trocar senha" is offered in the account area (sidebar foot and phone account
   menu), not in the main menu, so it does not change the order the other roles
   already have. The new `account` kind of menu item and `accountFor` carry it.
-- The administrator menu order is Usuários, (S3-09 items), Auditoria.
+- The administrator menu order is Início (S3-09), Usuários, Carga do histórico and
+  Sincronização com o ERP (S3-09), Auditoria; five tabs on a phone.
 - The ERP seller is chosen from `GET /api/v1/admin/erp-sellers`; a seller used by
   another account is disabled in the list.
 - The e2e simulated API gained `mustChangePassword`, `/auth/me`, and
@@ -70,17 +71,23 @@ change of the same name.
 
 ## Validations executed
 
-- `pnpm exec openspec validate add-user-administration --strict` (`pnpm
-spec:validate`): 18 passed, 0 failed.
-- `pnpm typecheck`: no error.
-- `pnpm verify`: 121 test files, 2650 tests passed; `skills:check` ok.
-- `pnpm test:coverage`: see the pull request for the final numbers (the run is
-  sensitive to a loaded machine: timing tests of other screens may time out).
+After merging `feat/s3-09-admin-telas` (administrator menu: Início, Usuários, Carga do
+histórico, Sincronização com o ERP, Auditoria):
+
+- `pnpm verify`: 130 test files, 2862 tests passed; `spec:validate` 19 passed, 0
+  failed (`openspec validate add-user-administration --strict` included);
+  `skills:check` ok; typecheck and lint clean.
+- `pnpm test:coverage --maxWorkers=3`: 130 files, 2862 tests passed; statements
+  96.68%, branches 91.73%, functions 96.85%, lines 97.49%. With every core busy the
+  default run can time out in typing-heavy tests of other screens; they pass alone.
 - `pnpm build`: built.
-- `pnpm test:e2e`: 254 passed, 6 skipped, 0 failed, including
-  `e2e/user-administration.spec.ts` with axe on the three screens.
+- `pnpm test:e2e`: 344 passed, 6 skipped, 2 failed, both from the merge (the
+  administrator tabs and sidebar list); fixed, and `e2e/admin.spec.ts` and
+  `e2e/user-administration.spec.ts` rerun with 30 passed, 0 failed, axe on the three
+  screens included.
 - `pnpm format:check` reports every file on this Windows checkout (CRLF from
   `autocrlf`); the files of the change pass `prettier --check --end-of-line auto`.
+  To be confirmed on the Linux CI.
 
 ## Related artifacts
 

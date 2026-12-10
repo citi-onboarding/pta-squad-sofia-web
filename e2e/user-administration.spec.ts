@@ -55,7 +55,7 @@ function callsOutsideFreeRoutes(api: SimulatedApi) {
 }
 
 test.describe("Usuários", () => {
-  test("lists the accounts and offers Usuários, Auditoria and Trocar senha", async ({
+  test("lists the accounts and offers the administrator menu and Trocar senha", async ({
     page,
   }) => {
     await openAs(page, "ADMIN");
@@ -67,11 +67,18 @@ test.describe("Usuários", () => {
       page.getByRole("row", { name: /Patrícia Lins/ }),
     ).toContainText("Vendedor");
     const side = page.getByRole("complementary");
-    await expect(side.getByRole("link")).toHaveText([
+    await expect(
+      side.getByRole("navigation", { name: "Menu" }).getByRole("link"),
+    ).toHaveText([
+      "Início",
       "Usuários",
+      "Carga do histórico",
+      "Sincronização com o ERP",
       "Auditoria",
-      "Trocar senha",
     ]);
+    await expect(
+      side.getByRole("link", { name: "Trocar senha" }),
+    ).toBeVisible();
     await expectNoViolations(page);
   });
 
