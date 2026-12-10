@@ -29,6 +29,9 @@ export interface TriageResultProps {
   // S3-06 (A11): shown at the end of the block when the document is a
   // contract. The page fills it by role; the triage does not know contracts.
   contractNotice?: ReactNode;
+  // S3-06 (B4): the sales manager may choose any customer of a contract.
+  canChooseAnyOnContract?: boolean;
+  onCustomerChosen?: () => void;
 }
 
 // Every text from the API goes in as React text, never as HTML.

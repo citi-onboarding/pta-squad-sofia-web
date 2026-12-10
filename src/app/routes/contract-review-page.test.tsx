@@ -33,6 +33,7 @@ import { SessionUserContext } from "../session-user";
 
 import { ContractReviewPage } from "./contract-review-page";
 import { ContractsPage } from "./contracts-page";
+import { TriagePage } from "./triage-page";
 
 // Spec: contracts — "Review a proposal next to its PDF", "Save and discard a
 // proposal" and "Review errors by code". MSW only answers HTTP; the page,
@@ -102,7 +103,7 @@ function open(documentId = PALMARES_DOCUMENT, fakeTimers = false) {
         element: <ContractReviewPage apiClient={apiClient} />,
       },
       { path: "/contratos", element: <ContractsPage apiClient={apiClient} /> },
-      { path: "/triagem", element: <p>Triagem aberta</p> },
+      { path: "/triagem", element: <TriagePage apiClient={apiClient} /> },
     ],
     { initialEntries: [`/contratos/conferir/${documentId}`] },
   );
@@ -119,6 +120,65 @@ function open(documentId = PALMARES_DOCUMENT, fakeTimers = false) {
     ? userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     : userEvent.setup();
   return { user, router };
+}
+
+// /triagem for the same document: a contract whose customer is outside the
+// uploader's portfolio, which only the sales manager may choose (B4).
+function answerTriage() {
+  const outside = {
+    code: "C0187",
+    name: "Atacado Sertão",
+    outsidePortfolio: true,
+  };
+  const triage = {
+    documentId: PALMARES_DOCUMENT,
+    runId: "r-1",
+    documentType: "CONTRACT",
+    reason: "Contrato de fornecimento.",
+    customer: outside,
+    candidates: [],
+    observations: [],
+    steps: [],
+    costUsd: 0.001,
+  };
+  const documents = `${API_URL}/api/v1/documents`;
+  const chosen: unknown[] = [];
+  server.use(
+    http.get(`${documents}/quota`, () =>
+      HttpResponse.json({ limit: 30, usedToday: 0 }),
+    ),
+    http.get(`${documents}/${PALMARES_DOCUMENT}`, () =>
+      HttpResponse.json({
+        id: PALMARES_DOCUMENT,
+        status: "READ",
+        originalName: "contrato-palmares.pdf",
+        sizeBytes: 5,
+        pageCount: 1,
+        readable: true,
+        uploadedAt: "2026-12-07T13:00:00.000Z",
+        readAt: "2026-12-07T13:00:11.000Z",
+      }),
+    ),
+    http.post(`${documents}/${PALMARES_DOCUMENT}/triage`, () =>
+      HttpResponse.json(triage),
+    ),
+    http.post(
+      `${documents}/${PALMARES_DOCUMENT}/customer`,
+      async ({ request }) => {
+        chosen.push(await request.json());
+        server.use(
+          http.get(proposalUrl(PALMARES_DOCUMENT), () =>
+            HttpResponse.json({
+              ...palmaresProposal,
+              customer: { code: outside.code, name: outside.name },
+            }),
+          ),
+        );
+        return HttpResponse.json(triage);
+      },
+    ),
+  );
+  return chosen;
 }
 
 // Each contract and amendment is a section titled outside its box.
@@ -140,7 +200,8 @@ function computed(scope: HTMLElement, term: string) {
 describe("ContractReviewPage — review next to the PDF", () => {
   it("shows the title, the file name, the PDF and the customer read only", async () => {
     answer(palmaresProposal);
-    open();
+    const chosen = answerTriage();
+    const { user } = open();
 
     expect(
       await screen.findByRole("heading", {
@@ -157,9 +218,16 @@ describe("ContractReviewPage — review next to the PDF", () => {
     ).toBeInTheDocument();
     expect(within(customer).getByText("C0107")).toBeInTheDocument();
     expect(within(customer).queryByRole("textbox")).not.toBeInTheDocument();
-    expect(
+    await user.click(
       within(customer).getByRole("link", { name: "Trocar cliente" }),
-    ).toHaveAttribute("href", `/triagem?documento=${PALMARES_DOCUMENT}`);
+    );
+    await user.click(await screen.findByRole("button", { name: "É este" }));
+    await user.click(
+      await screen.findByRole("link", { name: "Conferir contrato" }),
+    );
+
+    expect(chosen).toEqual([{ customerCode: "C0187" }]);
+    expect(await screen.findByText("Atacado Sertão")).toBeInTheDocument();
   });
 
   it("titles each contract as a section with its line, above the box and not inside it", async () => {
@@ -690,8 +758,9 @@ describe("ContractReviewPage — errors by code", () => {
     expect(screen.queryByText(ENGLISH)).not.toBeInTheDocument();
   });
 
-  it("offers Trocar cliente when the customer is missing", async () => {
-    const calls = answer(palmaresProposal);
+  it("offers Trocar cliente when the customer is missing, and saves after the choice", async () => {
+    const calls = answer({ ...palmaresProposal, customer: null });
+    const chosen = answerTriage();
     answerSave(calls, () =>
       HttpResponse.json(problem(409, "proposal_customer_missing"), {
         status: 409,
@@ -708,9 +777,22 @@ describe("ContractReviewPage — errors by code", () => {
         "Escolha o cliente do documento antes de salvar.",
       ),
     ).toBeInTheDocument();
-    expect(
+    await user.click(
       within(alert).getByRole("link", { name: "Trocar cliente" }),
-    ).toHaveAttribute("href", `/triagem?documento=${PALMARES_DOCUMENT}`);
+    );
+    await user.click(await screen.findByRole("button", { name: "É este" }));
+    await user.click(
+      await screen.findByRole("link", { name: "Conferir contrato" }),
+    );
+    expect(chosen).toEqual([{ customerCode: "C0187" }]);
+    expect(await screen.findByText("Atacado Sertão")).toBeInTheDocument();
+    answerSave(calls);
+    await user.click(screen.getByRole("button", { name: "Salvar" }));
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Contratos" }),
+    ).toBeInTheDocument();
+    expect(calls.save).toHaveLength(2);
   });
 
   it.each([

@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test";
 
 import {
   PALMARES_DOCUMENT,
+  palmaresProposal,
   SURUBIM_DOCUMENT,
 } from "../src/features/contracts/__tests__/proposal-fixtures";
 
@@ -56,6 +57,61 @@ async function expectNoViolations(page: Page) {
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();
   expect(violations).toEqual([]);
+}
+
+// /triagem for the Palmares contract: the customer found is outside the
+// uploader's portfolio, and the save is refused until it is chosen.
+async function simulateContractTriage(
+  page: Page,
+  proposals: SimulatedContractProposals,
+) {
+  const outside = { code: "C0187", name: "Atacado Sertão" };
+  const triage = {
+    documentId: PALMARES_DOCUMENT,
+    runId: "00000000-0000-4000-9000-000000000001",
+    documentType: "CONTRACT",
+    reason: "Contrato de fornecimento.",
+    customer: { ...outside, outsidePortfolio: true },
+    candidates: [],
+    observations: [],
+    steps: [],
+    costUsd: 0.001,
+  };
+  const chosen: unknown[] = [];
+  const documents = `/api/v1/documents/${PALMARES_DOCUMENT}`;
+  await page.route(/:3001\/api\/v1\/documents\/quota$/, (route) =>
+    route.fulfill({ json: { limit: 30, usedToday: 0 } }),
+  );
+  await page.route(`**${documents}`, (route) =>
+    route.fulfill({
+      json: {
+        id: PALMARES_DOCUMENT,
+        status: "READ",
+        originalName: "contrato-palmares.pdf",
+        sizeBytes: 5,
+        pageCount: 1,
+        readable: true,
+        uploadedAt: "2026-12-07T13:00:00.000Z",
+        readAt: "2026-12-07T13:00:11.000Z",
+      },
+    }),
+  );
+  await page.route(`**${documents}/triage`, (route) =>
+    route.fulfill({ json: triage }),
+  );
+  await page.route(`**${documents}/customer`, (route) => {
+    if (route.request().method() === "OPTIONS") {
+      return route.fulfill({ status: 204 });
+    }
+    chosen.push(route.request().postDataJSON());
+    proposals.proposals.set(PALMARES_DOCUMENT, {
+      ...palmaresProposal,
+      customer: outside,
+    } as unknown as typeof palmaresProposal);
+    proposals.saveAnswer = "saved";
+    return route.fulfill({ json: triage });
+  });
+  return chosen;
 }
 
 const queue = (page: Page) =>
@@ -117,9 +173,6 @@ test.describe("review", () => {
       contract.getByText("Trecho: vigência a partir de 1º de março de 2026"),
     ).toBeVisible();
     await expect(contract.getByText("30/12/2026")).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: "Trocar cliente" }),
-    ).toHaveAttribute("href", `/triagem?documento=${PALMARES_DOCUMENT}`);
     await expectNoViolations(page);
   });
 
@@ -191,6 +244,47 @@ test.describe("review", () => {
         .getByLabel("Fim"),
     ).toHaveValue("2027-05-15");
     await expectNoViolations(page);
+  });
+
+  test("changes the customer outside the portfolio on /triagem and then saves (B4)", async ({
+    page,
+  }) => {
+    const proposals = await openAs(page, "SALES_MANAGER", {
+      path: REVIEW,
+      prepare: (simulated) => {
+        simulated.proposals.set(PALMARES_DOCUMENT, {
+          ...palmaresProposal,
+          customer: null,
+        } as unknown as typeof palmaresProposal);
+        simulated.saveAnswer = {
+          status: 409,
+          code: "proposal_customer_missing",
+        };
+      },
+    });
+    const chosen = await simulateContractTriage(page, proposals);
+
+    await page.getByRole("button", { name: "Salvar" }).click();
+    await page
+      .getByRole("main")
+      .getByRole("alert")
+      .getByRole("link", { name: "Trocar cliente" })
+      .click();
+    await expect(page).toHaveURL(
+      new RegExp(`/triagem\\?documento=${PALMARES_DOCUMENT}$`),
+    );
+    const result = page.getByRole("region", { name: "Resultado" });
+    await expect(result.getByText("Atacado Sertão · C0187")).toBeVisible();
+    await expectNoViolations(page);
+    await result.getByRole("button", { name: "É este" }).click();
+    await result.getByRole("link", { name: "Conferir contrato" }).click();
+
+    await expect(page.getByRole("region", { name: "Cliente" })).toContainText(
+      "Atacado Sertão",
+    );
+    await page.getByRole("button", { name: "Salvar" }).click();
+    await expect(page.getByText("Contrato salvo.")).toBeVisible();
+    expect(chosen).toEqual([{ customerCode: "C0187" }]);
   });
 
   test("discards after confirming, by keyboard", async ({ page }) => {
