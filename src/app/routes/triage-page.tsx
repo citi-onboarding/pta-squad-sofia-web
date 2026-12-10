@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { OriginalPreview } from "@/features/documents/components/original-preview";
 import { ReadingState } from "@/features/documents/components/reading-state";
@@ -12,6 +12,8 @@ import {
   quotaQueryOptions,
   uploadMutationOptions,
 } from "@/features/documents/queries/documents-queries";
+import { ProductSearch } from "@/features/orders/components/product-search";
+import { OrderReview } from "@/features/triage/components/order-review";
 import { TriageResult } from "@/features/triage/components/triage-result";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { ApiError } from "@/shared/lib/api/errors";
@@ -26,6 +28,8 @@ import type { SessionUser } from "@/features/auth/types/session";
 import { NoAccessPage } from "./no-access-page";
 
 const DOCUMENT_PARAM = "documento";
+const orderHref = (orderId: string) =>
+  `/pedidos/${encodeURIComponent(orderId)}`;
 // The task owner's texts where the card has none (2026-12-07).
 const NOT_FOUND = "Documento não encontrado.";
 const CANNOT_OPEN = "Não foi possível abrir o documento. Tente de novo.";
@@ -76,6 +80,7 @@ function TriageContent({
   role,
 }: TriagePageProps & { userId: string; role: SessionUser["role"] }) {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const documentId = params.get(DOCUMENT_PARAM) ?? "";
   const keys = documentQueryKeys(userId);
@@ -168,6 +173,19 @@ function TriageContent({
                     queryKey: ["contracts"],
                   })
                 }
+                // S3-05: the proposed order, with the product search of
+                // `orders` for the lines to review.
+                renderOrderReview={() => (
+                  <OrderReview
+                    client={apiClient}
+                    documentId={metadata.data.id}
+                    renderProductChooser={(onChoose) => (
+                      <ProductSearch client={apiClient} onInclude={onChoose} />
+                    )}
+                    onConfirmed={(orderId) => void navigate(orderHref(orderId))}
+                    orderHref={orderHref}
+                  />
+                )}
               />
             ) : undefined
           }

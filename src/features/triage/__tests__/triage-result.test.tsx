@@ -62,6 +62,7 @@ function renderBlock(
     canChooseAnyOnContract?: boolean;
     onCustomerChosen?: () => void;
   } = {},
+  renderOrderReview?: () => ReactNode,
 ) {
   const client = createApiClient({ baseUrl: API_URL });
   const queryClient = createQueryClient();
@@ -72,6 +73,7 @@ function renderBlock(
         documentId="d-1"
         contractNotice={contractNotice}
         {...manager}
+        renderOrderReview={renderOrderReview}
       />
     </QueryClientProvider>,
   );
@@ -474,5 +476,36 @@ describe("TriageResult", () => {
     expect(
       screen.queryByRole("button", { name: "É este" }),
     ).not.toBeInTheDocument();
+  });
+
+  describe("order review slot", () => {
+    const review = () => <p>Revisão do pedido</p>;
+
+    it("shows the order review of an order with its customer", async () => {
+      server.use(http.post(triagePath, () => HttpResponse.json(result())));
+      renderBlock(undefined, {}, review);
+
+      expect(await screen.findByText("Revisão do pedido")).toBeInTheDocument();
+    });
+
+    it.each([
+      ["a contract", { documentType: "CONTRACT" }],
+      [
+        "an order without a customer",
+        { customer: null, candidates: [boaVista, sertao] },
+      ],
+      [
+        "an order of another portfolio",
+        { customer: { ...boaVista, outsidePortfolio: true } },
+      ],
+    ])("does not show it for %s", async (_name, overrides) => {
+      server.use(
+        http.post(triagePath, () => HttpResponse.json(result(overrides))),
+      );
+      renderBlock(undefined, {}, review);
+
+      await screen.findByText("Pedido de compra com itens e quantidades.");
+      expect(screen.queryByText("Revisão do pedido")).toBeNull();
+    });
   });
 });

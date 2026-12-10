@@ -111,6 +111,7 @@ function open({
   document = () => json(metadata()),
   file = () => original(),
   triage = () => json(triageResult()),
+  proposal = () => json({}, 404),
 }: {
   address?: string;
   user?: SessionUser;
@@ -119,6 +120,7 @@ function open({
   document?: Handler;
   file?: Handler;
   triage?: Handler;
+  proposal?: Handler;
 } = {}) {
   const calls = {
     quota: 0,
@@ -143,6 +145,9 @@ function open({
         calls.triage.push(pathname);
         return triage(request);
       }
+      if (pathname.startsWith("/api/v1/order-proposals/")) {
+        return proposal(request);
+      }
       if (pathname.endsWith("/file")) {
         calls.file += 1;
         return file(request);
@@ -154,7 +159,10 @@ function open({
   const apiClient = createApiClient({ baseUrl: API_URL, fetch: fetchMock });
   const queryClient = createQueryClient();
   const router = createMemoryRouter(
-    [{ path: "/triagem", element: <TriagePage apiClient={apiClient} /> }],
+    [
+      { path: "/triagem", element: <TriagePage apiClient={apiClient} /> },
+      { path: "/pedidos/:id", element: <p>Pedido aberto</p> },
+    ],
     { initialEntries: [address] },
   );
   const view = render(
@@ -459,6 +467,83 @@ describe("reload", () => {
 
     expect(await screen.findByText("Documento não encontrado.")).toBeVisible();
     expect(screen.queryByTitle("Prévia de contrato-palmares.pdf")).toBeNull();
+  });
+
+  describe("order review on /triagem", () => {
+    const readyProposal = {
+      documentId: DOCUMENT_ID,
+      status: "READY",
+      document: {
+        originalName: "pedido.pdf",
+        uploadedAt: "2026-12-09T10:00:00.000Z",
+        uploadedBy: { name: "Patrícia", role: "SELLER" },
+      },
+      customer: {
+        code: "C0042",
+        name: "Mercado Boa Vista",
+        status: "ATIVO",
+        outsidePortfolio: false,
+      },
+      lines: [
+        {
+          sourceLines: [0],
+          texts: ["50 interruptor simples"],
+          excerpts: ["50 interruptor simples"],
+          product: {
+            code: "P00049",
+            description: "Interruptor simples 10A",
+            unit: "UN",
+            priceCents: 850,
+            active: true,
+          },
+          quantity: 50,
+          unit: "UN",
+          review: null,
+          sumToConfirm: false,
+          alerts: [],
+        },
+      ],
+      alerts: [],
+      observations: [],
+      totalCents: 42_500,
+      orderId: null,
+    };
+
+    it("shows the proposed order of an order and opens the created draft", async () => {
+      const user = userEvent.setup();
+      const { router } = open({
+        address: `/triagem?documento=${DOCUMENT_ID}`,
+        triage: () => json({ ...triageResult(), documentType: "ORDER" }),
+        proposal: (request) =>
+          request.method === "POST"
+            ? json({ ...readyProposal, status: "CONFIRMED", orderId: "o-1" })
+            : json(readyProposal),
+      });
+
+      expect(
+        await screen.findByText("No documento: 50 interruptor simples"),
+      ).toBeVisible();
+      await user.click(
+        screen.getByRole("button", { name: "Criar rascunho e abrir o pedido" }),
+      );
+
+      expect(await screen.findByText("Pedido aberto")).toBeVisible();
+      expect(router.state.location.pathname).toBe("/pedidos/o-1");
+    });
+
+    it("does not read an order proposal for a contract", async () => {
+      let proposalReads = 0;
+      open({
+        address: `/triagem?documento=${DOCUMENT_ID}`,
+        proposal: () => {
+          proposalReads += 1;
+          return json(readyProposal);
+        },
+      });
+
+      expect(await screen.findByText(TRIAGE_REASON)).toBeVisible();
+      expect(proposalReads).toBe(0);
+    });
   });
 });
 

@@ -5,6 +5,7 @@ import {
   documentMetadataSchema,
   documentQuotaSchema,
 } from "../../src/features/documents/types/document";
+import { orderProposalSchema } from "../../src/features/triage/types/order-proposal";
 import { triageResultSchema } from "../../src/features/triage/types/triage";
 
 // The S3-02a document routes, as the API answers them (PR #27). The type of
@@ -36,6 +37,66 @@ const strictQuota = z.strictObject(documentQuotaSchema.shape);
 const strictTriage = z.strictObject(triageResultSchema.shape);
 const DOCUMENT_PATH = /:3001\/api\/v1\/documents\/([^/]+)(\/file)?$/;
 const TRIAGE_PATH = /:3001\/api\/v1\/documents\/([^/]+)\/(triage|customer)$/;
+const ORDER_PROPOSAL_PATH =
+  /:3001\/api\/v1\/order-proposals\/([^/]+)(?:\/(extraction|confirm))?$/;
+export const ORDER_ID = "00000000-0000-4000-a000-000000000001";
+
+// S3-05: the proposal of an order, as API PR #38 answers: one line ready and
+// one 750V cable that does not close a 100 m roll.
+function orderProposal(documentId: string) {
+  const line = {
+    sourceLines: [0],
+    texts: ["50 interruptor simples"],
+    excerpts: ["50 interruptor simples"],
+    product: {
+      code: "P00049",
+      description: "Interruptor simples 10A",
+      unit: "UN",
+      priceCents: 850,
+      active: true,
+    },
+    quantity: 50,
+    unit: "UN",
+    review: null,
+    sumToConfirm: false,
+    alerts: ["PRICE_DIFFERS"],
+  };
+  return {
+    documentId,
+    status: "READY",
+    document: {
+      originalName: "pedido.pdf",
+      uploadedAt: "2026-12-07T13:00:00.000Z",
+      uploadedBy: { name: "Patrícia", role: "SELLER" },
+    },
+    customer: { ...FOUND, status: "ATIVO", outsidePortfolio: false },
+    lines: [
+      line,
+      {
+        ...line,
+        sourceLines: [1],
+        texts: ["150 m cabo flexível 2,5mm"],
+        excerpts: ["150 m cabo flexível 2,5mm"],
+        product: {
+          code: "P00003",
+          description: "Cabo flexível 750V 2,5mm rolo 100m",
+          unit: "RL",
+          priceCents: 18_900,
+          active: true,
+        },
+        quantity: null,
+        unit: "M",
+        review: "ROLL_NOT_CLOSED",
+        alerts: [],
+      },
+    ],
+    alerts: [],
+    observations: [{ text: "Entregar pela manhã", fromDocument: true }],
+    totalCents: 42_500,
+    orderId: null,
+  };
+}
+const strictProposal = z.strictObject(orderProposalSchema.shape);
 
 // Text the screen must never show: the API speaks English.
 export const ENGLISH_DETAIL = "An English detail the screen must never show.";
@@ -104,6 +165,10 @@ export class SimulatedDocuments {
   // What the next triages answer, in order; then "found".
   readonly triageOutcomes: TriageOutcome[] = [];
   usedToday = 2;
+  // The type the triage answers (S3-05 adds orders).
+  triageType: "CONTRACT" | "ORDER" = "CONTRACT";
+  // The bodies of the order confirmations, in order.
+  readonly confirmations: unknown[] = [];
   quotaFails = false;
   private readonly stored = new Map<string, Stored>();
   // The options each triage offered: a choice outside them is refused.
@@ -117,6 +182,9 @@ export class SimulatedDocuments {
     // The last route registered is tried first: /quota before /:id.
     await this.page.route(DOCUMENT_PATH, (route) => this.read(route));
     await this.page.route(TRIAGE_PATH, (route) => this.triage(route));
+    await this.page.route(ORDER_PROPOSAL_PATH, (route) =>
+      this.orderProposal(route),
+    );
     await this.page.route(/:3001\/api\/v1\/documents$/, (route) =>
       this.upload(route),
     );
@@ -217,7 +285,7 @@ export class SimulatedDocuments {
         json: strictTriage.parse({
           documentId,
           runId: "00000000-0000-4000-9000-000000000001",
-          documentType: "CONTRACT",
+          documentType: this.triageType,
           reason: TRIAGE_REASON,
           observations: [],
           steps: [
@@ -258,6 +326,31 @@ export class SimulatedDocuments {
     }
     this.offered.set(documentId, []);
     return answer({ customer: customer(FOUND), candidates: [] });
+  }
+
+  private orderProposal(route: Route) {
+    const request = route.request();
+    const [, id = "", action] = request.url().match(ORDER_PROPOSAL_PATH) ?? [];
+    const documentId = decodeURIComponent(id);
+    this.calls.push(
+      `${request.method()} order-proposal${action ? ` ${action}` : ""}`,
+    );
+    if (!this.stored.has(documentId)) {
+      return problem(route, { status: 404, code: "proposal_not_found" });
+    }
+    if (action === "confirm") {
+      this.confirmations.push(request.postDataJSON());
+      return route.fulfill({
+        json: strictProposal.parse({
+          ...orderProposal(documentId),
+          status: "CONFIRMED",
+          orderId: ORDER_ID,
+        }),
+      });
+    }
+    return route.fulfill({
+      json: strictProposal.parse(orderProposal(documentId)),
+    });
   }
 
   private store(
