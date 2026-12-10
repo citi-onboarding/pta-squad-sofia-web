@@ -6,13 +6,20 @@ import { ApiError } from "@/shared/lib/api/errors";
 // else may carry backend text that is not.
 const READABLE_STATUSES = [400, 409];
 
-export function problemMessage(error: unknown, fallback: string): string {
+// `conflict` is a sentence written for a 409: the API sends no code to tell a
+// conflict apart, and its text is in English.
+export function problemMessage(
+  error: unknown,
+  fallback: string,
+  conflict?: string,
+): string {
   if (
     !(error instanceof ApiError) ||
     !READABLE_STATUSES.includes(error.status)
   ) {
     return fallback;
   }
+  if (error.status === 409 && conflict) return conflict;
   const sentences = validationSentences(error);
   if (sentences) return sentences;
   if (

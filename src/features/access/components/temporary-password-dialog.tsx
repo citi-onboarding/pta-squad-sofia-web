@@ -91,6 +91,7 @@ export function TemporaryPasswordDialog({
             title={problemMessage(
               mutation.error,
               "Não foi possível definir a senha agora. Tente de novo.",
+              "Não é possível definir uma senha temporária para a sua própria conta.",
             )}
           >
             {null}

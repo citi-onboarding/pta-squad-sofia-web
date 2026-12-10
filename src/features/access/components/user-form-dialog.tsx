@@ -48,6 +48,7 @@ type Save =
   | { kind: "edit"; changes: UserChanges };
 
 const FAILURE = "Não foi possível salvar agora. Tente de novo.";
+const CONFLICT = "Já existe uma conta com este e-mail ou vendedor do ERP.";
 const emailSchema = z.email();
 
 const customers = (count: number) =>
@@ -177,7 +178,10 @@ export function UserFormDialog({
     >
       <form noValidate className="flex flex-col gap-md" onSubmit={handleSubmit}>
         {mutation.isError ? (
-          <Alert tone="error" title={problemMessage(mutation.error, FAILURE)}>
+          <Alert
+            tone="error"
+            title={problemMessage(mutation.error, FAILURE, CONFLICT)}
+          >
             {null}
           </Alert>
         ) : null}
