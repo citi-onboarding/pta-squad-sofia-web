@@ -54,7 +54,7 @@ export const proposalItemSchema = z.object({
   inherited: z.array(inheritedFieldSchema),
 });
 
-const flagSchema = z.discriminatedUnion("code", [
+const knownFlagSchema = z.discriminatedUnion("code", [
   z.object({ code: z.literal("NO_CUSTOMER") }),
   z.object({ code: z.literal("DUPLICATE_CONTRACT"), number: z.string() }),
   z.object({
@@ -73,6 +73,18 @@ const flagSchema = z.discriminatedUnion("code", [
     code: z.literal("EXCERPT_NOT_FOUND"),
     item: z.int(),
     field: z.string(),
+  }),
+]);
+
+// A code the API adds later must not break the screen: it passes with only its
+// code, which no warning matches. A known code keeps its whole shape.
+const KNOWN_FLAG_CODES = new Set<string>(
+  knownFlagSchema.options.map((option) => option.shape.code.value),
+);
+const flagSchema = z.union([
+  knownFlagSchema,
+  z.object({
+    code: z.string().refine((code) => !KNOWN_FLAG_CODES.has(code)),
   }),
 ]);
 
@@ -116,7 +128,8 @@ export const queueItemSchema = z.object({
   status: proposalStatusSchema,
   customer: customerSchema,
   contractNumber: z.string().nullable(),
-  flags: z.array(queueFlagSchema),
+  // Unknown codes are accepted and left out by the queue.
+  flags: z.array(z.string()),
 });
 
 export const proposalQueueSchema = z.object({

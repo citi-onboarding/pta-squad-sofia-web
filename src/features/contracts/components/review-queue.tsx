@@ -5,6 +5,7 @@ import { Alert } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
 import { Section } from "@/shared/ui/section";
 
+import { queueFlagSchema } from "../types/contract-proposal";
 import type { QueueFlag, QueueItem } from "../types/contract-proposal";
 
 import { proposalCustomerLabel } from "./proposal-customer-label";
@@ -76,7 +77,11 @@ export function ReviewQueue({ items, failed, onRetry }: ReviewQueueProps) {
   );
 }
 
+const isKnownFlag = (flag: string): flag is QueueFlag =>
+  queueFlagSchema.safeParse(flag).success;
+
 function QueueEntry({ item }: { item: QueueItem }) {
+  const flags = item.flags.filter(isKnownFlag);
   const sender = `${item.uploadedBy.name} · ${ROLES[item.uploadedBy.role] ?? item.uploadedBy.role}`;
 
   return (
@@ -94,9 +99,9 @@ function QueueEntry({ item }: { item: QueueItem }) {
           <span>{formatRecifeDate(item.uploadedAt)}</span>
           <span>{STATES[item.status]}</span>
         </p>
-        {item.flags.length === 0 ? null : (
+        {flags.length === 0 ? null : (
           <ul aria-label="Avisos" className="flex flex-wrap gap-xs">
-            {item.flags.map((flag) => (
+            {flags.map((flag) => (
               <li
                 key={flag}
                 className="rounded-pill bg-accent-tint px-sm text-small text-primary"
