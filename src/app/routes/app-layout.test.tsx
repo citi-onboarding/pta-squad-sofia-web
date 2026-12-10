@@ -24,6 +24,7 @@ function setUp({
   name = "Patrícia Lins",
   routes = allReady,
   path = "/",
+  mustChangePassword = false,
 } = {}) {
   const onSignOut = vi.fn();
   const user = {
@@ -31,6 +32,7 @@ function setUp({
     name,
     email: "person@example.com",
     role,
+    mustChangePassword,
   };
   const router = createMemoryRouter(
     [
@@ -76,13 +78,19 @@ const APPROVALS = ["/aprovacoes", "Aprovações"];
 const RISK = ["/clientes-em-risco", "Clientes em risco"];
 const TRIAGE = ["/triagem", "Triagem"];
 const CONTRACTS = ["/contratos", "Contratos"];
+const USERS = ["/usuarios", "Usuários"];
+const AUDIT = ["/auditoria", "Auditoria"];
+const CHANGE_PASSWORD = ["/trocar-senha", "Trocar senha"];
 
 describe("menu", () => {
   it.each<[Role, string[][]]>([
-    ["SELLER", [NEW_ORDER, CUSTOMERS, ORDERS, RISK, TRIAGE]],
-    ["SALES_MANAGER", [NEW_ORDER, CUSTOMERS, ORDERS, RISK, CONTRACTS, TRIAGE]],
-    ["FINANCE", [CUSTOMERS, APPROVALS]],
-    ["ADMIN", []],
+    ["SELLER", [NEW_ORDER, CUSTOMERS, ORDERS, RISK, TRIAGE, CHANGE_PASSWORD]],
+    [
+      "SALES_MANAGER",
+      [NEW_ORDER, CUSTOMERS, ORDERS, RISK, CONTRACTS, TRIAGE, CHANGE_PASSWORD],
+    ],
+    ["FINANCE", [CUSTOMERS, APPROVALS, CHANGE_PASSWORD]],
+    ["ADMIN", [USERS, AUDIT, CHANGE_PASSWORD]],
   ])("in the sidebar has only the items of %s", (role, items) => {
     setUp({ role });
 
@@ -94,6 +102,7 @@ describe("menu", () => {
     ["SELLER", [CUSTOMERS, ORDERS, NEW_ORDER, TRIAGE]],
     ["SALES_MANAGER", [CUSTOMERS, ORDERS, NEW_ORDER, CONTRACTS, TRIAGE]],
     ["FINANCE", [CUSTOMERS, APPROVALS]],
+    ["ADMIN", [USERS, AUDIT]],
   ])("in the tab bar has only the items of %s", (role, items) => {
     setUp({ role });
 
@@ -106,15 +115,19 @@ describe("menu", () => {
   it.each<[Role, string[][], string[][]]>([
     [
       "SELLER",
-      [NEW_ORDER, CUSTOMERS, ORDERS, RISK, TRIAGE],
+      [NEW_ORDER, CUSTOMERS, ORDERS, RISK, TRIAGE, CHANGE_PASSWORD],
       [CUSTOMERS, ORDERS, NEW_ORDER, TRIAGE],
     ],
     [
       "SALES_MANAGER",
-      [NEW_ORDER, CUSTOMERS, ORDERS, RISK, CONTRACTS, TRIAGE],
+      [NEW_ORDER, CUSTOMERS, ORDERS, RISK, CONTRACTS, TRIAGE, CHANGE_PASSWORD],
       [CUSTOMERS, ORDERS, NEW_ORDER, CONTRACTS, TRIAGE],
     ],
-    ["FINANCE", [CUSTOMERS, APPROVALS], [CUSTOMERS, APPROVALS]],
+    [
+      "FINANCE",
+      [CUSTOMERS, APPROVALS, CHANGE_PASSWORD],
+      [CUSTOMERS, APPROVALS],
+    ],
   ])(
     "offers %s only the ready screens in the map of today",
     (role, side, tabItems) => {
@@ -125,10 +138,10 @@ describe("menu", () => {
     },
   );
 
-  it("has no items for ADMIN in the map of today", () => {
+  it("offers ADMIN Usuários, Auditoria and Trocar senha in the map of today", () => {
     setUp({ role: "ADMIN", routes: [...routeAccess] });
 
-    expect(screen.queryAllByRole("link")).toEqual([]);
+    expect(links(sidebar())).toEqual([USERS, AUDIT, CHANGE_PASSWORD]);
   });
 
   // S3-02a: the triage tab makes the bar four tabs wide; at 360 px "Meus
@@ -206,7 +219,7 @@ describe("menu", () => {
   });
 
   it("has no tab bar without items", () => {
-    setUp({ role: "ADMIN" });
+    setUp({ role: "ADMIN", routes: [] });
 
     expect(
       screen.queryByRole("navigation", { name: "Abas" }),
@@ -406,5 +419,50 @@ describe("last synchronization", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("main")).toBeInTheDocument();
     expect(sidebar().getByRole("button", { name: "Sair" })).toBeEnabled();
+  });
+});
+
+// Spec: access — "Mandatory password change": the menu offers only signing out.
+describe("pending password change", () => {
+  it.each<Role>(["SELLER", "SALES_MANAGER", "FINANCE", "ADMIN"])(
+    "offers %s no link and no tab, only signing out",
+    (role) => {
+      const { onSignOut } = setUp({ role, mustChangePassword: true });
+
+      expect(screen.queryAllByRole("link")).toEqual([]);
+      expect(
+        screen.queryByRole("navigation", { name: "Abas" }),
+      ).not.toBeInTheDocument();
+      expect(
+        sidebar().getByRole("button", { name: "Sair" }),
+      ).toBeInTheDocument();
+      expect(onSignOut).not.toHaveBeenCalled();
+      expect(screen.getByText("Page")).toBeInTheDocument();
+    },
+  );
+
+  it("does not read the last synchronization of a person who cannot read it", () => {
+    let asked = false;
+    server.use(
+      http.get(`${API_URL}/api/v1/erp-sync/status`, () => {
+        asked = true;
+        return HttpResponse.json({});
+      }),
+    );
+
+    setUp({ mustChangePassword: true });
+
+    expect(asked).toBe(false);
+  });
+
+  it("offers Trocar senha in the account of the phone", async () => {
+    setUp({ role: "FINANCE", routes: [...routeAccess] });
+
+    await userEvent.click(account());
+
+    expect(screen.getByRole("link", { name: "Trocar senha" })).toHaveAttribute(
+      "href",
+      "/trocar-senha",
+    );
   });
 });
