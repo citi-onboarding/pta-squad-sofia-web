@@ -35,3 +35,8 @@
 
 - [x] 8.1 Red and Green: the jobs notice says the cut is per job
 - [x] 8.2 Run the affected tests, the administrator Playwright spec, and strict validation
+
+## 9. Review: unfinished load
+
+- [ ] 9.1 Red and Green: the load page says the situation of an unfinished run
+- [ ] 9.2 Run the affected tests, the administrator Playwright spec, and strict validation

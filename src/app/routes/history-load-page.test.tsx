@@ -64,6 +64,30 @@ describe("HistoryLoadPage", () => {
     ).toBeInTheDocument();
   });
 
+  it.each([
+    ["RUNNING", "Carga em andamento", "info"],
+    ["FAILED", "A última carga falhou", "error"],
+    ["PAUSED", "Situação da última carga desconhecida", "neutral"],
+  ])("says the situation of a %s load", async (status, label, tone) => {
+    const report = historyLoad();
+    report.run.status = status;
+    open(report);
+
+    const mark = await screen.findByText(label);
+    expect(mark.parentElement).toHaveAttribute("data-tone", tone);
+  });
+
+  it("says no situation of a successful load", async () => {
+    open();
+    await block(CUSTOMERS);
+
+    expect(
+      screen.queryByText(
+        /Carga em andamento|A última carga falhou|desconhecida/,
+      ),
+    ).not.toBeInTheDocument();
+  });
+
   it("shows the counts of the three files and says Confere", async () => {
     open();
 

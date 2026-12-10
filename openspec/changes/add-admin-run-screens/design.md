@@ -39,3 +39,6 @@ ERP call counter, users, audit.
   of the API pull request, changing the card's "last 50"), so a frequent job no
   longer hides the others.
 - [A reason the dictionary does not know] → shown as received.
+- [The unfinished load mark is not reachable today] → the load command writes in
+  one transaction, so the API only reads successful runs, and a failed one
+  leaves the previous report. The mark protects against that changing.
