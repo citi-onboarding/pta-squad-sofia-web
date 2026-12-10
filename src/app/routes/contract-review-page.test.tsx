@@ -230,6 +230,25 @@ describe("ContractReviewPage — review next to the PDF", () => {
     expect(await screen.findByText("Atacado Sertão")).toBeInTheDocument();
   });
 
+  it("opens the review with a warning the portal does not know, leaving it out", async () => {
+    answer({
+      ...palmaresProposal,
+      flags: [
+        { code: "SOMETHING_NEW", item: 0 },
+        { code: "TERM_DISAGREES", item: 0 },
+      ],
+    });
+    open();
+
+    expect(
+      await screen.findByText(
+        "O fim escrito e o prazo em meses não batem; vale o fim escrito.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Salvar" })).toBeInTheDocument();
+    expect(screen.queryByText(/SOMETHING_NEW/)).not.toBeInTheDocument();
+  });
+
   it("titles each contract as a section with its line, above the box and not inside it", async () => {
     answer(palmaresProposal);
     open();

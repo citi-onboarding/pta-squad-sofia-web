@@ -95,6 +95,23 @@ describe("ContractsPage — Para conferir", () => {
     );
   });
 
+  it("shows the queue with a warning the portal does not know, leaving it out", async () => {
+    answerQueue(() =>
+      HttpResponse.json(
+        queue([
+          { ...surubimQueueItem, flags: ["SOMETHING_NEW", "NO_CUSTOMER"] },
+        ]),
+      ),
+    );
+    open();
+
+    const [item] = await proposals();
+    const warnings = within(within(item!).getByRole("list", { name: "Avisos" }))
+      .getAllByRole("listitem")
+      .map((warning) => warning.textContent);
+    expect(warnings).toEqual(["Sem cliente"]);
+  });
+
   it("shows the customer name, its code when the name is blank, and the sales manager role", async () => {
     answerQueue(() =>
       HttpResponse.json(
