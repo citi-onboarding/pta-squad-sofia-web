@@ -7,6 +7,11 @@ const PATHS: Record<string, string> = {
   // The prototype's file icon.
   "/contratos":
     "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 15l2 2 4-4",
+  // S3-10: a person with a shield, and a checklist.
+  "/usuarios":
+    "M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6zM9.5 12.5l2 2 3.5-4",
+  "/auditoria":
+    "M9 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-3M9 3h6v4H9zM9 12h6M9 16h4",
   "/triagem": "M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3",
 };
 const DEFAULT_PATH = "M4 6h16M4 12h16M4 18h16";

@@ -24,9 +24,34 @@ export function UsersTable({
   onToggleActive,
 }: UsersTableProps) {
   const columns: DataTableColumn<User>[] = [
-    { key: "name", header: "Nome", render: (user) => user.name },
-    { key: "email", header: "E-mail", render: (user) => user.email },
-    { key: "role", header: "Perfil", render: (user) => ROLE_LABELS[user.role] },
+    {
+      key: "name",
+      header: "Nome",
+      // The other columns leave the phone: what they say goes under the name.
+      render: (user) => (
+        <span className="flex flex-col gap-xs">
+          {user.name}
+          <span className="text-small font-normal text-muted desktop-sm:hidden">
+            {user.email} · {ROLE_LABELS[user.role]}
+            {user.erpSellerCode ? ` · ${user.erpSellerCode}` : ""} ·{" "}
+            {user.active ? "Ativo" : "Inativo"}
+            {user.mustChangePassword ? " · Senha temporária" : ""}
+          </span>
+        </span>
+      ),
+    },
+    {
+      key: "email",
+      header: "E-mail",
+      secondary: true,
+      render: (user) => user.email,
+    },
+    {
+      key: "role",
+      header: "Perfil",
+      secondary: true,
+      render: (user) => ROLE_LABELS[user.role],
+    },
     {
       key: "seller",
       header: "Vendedor do ERP",
@@ -36,6 +61,7 @@ export function UsersTable({
     {
       key: "status",
       header: "Situação",
+      secondary: true,
       render: (user) => (
         <span className="flex flex-col gap-xs">
           <StatusBadge

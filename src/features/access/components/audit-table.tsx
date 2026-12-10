@@ -77,7 +77,17 @@ export function AuditTable({ events, loading }: AuditTableProps) {
     {
       key: "action",
       header: "Ação",
-      render: (event) => ACTION_LABELS[event.action],
+      // On the phone the detail column leaves: it goes under the action.
+      render: (event) => (
+        <span className="flex flex-col gap-xs">
+          {ACTION_LABELS[event.action]}
+          {detailOf(event) === "—" ? null : (
+            <span className="text-small text-muted desktop-sm:hidden">
+              {detailOf(event)}
+            </span>
+          )}
+        </span>
+      ),
     },
     {
       key: "detail",

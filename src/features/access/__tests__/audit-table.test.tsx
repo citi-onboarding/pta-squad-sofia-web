@@ -27,14 +27,15 @@ describe("AuditTable", () => {
     expect(first.getByText("Perfil alterado")).toBeInTheDocument();
   });
 
+  // The detail is also under the action, for the phone, where its column leaves.
   it("shows the old and the new role of a role event", () => {
     show();
 
     expect(
-      within(rowOf(/Perfil alterado/)).getByText(
+      within(rowOf(/Perfil alterado/)).getAllByText(
         "Perfil: Vendedor → Financeiro",
       ),
-    ).toBeInTheDocument();
+    ).not.toHaveLength(0);
   });
 
   it("shows the old and the new status of a deactivation and a reactivation", () => {
@@ -55,8 +56,12 @@ describe("AuditTable", () => {
       },
     ]);
 
-    expect(screen.getByText("Situação: Ativo → Inativo")).toBeInTheDocument();
-    expect(screen.getByText("Situação: Inativo → Ativo")).toBeInTheDocument();
+    expect(screen.getAllByText("Situação: Ativo → Inativo")).not.toHaveLength(
+      0,
+    );
+    expect(screen.getAllByText("Situação: Inativo → Ativo")).not.toHaveLength(
+      0,
+    );
   });
 
   it("shows only the names of the fields of a profile change", () => {
@@ -64,8 +69,8 @@ describe("AuditTable", () => {
 
     const row = within(rowOf(/Dados alterados/));
     expect(
-      row.getByText("Campos: e-mail, vendedor do ERP"),
-    ).toBeInTheDocument();
+      row.getAllByText("Campos: e-mail, vendedor do ERP"),
+    ).not.toHaveLength(0);
     expect(row.getByText("Usuário removido")).toBeInTheDocument();
   });
 
