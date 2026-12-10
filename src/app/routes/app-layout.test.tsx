@@ -490,3 +490,21 @@ describe("pending password change", () => {
     );
   });
 });
+
+// S3-10: the administrator's items have an icon of their own.
+describe("administrator icons", () => {
+  it("draws Usuários and Auditoria each with its own icon", () => {
+    setUp({ role: "ADMIN", routes: [...routeAccess] });
+
+    const iconOf = (name: string) =>
+      tabs()
+        .getByRole("link", { name })
+        .querySelector("path")
+        ?.getAttribute("d");
+    for (const name of ["Usuários", "Auditoria"]) {
+      expect(iconOf(name)).toBeTruthy();
+      expect(iconOf(name)).not.toBe("M4 6h16M4 12h16M4 18h16");
+    }
+    expect(iconOf("Usuários")).not.toBe(iconOf("Auditoria"));
+  });
+});
