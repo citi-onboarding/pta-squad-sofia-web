@@ -38,6 +38,8 @@ const EXPECTED: [string, string[]][] = [
   ["/usuarios", ["ADMIN"]],
   ["/auditoria", ["ADMIN"]],
   ["/trocar-senha", ["SELLER", "SALES_MANAGER", "FINANCE", "ADMIN"]],
+  ["/carga-do-historico", ["ADMIN"]],
+  ["/sincronizacao", ["ADMIN"]],
 ];
 
 const ROLES = ["SELLER", "SALES_MANAGER", "FINANCE", "ADMIN"] as const;
@@ -98,7 +100,10 @@ describe("menu", () => {
     [
       "ADMIN",
       [
+        { path: "/", label: "Início" },
         { path: "/usuarios", label: "Usuários" },
+        { path: "/carga-do-historico", label: "Carga do histórico" },
+        { path: "/sincronizacao", label: "Sincronização com o ERP" },
         { path: "/auditoria", label: "Auditoria" },
       ],
     ],
@@ -161,7 +166,10 @@ describe("menu", () => {
     [
       "ADMIN",
       [
+        { path: "/", label: "Início" },
         { path: "/usuarios", label: "Usuários" },
+        { path: "/carga-do-historico", label: "Carga do histórico" },
+        { path: "/sincronizacao", label: "Sincronização com o ERP" },
         { path: "/auditoria", label: "Auditoria" },
       ],
       null,
@@ -228,11 +236,11 @@ describe("tab bar and account menu", () => {
     "splits every menu item of %s between the tabs and the account",
     (role) => {
       expect(
-        [...tabsFor(role), ...moreFor(role)].sort((a, b) =>
-          a.path.localeCompare(b.path),
-        ),
+        [...tabsFor(role), ...moreFor(role)].map(({ path }) => path).sort(),
       ).toEqual(
-        [...menuFor(role)].sort((a, b) => a.path.localeCompare(b.path)),
+        menuFor(role)
+          .map(({ path }) => path)
+          .sort(),
       );
     },
   );
@@ -296,11 +304,14 @@ describe("user administration", () => {
     },
   );
 
-  it("lists Usuários first and Auditoria last in the administrator's menu, with room between them for S3-09", () => {
-    const labels = menuFor("ADMIN").map((item) => item.label);
-
-    expect(labels[0]).toBe("Usuários");
-    expect(labels.at(-1)).toBe("Auditoria");
+  it("lists Usuários right after Início and Auditoria last, with the S3-09 screens between them", () => {
+    expect(menuFor("ADMIN").map((item) => item.label)).toEqual([
+      "Início",
+      "Usuários",
+      "Carga do histórico",
+      "Sincronização com o ERP",
+      "Auditoria",
+    ]);
   });
 
   it.each(["SELLER", "SALES_MANAGER", "FINANCE"] as const)(
@@ -345,6 +356,27 @@ describe("password change", () => {
       );
 
       expect(paths).not.toContain("/trocar-senha");
+    },
+  );
+});
+
+// S3-09 and S3-10: the administrator has five tabs, with short labels on a phone.
+describe("administrator screens", () => {
+  it("offers Início, Usuários, both S3-09 screens and Auditoria as tabs, none in the account menu", () => {
+    expect(tabsFor("ADMIN")).toEqual([
+      { path: "/", label: "Início" },
+      { path: "/usuarios", label: "Usuários" },
+      { path: "/carga-do-historico", label: "Carga" },
+      { path: "/sincronizacao", label: "ERP" },
+      { path: "/auditoria", label: "Auditoria" },
+    ]);
+    expect(moreFor("ADMIN")).toEqual([]);
+  });
+
+  it.each(["SELLER", "SALES_MANAGER", "FINANCE"] as const)(
+    "does not offer Início to %s",
+    (role) => {
+      expect(menuFor(role).map(({ path }) => path)).not.toContain("/");
     },
   );
 });

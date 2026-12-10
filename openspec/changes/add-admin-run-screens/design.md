@@ -1,0 +1,39 @@
+## Context
+
+See `docs/changes/add-admin-run-screens.md` for the screen drawings. The visual
+reference is the Luiz prototype; the card removes what is not read only.
+
+## Goals / Non-Goals
+
+**Goals:** two read-only screens and the administrator home, close to the
+prototype.
+
+**Non-Goals:** upload, "Rodar de novo", "Sincronizar agora", late-data table,
+ERP call counter, users, audit.
+
+## Decisions
+
+- Features `historical-load` and `erp-sync`; the home composes both in the
+  application layer, since features do not import each other.
+- A 404 of the load is data ("never ran"), not an error.
+- Reason and rule dictionaries live in the web, with the received text as
+  fallback. Alternative: translate in the API; rejected, the stored text is the
+  contract.
+- Rows are grouped in the file blocks, as the prototype does, with the two
+  filters above them.
+- "Failed synchronization" looks at the latest finished run of each data kind:
+  the three run one after another, so only the newest run could hide a failure.
+- The original row is shown as "column: value": the database does not keep the
+  column order.
+
+- Decision of the task owner after the manual test: on a phone the
+  administrator screens are tabs ("Carga", "ERP") instead of account menu
+  items, and "Início" leads the menu and the tabs of the administrator only.
+  The logo links home for every role, as is usual on the web. The route map gets
+  two optional fields: a short tab label and the roles a menu item is offered
+  to. Other roles keep their menus and tabs.
+
+## Risks / Trade-offs
+
+- [Older job failures leave the 50 most recent] → accepted by the card.
+- [A reason the dictionary does not know] → shown as received.

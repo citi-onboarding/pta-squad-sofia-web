@@ -25,14 +25,29 @@ export type RouteAccess = {
   // tab: false keeps an item out of the phone tab bar, which fits four tabs
   // with one-line labels (S3-02a); the account menu offers it instead.
   // "account" is offered in the account area, not in the menu (S3-10).
-  menu?: { label: string; as: "item" | "new-order" | "account"; tab?: false };
+  // tabLabel is a shorter label for the tab. menu.roles offers the item to
+  // some of the roles that may open the route.
+  menu?: {
+    label: string;
+    as: "item" | "new-order" | "account";
+    tab?: false;
+    tabLabel?: string;
+    roles?: readonly UserRole[];
+  };
 };
 
 export type MenuItem = { path: string; label: string };
 
 // The only place that says who opens what: the protection and the menu read it.
 export const routeAccess: readonly RouteAccess[] = [
-  { path: HOME_PATH, roles: EVERY_ROLE, ready: true },
+  // S3-09: "Início" is in the menu of the administrator only. S3-10 adds
+  // "Usuários" right after it.
+  {
+    path: HOME_PATH,
+    roles: EVERY_ROLE,
+    ready: true,
+    menu: { label: "Início", as: "item", roles: ["ADMIN"] },
+  },
   { path: "/sem-acesso", roles: EVERY_ROLE, ready: true },
   {
     path: "/clientes",
@@ -102,13 +117,25 @@ export const routeAccess: readonly RouteAccess[] = [
     ready: true,
     menu: { label: "Triagem", as: "item" },
   },
-  // S3-10: the administrator. Usuários is first and Auditoria last; the load of
-  // the history and the ERP sync (S3-09) go between them.
+  // S3-10 and S3-09, the administrator: Usuários first, then the screens of the
+  // history load and the ERP sync, and Auditoria last.
   {
     path: "/usuarios",
     roles: ["ADMIN"],
     ready: true,
     menu: { label: "Usuários", as: "item" },
+  },
+  {
+    path: "/carga-do-historico",
+    roles: ["ADMIN"],
+    ready: true,
+    menu: { label: "Carga do histórico", as: "item", tabLabel: "Carga" },
+  },
+  {
+    path: "/sincronizacao",
+    roles: ["ADMIN"],
+    ready: true,
+    menu: { label: "Sincronização com o ERP", as: "item", tabLabel: "ERP" },
   },
   {
     path: "/auditoria",
@@ -135,8 +162,9 @@ function offered(
     ready &&
     menu?.as === as &&
     roles.includes(role) &&
+    (menu.roles?.includes(role) ?? true) &&
     (inTabs === undefined || (menu.tab !== false) === inTabs)
-      ? [{ path, label: menu.label }]
+      ? [{ path, label: (inTabs && menu.tabLabel) || menu.label }]
       : [],
   );
 }

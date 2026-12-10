@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link, matchPath, Outlet, useLocation } from "react-router-dom";
 
 import type { ApiClient } from "@/shared/lib/api/create-client";
@@ -9,6 +10,7 @@ import { initialOf } from "../initial-of";
 import { ROLE_LABELS } from "../role-label";
 import {
   accountFor,
+  HOME_PATH,
   menuFor,
   moreFor,
   newOrderFor,
@@ -29,6 +31,25 @@ type AppLayoutProps = {
 
 const FOCUS =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+
+// The logo leads home, as is usual on the web (S3-09).
+function HomeLink({
+  className = "",
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <Link
+      to={HOME_PATH}
+      aria-label="DistriLux: ir para o Início"
+      className={`inline-flex min-h-11 items-center rounded-md ${FOCUS} ${className}`}
+    >
+      {children}
+    </Link>
+  );
+}
 
 export function AppLayout(props: AppLayoutProps) {
   // Until the temporary password is replaced, the API answers no other route:
@@ -107,7 +128,8 @@ function FullLayout({
     ...(newOrder ? [newOrder] : []),
   ]
     .map(({ path }) => path)
-    .filter((path) => matchPath({ path, end: false }, pathname))
+    // Every address starts with the home one, so it matches only itself.
+    .filter((path) => matchPath({ path, end: path === HOME_PATH }, pathname))
     .sort((a, b) => b.length - a.length)[0];
   const current = ({ path }: MenuItem) =>
     path === currentPath ? "page" : undefined;
@@ -119,7 +141,9 @@ function FullLayout({
   return (
     <div className="min-h-screen tablet:flex">
       <header className="sticky top-0 z-20 flex min-h-15 items-center gap-sm border-b border-line bg-surface px-page-x-mobile tablet:hidden">
-        <Logo on="light" className="h-5.5" />
+        <HomeLink>
+          <Logo on="light" className="h-5.5" />
+        </HomeLink>
         <div className="flex-1" />
         <AccountMenu
           name={name}
@@ -138,7 +162,9 @@ function FullLayout({
         aria-label="Barra lateral"
         className="sticky top-0 hidden h-screen w-sidebar shrink-0 flex-col gap-lg overflow-y-auto border-r border-line bg-surface p-5 pt-7 tablet:flex"
       >
-        <Logo on="light" className="h-6.5 self-start px-xs" />
+        <HomeLink className="self-start px-xs">
+          <Logo on="light" className="h-6.5" />
+        </HomeLink>
         {newOrder ? (
           <Link
             to={newOrder.path}

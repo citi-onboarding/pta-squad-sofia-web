@@ -283,7 +283,8 @@ test.describe("access by role", () => {
   // are ready: Clientes for the three roles that use them, "Novo pedido",
   // "Meus pedidos", "Clientes em risco", and "Triagem" for sellers and sales
   // managers, "Painel", "Clientes em atraso", and "Contratos" for sales
-  // managers only, "Aprovações" for finance, nothing for ADMIN.
+  // managers only, "Aprovações" for finance, "Carga do histórico" and "Sincronização com o ERP"
+  // for ADMIN.
   const MENU_OF_TODAY: Record<Role, string[]> = {
     SELLER: [
       "Novo pedido",
@@ -305,8 +306,15 @@ test.describe("access by role", () => {
       "Trocar senha",
     ],
     FINANCE: ["Clientes", "Aprovações", "Trocar senha"],
-    // S3-10: Usuários first and Auditoria last; S3-09 goes between them.
-    ADMIN: ["Usuários", "Auditoria", "Trocar senha"],
+    // S3-09 and S3-10: Início, Usuários, the two S3-09 screens, Auditoria.
+    ADMIN: [
+      "Início",
+      "Usuários",
+      "Carga do histórico",
+      "Sincronização com o ERP",
+      "Auditoria",
+      "Trocar senha",
+    ],
   };
   for (const role of Object.keys(PEOPLE) as Role[]) {
     const items = MENU_OF_TODAY[role];
@@ -317,7 +325,10 @@ test.describe("access by role", () => {
 
       const sidebar = page.getByRole("complementary");
       await expect(sidebar.getByText(PEOPLE[role].name)).toBeVisible();
-      await expect(sidebar.getByRole("link")).toHaveText(items);
+      // The menu links; the logo is a link too.
+      await expect(
+        sidebar.getByRole("link").filter({ hasNot: page.getByRole("img") }),
+      ).toHaveText(items);
       await expect(sidebar.getByText(/^Atualizado em /)).toBeVisible();
     });
   }

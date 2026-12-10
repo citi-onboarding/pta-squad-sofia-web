@@ -31,6 +31,8 @@ import { NewOrderPage } from "./routes/new-order-page";
 import { OrderEditPage } from "./routes/order-edit-page";
 import { CustomersPage } from "./routes/customers-page";
 import { DashboardPage } from "./routes/dashboard-page";
+import { ErpSyncPage } from "./routes/erp-sync-page";
+import { HistoryLoadPage } from "./routes/history-load-page";
 import { LoginPage } from "./routes/login-page";
 import { NoAccessPage } from "./routes/no-access-page";
 import { NotAvailablePage } from "./routes/not-available-page";
@@ -98,6 +100,8 @@ export function createRoutes({
         refreshUser={() => session.refreshUser()}
       />
     ),
+    "/carga-do-historico": <HistoryLoadPage apiClient={apiClient} />,
+    "/sincronizacao": <ErpSyncPage apiClient={apiClient} />,
   };
   const signOut = () => void session.signOut();
 
