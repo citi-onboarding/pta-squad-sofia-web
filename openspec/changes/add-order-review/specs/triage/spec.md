@@ -14,6 +14,11 @@ The system SHALL show, under the triage result of an order whose customer is kno
 - **WHEN** the proposal is still being read
 - **THEN** the block shows "Lendo os itens do pedido…" and shows the lines once the proposal is ready
 
+#### Scenario: Leitura demorada
+
+- **WHEN** the proposal is still being read 2 minutes after the block opened or after the last "Tentar de novo"
+- **THEN** the block stops asking, shows "A leitura está demorando. Tente de novo." with "Tentar de novo", which asks the API to read the order again and waits 2 more minutes
+
 #### Scenario: Leitura falhou
 
 - **WHEN** the proposal failed, or does not exist yet
@@ -47,6 +52,11 @@ The system SHALL let the person check a sum of repeated lines, remove any line, 
 
 - **WHEN** a line is a sum of repeated lines and the person clicks "Conferir"
 - **THEN** the line counts as checked and the confirmation sends its product and quantity
+
+#### Scenario: Nenhuma linha mantida
+
+- **WHEN** the person removes every line
+- **THEN** "Criar rascunho e abrir o pedido" is locked
 
 #### Scenario: Cliente bloqueado
 

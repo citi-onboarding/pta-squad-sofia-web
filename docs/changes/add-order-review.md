@@ -38,7 +38,9 @@ that proposal beside the original and create the order draft in one click.
 ## Resulting behavior
 
 - While the API reads the order, the block says "Lendo os itens do pedido…"
-  and shows the lines once ready.
+  and shows the lines once ready. After 2 minutes it stops asking and shows
+  "A leitura está demorando. Tente de novo." with "Tentar de novo", as the
+  contract review does (S3-06).
 - A failed reading, or an order triaged before the API change, shows "Não foi
   possível ler os itens do pedido." with "Tentar de novo".
 - Each line shows its excerpt as text, never as markup, and only the ERP
@@ -63,8 +65,25 @@ that proposal beside the original and create the order draft in one click.
 
 ## Validations executed
 
-Run on 2026-12-10 on `feat/s3-05-conferencia`, on top of `develop` at
-`c4603d7`, on Windows, before the commits, after the review fixes:
+Fixes of the review of pull request #26, on 2026-12-10, after rebasing on
+`develop` at `a7521dc` (with #25; four conflicts, kept both sides):
+
+- Wait limit: "stops asking after 2 minutes and offers to read again" (fake
+  timers: no new read after the limit, "Tentar de novo" asks the API) failed
+  at the Red for the missing message, then passed.
+- No line kept: "locks the button once the only line is removed" passed with
+  the guard and failed with the guard taken out for a moment.
+- `vitest run src/features/triage src/app/routes/triage-page.test.tsx` →
+  `Tests 101 passed (101)`.
+- `pnpm verify`: `Test Files 107 passed (107)`, `Tests 2420 passed (2420)`,
+  `Totals: 17 passed, 0 failed (17 items)`. `pnpm build`: "built in 1.08s".
+- `pnpm exec playwright test e2e/triage.spec.ts e2e/contract-review.spec.ts`
+  → `83 passed`. The full `pnpm test:e2e` could not be trusted on this
+  machine: another worktree ran its own e2e on the same port 4173 at the same
+  time, and Playwright reuses a running server, so the tests reached that
+  build and then a closed port.
+
+Earlier run, on top of `develop` at `c4603d7`, before the commits:
 
 - `pnpm verify` (typecheck, lint, test, spec:validate, skills:check): unit
   `Test Files 102 passed (102)`, `Tests 2238 passed (2238)`;
