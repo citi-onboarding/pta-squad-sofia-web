@@ -5,13 +5,16 @@ import type { Locator, Page } from "@playwright/test";
 import { PASSWORD, PEOPLE, simulateApi } from "./support/simulated-api";
 import {
   ENGLISH_DETAIL,
+  FOUND,
+  OTHER_OPTION,
   PNG,
   simulateDocuments,
   syntheticPdf,
+  TRIAGE_REASON,
 } from "./support/simulated-documents";
 import type { Outcome } from "./support/simulated-documents";
 
-// S3-02a: /triagem against the simulated API.
+// S3-02a and S3-02b: /triagem against the simulated API.
 type Role = keyof typeof PEOPLE;
 
 const CALL = "Arraste o documento aqui ou clique para escolher";
@@ -40,6 +43,8 @@ async function expectNoViolations(page: Page) {
     .analyze();
   expect(violations).toEqual([]);
 }
+
+const result = (page: Page) => page.getByRole("region", { name: "Resultado" });
 
 const uploadArea = (page: Page) => page.getByRole("button", { name: CALL });
 const remaining = (page: Page, count: number) =>
@@ -112,7 +117,7 @@ test.describe("triage entry", () => {
         /\/triagem\?documento=00000000-0000-4000-8000-000000000001$/,
       );
       await expectBlob(page.getByTitle("Prévia de contrato-palmares.pdf"));
-      await expect(page.getByText(DEFAULT_RESULT)).toBeVisible();
+      await expect(result(page).getByText(TRIAGE_REASON)).toBeVisible();
       await expect(remaining(page, 27)).toBeVisible();
       await expect(page.getByText(READING)).toHaveCount(0);
       expect(documents.uploads).toMatchObject([
@@ -151,6 +156,9 @@ test.describe("originals", () => {
 
     await expect(page.getByText(UNREADABLE)).toBeVisible();
     await expectBlob(page.getByTitle("Prévia de foto-escura.pdf"));
+    // The page already says the file is unreadable: no triage.
+    await expect(result(page).getByText(DEFAULT_RESULT)).toBeVisible();
+    expect(documents.calls).not.toContain("POST triage");
     await expectNoViolations(page);
   });
 
@@ -252,6 +260,74 @@ test.describe("refusals", () => {
   });
 });
 
+// S3-02b, scenario Acessibilidade: the result, the options, and a failure.
+test.describe("triage result", () => {
+  test("shows the type, the reason, and the customer beside the original", async ({
+    page,
+  }) => {
+    const documents = await openAs(page, "SELLER");
+
+    await choose(page, "contrato.pdf", PDF);
+
+    await expect(
+      result(page).getByText("Contrato", { exact: true }),
+    ).toBeVisible();
+    await expect(result(page).getByText(TRIAGE_REASON)).toBeVisible();
+    await expect(
+      result(page).getByText(FOUND.name, { exact: false }),
+    ).toBeVisible();
+    await expect(result(page).getByText(DEFAULT_RESULT)).toHaveCount(0);
+    expect(documents.calls).toContain("POST triage");
+    await expectNoViolations(page);
+  });
+
+  test("asks for the customer among the options and saves the choice", async ({
+    page,
+  }) => {
+    const documents = await openAs(page, "SELLER");
+    documents.triageOutcomes.push("options");
+
+    await choose(page, "contrato.pdf", PDF);
+
+    const options = result(page).getByRole("list", {
+      name: "Clientes possíveis",
+    });
+    await expect(options).toContainText(OTHER_OPTION.name);
+    await expectNoViolations(page);
+    await options
+      .getByRole("listitem")
+      .filter({ hasText: OTHER_OPTION.name })
+      .getByRole("button", { name: "É este" })
+      .click();
+
+    await expect(options).toHaveCount(0);
+    await expect(
+      result(page).getByText(OTHER_OPTION.name, { exact: false }),
+    ).toBeVisible();
+    expect(documents.calls).toContain("POST customer");
+    await expectNoViolations(page);
+  });
+
+  test("shows a failure in Portuguese and tries again", async ({ page }) => {
+    const documents = await openAs(page, "SELLER");
+    documents.triageOutcomes.push({ status: 503, code: "triage_unavailable" });
+
+    await choose(page, "contrato.pdf", PDF);
+
+    await expect(result(page).getByText("Triagem não concluída")).toBeVisible();
+    await expect(
+      result(page).getByText("A triagem automática está indisponível agora."),
+    ).toBeVisible();
+    await expect(page.getByText(ENGLISH_DETAIL)).toHaveCount(0);
+    await expectNoViolations(page);
+
+    await result(page).getByRole("button", { name: "Tentar de novo" }).click();
+
+    await expect(result(page).getByText(TRIAGE_REASON)).toBeVisible();
+    await expectNoViolations(page);
+  });
+});
+
 test.describe("reload", () => {
   test("rebuilds the view from the address without uploading", async ({
     page,
@@ -259,14 +335,16 @@ test.describe("reload", () => {
     const documents = await openAs(page, "SELLER");
     await choose(page, "contrato.pdf", PDF);
     await expectBlob(page.getByTitle("Prévia de contrato.pdf"));
+    await expect(result(page).getByText(TRIAGE_REASON)).toBeVisible();
     const before = documents.calls.length;
 
     await page.reload();
 
     await expectBlob(page.getByTitle("Prévia de contrato.pdf"));
-    await expect(page.getByText(DEFAULT_RESULT)).toBeVisible();
+    // The API answers a document already triaged with its saved result.
+    await expect(result(page).getByText(TRIAGE_REASON)).toBeVisible();
     expect(documents.calls.slice(before).sort()).toEqual(
-      ["GET file", "GET metadata", "GET quota"].sort(),
+      ["GET file", "GET metadata", "GET quota", "POST triage"].sort(),
     );
   });
 
