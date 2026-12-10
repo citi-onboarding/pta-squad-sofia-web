@@ -175,6 +175,20 @@ async function openAs(role: Role, ...entries: Entry[]) {
 }
 
 // A profile as the customers API (S2-05) answers it.
+// S3-04: an empty week of the weekly dashboard.
+const DASHBOARD_WEEK = {
+  week: { start: "2026-11-30", end: "2026-12-06" },
+  previousWeek: { start: "2026-11-23", end: "2026-11-29" },
+  salesCents: 0,
+  previousSalesCents: 0,
+  changeCents: 0,
+  changePercent: null,
+  portalOrders: { count: 0, totalCents: 0 },
+  bySeller: [],
+  byState: [],
+  lastSuccessfulSyncAt: null,
+};
+
 const CUSTOMER_PROFILE = {
   customer: {
     code: "C0001",
@@ -260,14 +274,14 @@ describe("sign-in page", () => {
   );
 
   it("takes the person back to the whole address that was asked", async () => {
-    // /painel is reserved for Sprint 3: it renders a placeholder screen.
+    // Any page of the sales manager: /contratos is the contracts list (S3-03).
     const { at, router } = await openAs(
-      "FINANCE",
-      "/painel?status=aberto#lista",
+      "SALES_MANAGER",
+      "/contratos?status=aberto#lista",
     );
 
-    expect(await heading("Painel")).toBeInTheDocument();
-    expect(at()).toBe("/painel?status=aberto#lista");
+    expect(await heading("Contratos")).toBeInTheDocument();
+    expect(at()).toBe("/contratos?status=aberto#lista");
     expect(router.state.historyAction).toBe("REPLACE");
   });
 
@@ -425,6 +439,7 @@ describe("protected pages", () => {
         "/": HOME,
         "/sem-acesso": NO_ACCESS,
         "/painel": "Painel",
+        "/painel/atraso": "Clientes em atraso",
         "/contratos": "Contratos",
         "/contratos/conferir/:documentId": "Conferir contrato",
         "/clientes": "Clientes",
@@ -464,6 +479,12 @@ describe("protected pages", () => {
         ),
         http.get(`${API_URL}/api/v1/contracts`, () =>
           HttpResponse.json({ items: [] }),
+        ),
+        http.get(`${API_URL}/api/v1/dashboard/week`, () =>
+          HttpResponse.json(DASHBOARD_WEEK),
+        ),
+        http.get(`${API_URL}/api/v1/dashboard/overdue-customers`, () =>
+          HttpResponse.json({ customers: [], sellers: [] }),
         ),
         http.get(`${API_URL}/api/v1/contract-proposals/doc-1`, () =>
           HttpResponse.json(PALMARES_PROPOSAL),
@@ -558,7 +579,7 @@ describe("protected pages", () => {
 
 describe("reload", () => {
   it.each([
-    ["/painel", "Painel", "/painel"],
+    ["/contratos", "Contratos", "/contratos"],
     ["/entrar", HOME, "/"],
   ])(
     "shows neither the layout nor the form of %s before the session is restored",
@@ -570,7 +591,7 @@ describe("reload", () => {
       });
       answer("refresh", async () => {
         await waiting;
-        return issued("FINANCE")();
+        return issued("SALES_MANAGER")();
       });
       const { at } = open(path);
 
@@ -586,10 +607,10 @@ describe("reload", () => {
 
   it("restores once, with one protection inside the other", async () => {
     storeSession();
-    const renewals = answer("refresh", issued("FINANCE"));
-    open("/painel");
+    const renewals = answer("refresh", issued("SALES_MANAGER"));
+    open("/contratos");
 
-    expect(await heading("Painel")).toBeInTheDocument();
+    expect(await heading("Contratos")).toBeInTheDocument();
     expect(renewals).toHaveBeenCalledTimes(1);
   });
 
@@ -653,18 +674,18 @@ describe("reload", () => {
 
 describe("session end", () => {
   it("shows the expired message and returns to the page after signing in", async () => {
-    // /painel is reserved for Sprint 3: it renders a placeholder screen.
-    const { at, expire } = await openAs("FINANCE", "/painel");
+    // Any page of the sales manager: /contratos is the contracts list (S3-03).
+    const { at, expire } = await openAs("SALES_MANAGER", "/contratos");
 
     await expire();
 
     expect(await screen.findByText(EXPIRED)).toBeInTheDocument();
     expect(at()).toBe("/entrar");
     expect(screen.queryByRole("banner")).not.toBeInTheDocument();
-    answer("login", issued("FINANCE", LATER));
+    answer("login", issued("SALES_MANAGER", LATER));
     await submit();
-    expect(await heading("Painel")).toBeInTheDocument();
-    expect(at()).toBe("/painel");
+    expect(await heading("Contratos")).toBeInTheDocument();
+    expect(at()).toBe("/contratos");
   });
 
   it.each(["the sidebar", "the account"])(
@@ -704,7 +725,7 @@ describe("session end", () => {
   );
 
   it("denies the next person who has no access to the kept page", async () => {
-    const { expire } = await openAs("FINANCE", "/painel");
+    const { expire } = await openAs("SALES_MANAGER", "/contratos");
     await expire();
 
     answer("login", issued("SELLER", LATER));
@@ -775,12 +796,6 @@ describe("home and reserved pages", () => {
       }
     },
   );
-
-  it("/painel says that its contents are not available yet", async () => {
-    await openAs("SALES_MANAGER", "/painel");
-
-    expect(screen.getByText(`${NOT_AVAILABLE}.`)).toBeInTheDocument();
-  });
 
   // S3-03: the contracts list replaces the provisional page.
   it("/contratos is the contracts list", async () => {
@@ -974,8 +989,8 @@ describe("blocked orders summary", () => {
     {
       action: "reopening the home",
       returnToHome: async (router: ReturnType<typeof open>["router"]) => {
-        await act(() => router.navigate("/painel"));
-        expect(screen.getByText(`${NOT_AVAILABLE}.`)).toBeInTheDocument();
+        await act(() => router.navigate("/sem-acesso"));
+        expect(await heading(NO_ACCESS)).toBeInTheDocument();
         await act(() => router.navigate("/"));
       },
     },

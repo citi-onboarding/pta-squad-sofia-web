@@ -81,13 +81,25 @@ const CONTRACTS = ["/contratos", "Contratos"];
 const USERS = ["/usuarios", "Usuários"];
 const AUDIT = ["/auditoria", "Auditoria"];
 const CHANGE_PASSWORD = ["/trocar-senha", "Trocar senha"];
+const DASHBOARD = ["/painel", "Painel"];
+const OVERDUE = ["/painel/atraso", "Clientes em atraso"];
 
 describe("menu", () => {
   it.each<[Role, string[][]]>([
     ["SELLER", [NEW_ORDER, CUSTOMERS, ORDERS, RISK, TRIAGE, CHANGE_PASSWORD]],
     [
       "SALES_MANAGER",
-      [NEW_ORDER, CUSTOMERS, ORDERS, RISK, CONTRACTS, TRIAGE, CHANGE_PASSWORD],
+      [
+        NEW_ORDER,
+        CUSTOMERS,
+        ORDERS,
+        DASHBOARD,
+        OVERDUE,
+        RISK,
+        CONTRACTS,
+        TRIAGE,
+        CHANGE_PASSWORD,
+      ],
     ],
     ["FINANCE", [CUSTOMERS, APPROVALS, CHANGE_PASSWORD]],
     ["ADMIN", [USERS, AUDIT, CHANGE_PASSWORD]],
@@ -111,7 +123,8 @@ describe("menu", () => {
   });
 
   // Today the customer screens (S2-05), the new order (S2-06), the finance
-  // queue (S2-08), "Meus pedidos" (S2-09), and the triage (S3-02a) are ready.
+  // queue (S2-08), "Meus pedidos" (S2-09), the triage (S3-02a), and the
+  // manager's dashboard and overdue customers (S3-04) are ready.
   it.each<[Role, string[][], string[][]]>([
     [
       "SELLER",
@@ -120,7 +133,17 @@ describe("menu", () => {
     ],
     [
       "SALES_MANAGER",
-      [NEW_ORDER, CUSTOMERS, ORDERS, RISK, CONTRACTS, TRIAGE, CHANGE_PASSWORD],
+      [
+        NEW_ORDER,
+        CUSTOMERS,
+        ORDERS,
+        DASHBOARD,
+        OVERDUE,
+        RISK,
+        CONTRACTS,
+        TRIAGE,
+        CHANGE_PASSWORD,
+      ],
       [CUSTOMERS, ORDERS, NEW_ORDER, CONTRACTS, TRIAGE],
     ],
     [
@@ -316,7 +339,7 @@ describe("top strip", () => {
 
   it.each<[Role, string[][]]>([
     ["SELLER", [RISK, CHANGE_PASSWORD]],
-    ["SALES_MANAGER", [RISK, CHANGE_PASSWORD]],
+    ["SALES_MANAGER", [DASHBOARD, OVERDUE, RISK, CHANGE_PASSWORD]],
     ["FINANCE", [CHANGE_PASSWORD]],
   ])(
     "offers %s in the account the menu items outside the tab bar",

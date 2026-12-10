@@ -102,7 +102,8 @@ test("sales manager: returns to the page asked and opens the reserved pages", as
   await expect(heading(page, "Contratos")).toBeVisible();
 });
 
-test("finance: no new order, and the dashboard", async ({ page }) => {
+// The dashboard is the sales manager's only (S3-04, RN-08).
+test("finance: no new order and no dashboard", async ({ page }) => {
   await page.goto("/pedidos/novo");
   await signIn(page, ACCOUNTS.FINANCE);
 
@@ -110,7 +111,9 @@ test("finance: no new order, and the dashboard", async ({ page }) => {
     heading(page, "Você não tem acesso a esta página"),
   ).toBeVisible();
   await page.goto("/painel");
-  await expect(heading(page, "Painel")).toBeVisible();
+  await expect(
+    heading(page, "Você não tem acesso a esta página"),
+  ).toBeVisible();
 });
 
 test("administrator: the simple home", async ({ page }) => {
