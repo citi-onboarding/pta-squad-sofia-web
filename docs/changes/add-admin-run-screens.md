@@ -55,7 +55,10 @@ CARGA DO HISTÓRICO          SINCRONIZAÇÃO COM O ERP
   and filters by file and destination. A load that never ran shows the command.
 - "Sincronização com o ERP" lists the synchronization runs and the job runs,
   with a "Só falhas" filter.
-- Both screens are `ADMIN` only and live in the account menu on a phone.
+- Both screens are `ADMIN` only. The administrator menu is "Início", "Carga do
+  histórico", and "Sincronização com o ERP"; on a phone they are the tabs
+  "Início", "Carga", and "ERP".
+- The logo of the layout leads home for every role.
 
 ## Impact
 
@@ -63,10 +66,10 @@ Consumes `GET /api/v1/admin/history-load` and `GET /api/v1/admin/sync-runs`.
 
 ## Validations executed
 
-- `pnpm format:check`, `pnpm verify` (2572 tests), `pnpm build`: passed.
+- `pnpm format:check`, `pnpm verify` (2584 tests), `pnpm build`: passed.
 - `pnpm test:coverage`: 97.65% of lines.
-- Playwright `admin`, `login`, and `application` specs in
-  `mcr.microsoft.com/playwright:v1.65.1-noble`: 51 passed.
+- Whole Playwright suite in `mcr.microsoft.com/playwright:v1.65.1-noble`: 331
+  passed, 6 skipped (they need the real API).
 - `openspec validate add-admin-run-screens --strict`: passed.
 
 ## Related artifacts
@@ -81,6 +84,10 @@ Consumes `GET /api/v1/admin/history-load` and `GET /api/v1/admin/sync-runs`.
 Sign in as the administrator.
 
 ## Implementation notes
+
+- Decision of the task owner after the manual test: tabs and "Início" for the
+  administrator, and the logo as a link. The route map got two optional menu
+  fields, `tabLabel` and `roles`; other roles keep their menus and tabs.
 
 - The load stores reasons and rules in English; the portal translates them and
   shows an unknown one as received. Error messages of the runs are not translated.
