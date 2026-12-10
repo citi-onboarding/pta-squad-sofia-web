@@ -1,8 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { useLocation } from "react-router-dom";
 
 import { AmendmentsDetail } from "@/features/contracts/components/amendments-detail";
 import { ContractsTable } from "@/features/contracts/components/contracts-table";
+import { ReviewQueue } from "@/features/contracts/components/review-queue";
+import { proposalQueueQueryOptions } from "@/features/contracts/queries/contract-proposals-queries";
 import { contractsQueryOptions } from "@/features/contracts/queries/contracts-queries";
 import type { Contract } from "@/features/contracts/types/contract";
 
@@ -15,9 +18,18 @@ type ContractsPageProps = {
   apiClient: ApiClient;
 };
 
-// "Contratos" (S3-03): the manager's contracts, as the API sorts them.
+// What the review page says after a save or a discard (S3-06).
+function noticeOf(state: unknown) {
+  const notice = (state as { notice?: unknown } | null)?.notice;
+  return typeof notice === "string" ? notice : null;
+}
+
+// "Contratos" (S3-03): the manager's contracts, as the API sorts them, below
+// the contracts waiting for review (S3-06).
 export function ContractsPage({ apiClient }: ContractsPageProps) {
   const list = useQuery(contractsQueryOptions(apiClient));
+  const queue = useQuery(proposalQueueQueryOptions(apiClient));
+  const notice = noticeOf(useLocation().state);
   const [amendmentsOf, setAmendmentsOf] = useState<Contract | null>(null);
 
   return (
@@ -25,6 +37,16 @@ export function ContractsPage({ apiClient }: ContractsPageProps) {
       <PageHeader
         title="Contratos"
         description="Ordenados pela data limite de aviso. Data limite = fim da vigência − aviso prévio."
+      />
+      {notice ? (
+        <Alert tone="ok" title={notice}>
+          {null}
+        </Alert>
+      ) : null}
+      <ReviewQueue
+        items={queue.data}
+        failed={queue.isError}
+        onRetry={() => void queue.refetch()}
       />
       {list.isError ? (
         <Alert

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -55,12 +56,23 @@ function problem(status: number, body: object) {
   );
 }
 
-function renderBlock() {
+function renderBlock(
+  contractNotice?: ReactNode,
+  manager: {
+    canChooseAnyOnContract?: boolean;
+    onCustomerChosen?: () => void;
+  } = {},
+) {
   const client = createApiClient({ baseUrl: API_URL });
   const queryClient = createQueryClient();
   const view = render(
     <QueryClientProvider client={queryClient}>
-      <TriageResult client={client} documentId="d-1" />
+      <TriageResult
+        client={client}
+        documentId="d-1"
+        contractNotice={contractNotice}
+        {...manager}
+      />
     </QueryClientProvider>,
   );
   return { ...view, client, queryClient, user: userEvent.setup() };
@@ -358,5 +370,109 @@ describe("TriageResult", () => {
     expect(
       await screen.findByText("Pediu uma ferramenta fora da lista. (recusado)"),
     ).toBeInTheDocument();
+  });
+
+  it("ends the block with the contract notice when the document is a contract", async () => {
+    server.use(
+      http.post(triagePath, () =>
+        HttpResponse.json(result({ documentType: "CONTRACT" })),
+      ),
+    );
+    renderBlock(<p>Aviso do contrato</p>);
+
+    const block = await screen.findByRole("region", {
+      name: "Resultado da triagem",
+    });
+    const notice = await within(block).findByText("Aviso do contrato");
+    expect(block.lastElementChild).toBe(notice);
+  });
+
+  it.each(["ORDER", "OTHER"])(
+    "shows no contract notice for %s",
+    async (documentType) => {
+      server.use(
+        http.post(triagePath, () =>
+          HttpResponse.json(result({ documentType })),
+        ),
+      );
+      renderBlock(<p>Aviso do contrato</p>);
+
+      await screen.findByRole("region", { name: "Resultado da triagem" });
+      expect(screen.queryByText("Aviso do contrato")).not.toBeInTheDocument();
+    },
+  );
+
+  const outside = { ...sertao, outsidePortfolio: true };
+
+  function answerChoice(overrides: object) {
+    const sent: unknown[] = [];
+    server.use(
+      http.post(triagePath, () => HttpResponse.json(result(overrides))),
+      http.post(customerPath, async ({ request }) => {
+        sent.push(await request.json());
+        return HttpResponse.json(result({ ...overrides, customer: outside }));
+      }),
+    );
+    return sent;
+  }
+
+  it("lets the sales manager choose the found customer of another portfolio on a contract", async () => {
+    const sent = answerChoice({ documentType: "CONTRACT", customer: outside });
+    let chosen = 0;
+    const { user } = renderBlock(undefined, {
+      canChooseAnyOnContract: true,
+      onCustomerChosen: () => (chosen += 1),
+    });
+
+    await user.click(await screen.findByRole("button", { name: "É este" }));
+
+    expect(
+      await screen.findByText("Atacado Sertão · C0187"),
+    ).toBeInTheDocument();
+    expect(sent).toEqual([{ customerCode: "C0187" }]);
+    expect(chosen).toBe(1);
+    expect(
+      screen.queryByRole("button", { name: "É este" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Encaminhe ao vendedor/)).not.toBeInTheDocument();
+  });
+
+  it("lists the found customer and each candidate once for the sales manager", async () => {
+    const sent = answerChoice({
+      documentType: "CONTRACT",
+      customer: boaVista,
+      candidates: [boaVista, outside],
+    });
+    const { user } = renderBlock(undefined, { canChooseAnyOnContract: true });
+
+    const options = within(
+      await screen.findByRole("list", { name: "Clientes possíveis" }),
+    ).getAllByRole("listitem");
+    expect(options.map((option) => option.textContent)).toEqual([
+      "Mercado Boa Vista · C0042É este",
+      "Atacado Sertão · C0187É este",
+    ]);
+    await user.click(within(options[1]!).getByRole("button"));
+    expect(sent).toEqual([{ customerCode: "C0187" }]);
+  });
+
+  it("keeps the portfolio rule for the sales manager on an order", async () => {
+    answerChoice({ customer: null, candidates: [boaVista, outside] });
+    renderBlock(undefined, { canChooseAnyOnContract: true });
+
+    expect(await screen.findByText("Atacado Sertão")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "É este" })).toHaveLength(1);
+  });
+
+  it("keeps the portfolio rule for a seller on a contract", async () => {
+    answerChoice({ documentType: "CONTRACT", customer: outside });
+    renderBlock();
+
+    expect(
+      await screen.findByText(/Encaminhe ao vendedor responsável/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "É este" }),
+    ).not.toBeInTheDocument();
   });
 });

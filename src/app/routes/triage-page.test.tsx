@@ -60,6 +60,13 @@ const CARLOS: SessionUser = {
   role: "SELLER",
 };
 
+const MARINA: SessionUser = {
+  id: "00000000-0000-4000-8000-000000000009",
+  name: "Marina",
+  email: "marina@example.com",
+  role: "SALES_MANAGER",
+};
+
 // body: what the client gave fetch, before any conversion between realms.
 type Handler = (
   request: Request,
@@ -247,7 +254,7 @@ describe("upload", () => {
     expect(screen.getByRole("button", { name: CHOOSE })).toBeDisabled();
     finish();
     const frame = await screen.findByTitle("Prévia de contrato-palmares.pdf");
-    expect(frame).toHaveAttribute("src", "blob:http://localhost/1");
+    expect(frame).toHaveAttribute("src", "blob:http://localhost/1#view=FitH");
     const result = screen.getByRole("region", { name: "Resultado" });
     expect(await within(result).findByText(TRIAGE_REASON)).toBeVisible();
     expect(result).not.toHaveTextContent(DEFAULT_RESULT);
@@ -452,5 +459,52 @@ describe("reload", () => {
 
     expect(await screen.findByText("Documento não encontrado.")).toBeVisible();
     expect(screen.queryByTitle("Prévia de contrato-palmares.pdf")).toBeNull();
+  });
+});
+
+// Spec: contracts — "Triage notice on a contract" (A11, B8).
+describe("contract notice in the triage result", () => {
+  const FORWARDED = "Encaminhado à gerente";
+  const REVIEW = "Conferir contrato";
+
+  async function resultBlock() {
+    const block = await screen.findByRole("region", {
+      name: "Resultado da triagem",
+    });
+    await within(block).findByText(TRIAGE_REASON, { exact: false });
+    return block;
+  }
+
+  it("tells the seller the contract went to the sales manager", async () => {
+    open({ address: `/triagem?documento=${DOCUMENT_ID}`, user: PATRICIA });
+
+    const block = await resultBlock();
+    expect(await within(block).findByText(FORWARDED)).toBeVisible();
+    expect(within(block).queryByRole("link", { name: REVIEW })).toBeNull();
+  });
+
+  it("offers the sales manager Conferir contrato for the document", async () => {
+    open({ address: `/triagem?documento=${DOCUMENT_ID}`, user: MARINA });
+
+    const block = await resultBlock();
+    expect(
+      await within(block).findByRole("link", { name: REVIEW }),
+    ).toHaveAttribute("href", `/contratos/conferir/${DOCUMENT_ID}`);
+    expect(within(block).queryByText(FORWARDED)).toBeNull();
+  });
+
+  it.each([
+    ["seller", PATRICIA],
+    ["sales manager", MARINA],
+  ])("shows no contract notice to the %s for an order", async (_who, user) => {
+    open({
+      address: `/triagem?documento=${DOCUMENT_ID}`,
+      user,
+      triage: () => json({ ...triageResult(), documentType: "ORDER" }),
+    });
+
+    const block = await resultBlock();
+    expect(within(block).queryByText(FORWARDED)).toBeNull();
+    expect(within(block).queryByRole("link", { name: REVIEW })).toBeNull();
   });
 });

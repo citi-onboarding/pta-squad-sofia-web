@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 import { PASSWORD, PEOPLE, simulateApi } from "./support/simulated-api";
+import { simulateContractProposals } from "./support/simulated-contract-proposals";
 import {
   PALMARES_RENEWED,
   simulateContracts,
@@ -45,6 +46,8 @@ async function openAs(
   let signedIn: Role | null = null;
   await simulateApi(page);
   const contracts = await simulateContracts(page, () => signedIn);
+  // S3-06: the queue above the list stays empty here.
+  (await simulateContractProposals(page, () => signedIn)).queue = [];
   prepare(contracts);
   await page.goto(path);
   signedIn = role;
@@ -336,6 +339,8 @@ test.describe("access", () => {
     let signedIn: Role | null = null;
     await simulateApi(page);
     const contracts = await simulateContracts(page, () => signedIn);
+    // S3-06: the queue above the list stays empty here.
+    (await simulateContractProposals(page, () => signedIn)).queue = [];
     await page.goto("/contratos");
 
     await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible();

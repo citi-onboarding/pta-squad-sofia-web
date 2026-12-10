@@ -19,6 +19,7 @@ import {
 import type { RouteAccess } from "./route-access";
 import { AppLayout } from "./routes/app-layout";
 import { ApprovalsPage } from "./routes/approvals-page";
+import { ContractReviewPage } from "./routes/contract-review-page";
 import { ContractsPage } from "./routes/contracts-page";
 import { CustomerProfilePage } from "./routes/customer-profile-page";
 import { CustomersAtRiskPage } from "./routes/customers-at-risk-page";
@@ -71,6 +72,9 @@ export function createRoutes({
     "/painel": <DashboardPage apiClient={apiClient} />,
     "/painel/atraso": <OverdueCustomersPage apiClient={apiClient} />,
     "/contratos": <ContractsPage apiClient={apiClient} />,
+    "/contratos/conferir/:documentId": (
+      <ContractReviewPage apiClient={apiClient} />
+    ),
     "/clientes": (
       <CustomersPage apiClient={apiClient} searchMemory={searchMemory} />
     ),

@@ -281,6 +281,24 @@ test.describe("triage result", () => {
     await expectNoViolations(page);
   });
 
+  // S3-06 (A11): a contract goes to the sales manager's review.
+  test("offers the sales manager Conferir contrato on a contract", async ({
+    page,
+  }) => {
+    await openAs(page, "SALES_MANAGER");
+
+    await choose(page, "contrato.pdf", PDF);
+
+    await expect(result(page).getByText(TRIAGE_REASON)).toBeVisible();
+    await expect(
+      result(page).getByRole("link", { name: "Conferir contrato" }),
+    ).toHaveAttribute("href", /^\/contratos\/conferir\/[^/?#]+$/);
+    await expect(result(page).getByText("Encaminhado à gerente")).toHaveCount(
+      0,
+    );
+    await expectNoViolations(page);
+  });
+
   test("asks for the customer among the options and saves the choice", async ({
     page,
   }) => {
