@@ -81,28 +81,96 @@ describe("UsersPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("deactivates an account and shows it as Inativo", async () => {
+  function serveToggle() {
+    let users = [adminUser, sellerUser];
+    const calls = { patch: 0 };
+    server.use(
+      http.patch(
+        `${API_URL}/api/v1/users/${sellerUser.id}`,
+        async ({ request }) => {
+          calls.patch += 1;
+          const body = (await request.json()) as { active: boolean };
+          users = [adminUser, { ...sellerUser, active: body.active }];
+          return HttpResponse.json(users[1]);
+        },
+      ),
+      http.get(`${API_URL}/api/v1/users`, () => HttpResponse.json({ users })),
+    );
+    return calls;
+  }
+
+  it("asks for a confirmation before deactivating, and calls nothing until then", async () => {
     show();
     const user = userEvent.setup();
     await screen.findByText("Vendedora Fictícia");
-    let users = [adminUser, sellerUser];
-    server.use(
-      http.patch(`${API_URL}/api/v1/users/${sellerUser.id}`, () => {
-        users = [adminUser, { ...sellerUser, active: false }];
-        return HttpResponse.json(users[1]);
-      }),
-      http.get(`${API_URL}/api/v1/users`, () => HttpResponse.json({ users })),
-    );
+    const calls = serveToggle();
 
     await user.click(
       screen.getByRole("button", { name: "Desativar Vendedora Fictícia" }),
     );
 
+    expect(
+      await screen.findByRole("dialog", {
+        name: "Desativar Vendedora Fictícia?",
+      }),
+    ).toBeInTheDocument();
+    expect(calls.patch).toBe(0);
+  });
+
+  it("does not call the API when the confirmation is cancelled", async () => {
+    show();
+    const user = userEvent.setup();
+    await screen.findByText("Vendedora Fictícia");
+    const calls = serveToggle();
+
+    await user.click(
+      screen.getByRole("button", { name: "Desativar Vendedora Fictícia" }),
+    );
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Cancelar",
+      }),
+    );
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(calls.patch).toBe(0);
+  });
+
+  it("deactivates after the confirmation and shows the account as Inativo", async () => {
+    show();
+    const user = userEvent.setup();
+    await screen.findByText("Vendedora Fictícia");
+    const calls = serveToggle();
+
+    await user.click(
+      screen.getByRole("button", { name: "Desativar Vendedora Fictícia" }),
+    );
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Desativar",
+      }),
+    );
+
     const row = await screen.findByRole("row", { name: /Vendedora Fictícia/ });
     await waitFor(() => expect(within(row).getByText("Inativo")).toBeVisible());
+    expect(calls.patch).toBe(1);
     expect(
       within(row).getByRole("button", { name: "Reativar Vendedora Fictícia" }),
     ).toBeInTheDocument();
+  });
+
+  it("reactivates at once, with no confirmation", async () => {
+    show([adminUser, { ...sellerUser, active: false }]);
+    const user = userEvent.setup();
+    await screen.findByText("Vendedora Fictícia");
+    const calls = serveToggle();
+
+    await user.click(
+      screen.getByRole("button", { name: "Reativar Vendedora Fictícia" }),
+    );
+
+    await waitFor(() => expect(calls.patch).toBe(1));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("opens the form of a new user with Novo usuário", async () => {

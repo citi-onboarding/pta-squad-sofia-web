@@ -119,6 +119,10 @@ test.describe("Usuários", () => {
     const row = page.getByRole("row", { name: /Patrícia Lins/ });
 
     await row.getByRole("button", { name: "Desativar Patrícia Lins" }).click();
+    await page
+      .getByRole("dialog", { name: "Desativar Patrícia Lins?" })
+      .getByRole("button", { name: "Desativar" })
+      .click();
     await expect(row).toContainText("Inativo");
     await row.getByRole("button", { name: "Reativar Patrícia Lins" }).click();
     await expect(row).toContainText("Ativo");
