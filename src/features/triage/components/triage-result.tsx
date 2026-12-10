@@ -32,6 +32,9 @@ export interface TriageResultProps {
   // S3-06 (B4): the sales manager may choose any customer of a contract.
   canChooseAnyOnContract?: boolean;
   onCustomerChosen?: () => void;
+  // S3-05: the page's order review, for an order whose customer is known and
+  // in the portfolio.
+  renderOrderReview?: () => ReactNode;
 }
 
 // Every text from the API goes in as React text, never as HTML.
@@ -41,6 +44,7 @@ export function TriageResult({
   contractNotice,
   canChooseAnyOnContract = false,
   onCustomerChosen,
+  renderOrderReview,
 }: TriageResultProps) {
   const queryClient = useQueryClient();
   const triage = useQuery(triageQueryOptions(client, documentId));
@@ -139,6 +143,10 @@ export function TriageResult({
       )}
       <AgentSteps steps={result.steps} />
       {result.documentType === "CONTRACT" ? contractNotice : null}
+      {result.documentType === "ORDER" &&
+        result.customer !== null &&
+        !result.customer.outsidePortfolio &&
+        renderOrderReview?.()}
     </section>
   );
 }
