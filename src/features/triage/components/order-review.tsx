@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 
@@ -17,6 +17,7 @@ import {
 import {
   orderProposalQueryKey,
   orderProposalQueryOptions,
+  READING_WAIT_LIMIT_MS,
 } from "../queries/order-proposal-queries";
 import type {
   LineDecision,
@@ -43,6 +44,7 @@ export type OrderReviewProps = {
 };
 
 const READ_FAILED = "Não foi possível ler os itens do pedido.";
+const SLOW = "A leitura está demorando. Tente de novo.";
 
 const REVIEW_TEXT: Record<NonNullable<ProposalLine["review"]>, string> = {
   NO_MATCH: "sem correspondência",
@@ -66,6 +68,30 @@ const PROPOSAL_ALERT_TEXT: Record<OrderProposal["alerts"][number], string> = {
   TOO_MANY_ITEMS: "Mais de 50 itens: o pedido aceita até 50.",
 };
 
+// How long the review waits for the API to read the order: 2 minutes from
+// when it opened or from the last "Tentar de novo". The timer leaves with it.
+function useReadingWait() {
+  const [start, setStart] = useState(() => Date.now());
+  const [timedOut, setTimedOut] = useState(false);
+
+  useEffect(() => {
+    if (timedOut) return;
+    const timer = setTimeout(
+      () => setTimedOut(true),
+      Math.max(0, start + READING_WAIT_LIMIT_MS - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [timedOut, start]);
+
+  return {
+    timedOut,
+    restart() {
+      setStart(Date.now());
+      setTimedOut(false);
+    },
+  };
+}
+
 // A line starts decided only when the code found nothing to check.
 type LineState = LineDecision | { action: "pending" };
 
@@ -79,16 +105,37 @@ function initialState(line: ProposalLine): LineState {
 export function OrderReview(props: OrderReviewProps) {
   const { client, documentId, pollMs } = props;
   const queryClient = useQueryClient();
+  const wait = useReadingWait();
   const proposal = useQuery(
-    orderProposalQueryOptions(client, documentId, pollMs),
+    orderProposalQueryOptions(client, documentId, pollMs, !wait.timedOut),
   );
   const readAgain = useMutation({
     mutationFn: () => extractOrderAgain(client, documentId),
-    onSuccess: (answer) =>
-      queryClient.setQueryData(orderProposalQueryKey(documentId), answer),
+    onSuccess: (answer) => {
+      wait.restart();
+      queryClient.setQueryData(orderProposalQueryKey(documentId), answer);
+    },
   });
 
   const data = proposal.data;
+  if (data?.status === "EXTRACTING" && wait.timedOut) {
+    return (
+      <Alert
+        tone="error"
+        title={SLOW}
+        actions={
+          <Button
+            disabled={readAgain.isPending}
+            onClick={() => readAgain.mutate()}
+          >
+            Tentar de novo
+          </Button>
+        }
+      >
+        {readAgain.isError ? readOrderFailure(readAgain.error) : null}
+      </Alert>
+    );
+  }
   if (
     (proposal.isError && isNotFound(proposal.error)) ||
     data?.status === "FAILED"

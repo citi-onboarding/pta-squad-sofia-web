@@ -3,13 +3,17 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createApiClient } from "@/shared/lib/api/create-client";
 import { createQueryClient } from "@/shared/lib/query/create-query-client";
 import { server } from "@/shared/testing/msw/server";
 
 import { OrderReview } from "../components/order-review";
+import {
+  ORDER_POLL_MS,
+  READING_WAIT_LIMIT_MS,
+} from "../queries/order-proposal-queries";
 import type { ChosenProduct } from "../components/order-review";
 
 import {
@@ -42,7 +46,7 @@ function chooser(onChoose: (chosen: ChosenProduct) => Promise<unknown>) {
   );
 }
 
-function renderReview() {
+function renderReview(pollMs = 20) {
   const client = createApiClient({ baseUrl: API_URL });
   const onConfirmed = vi.fn();
   const view = render(
@@ -51,7 +55,7 @@ function renderReview() {
         <OrderReview
           client={client}
           documentId="d-1"
-          pollMs={20}
+          pollMs={pollMs}
           renderProductChooser={chooser}
           onConfirmed={onConfirmed}
           orderHref={(id) => `/pedidos/${id}`}
@@ -152,6 +156,49 @@ describe("OrderReview", () => {
     ).toBeInTheDocument();
   });
 
+  describe("a reading that takes too long", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("stops asking after 2 minutes and offers to read again", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      let reads = 0;
+      let asked = 0;
+      server.use(
+        http.get(proposalUrl, () => {
+          reads += 1;
+          return HttpResponse.json(
+            proposal({ status: "EXTRACTING", lines: [] }),
+          );
+        }),
+        http.post(extractionUrl, () => {
+          asked += 1;
+          return HttpResponse.json(proposal());
+        }),
+      );
+      const { user } = renderReview(ORDER_POLL_MS);
+
+      expect(
+        await screen.findByText("Lendo os itens do pedido…"),
+      ).toBeInTheDocument();
+      await vi.advanceTimersByTimeAsync(READING_WAIT_LIMIT_MS);
+
+      expect(
+        await screen.findByText("A leitura está demorando. Tente de novo."),
+      ).toBeInTheDocument();
+      const readsAtLimit = reads;
+      await vi.advanceTimersByTimeAsync(10 * ORDER_POLL_MS);
+      expect(reads).toBe(readsAtLimit);
+
+      await user.click(screen.getByRole("button", { name: "Tentar de novo" }));
+      expect(asked).toBe(1);
+      expect(
+        await screen.findByText("No documento: 50 interruptor simples"),
+      ).toBeInTheDocument();
+    });
+  });
+
   it.each([
     [
       "a failed reading",
@@ -214,6 +261,17 @@ describe("OrderReview", () => {
     expect(bodies).toEqual([
       { lines: [{ action: "keep" }, { action: "remove" }] },
     ]);
+  });
+
+  it("locks the button once the only line is removed", async () => {
+    serve(proposal({ lines: [line()] }));
+    const { user } = renderReview();
+
+    const create = await screen.findByRole("button", { name: CREATE });
+    expect(create).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: "Remover" }));
+
+    expect(create).toBeDisabled();
   });
 
   it("replaces the total read once a line is removed", async () => {
