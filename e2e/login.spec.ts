@@ -290,6 +290,7 @@ test.describe("access by role", () => {
       "Meus pedidos",
       "Clientes em risco",
       "Triagem",
+      "Trocar senha",
     ],
     SALES_MANAGER: [
       "Novo pedido",
@@ -298,9 +299,11 @@ test.describe("access by role", () => {
       "Clientes em risco",
       "Contratos",
       "Triagem",
+      "Trocar senha",
     ],
-    FINANCE: ["Clientes", "Aprovações"],
-    ADMIN: [],
+    FINANCE: ["Clientes", "Aprovações", "Trocar senha"],
+    // S3-10: Usuários first and Auditoria last; S3-09 goes between them.
+    ADMIN: ["Usuários", "Auditoria", "Trocar senha"],
   };
   for (const role of Object.keys(PEOPLE) as Role[]) {
     const items = MENU_OF_TODAY[role];
