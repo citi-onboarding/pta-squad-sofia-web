@@ -337,3 +337,45 @@ describe("UserFormDialog — temporary password typed twice, and cancel", () => 
     );
   });
 });
+
+describe("UserFormDialog — the answer does not wait for the lists to reload", () => {
+  it("shows the refusal of an edit even while the ERP sellers are being read again", async () => {
+    let reads = 0;
+    server.use(
+      http.get(`${API_URL}/api/v1/admin/erp-sellers`, async () => {
+        reads += 1;
+        // The first read answers; the next ones never do.
+        if (reads > 1) await new Promise(() => undefined);
+        return HttpResponse.json({ sellers: erpSellers });
+      }),
+      http.patch(`${API_URL}/api/v1/users/${sellerUser.id}`, () =>
+        HttpResponse.json(
+          { status: 409, title: "Conflict", detail: "Already exists." },
+          { status: 409 },
+        ),
+      ),
+    );
+    const onOpenChange = vi.fn();
+    const user = renderWithProviders(
+      <UserFormDialog
+        client={client}
+        user={sellerUser}
+        currentUserId={adminUser.id}
+        open
+        onOpenChange={onOpenChange}
+      />,
+    );
+    const dialog = () => within(screen.getByRole("dialog"));
+    await dialog().findByLabelText("Vendedor do ERP");
+
+    await user.clear(dialog().getByLabelText("E-mail"));
+    await user.type(dialog().getByLabelText("E-mail"), "outra@example.com");
+    await user.click(dialog().getByRole("button", { name: "Salvar" }));
+
+    expect(
+      await dialog().findByText(
+        "Já existe uma conta com este e-mail ou vendedor do ERP.",
+      ),
+    ).toBeInTheDocument();
+  });
+});
