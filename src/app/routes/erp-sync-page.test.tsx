@@ -114,6 +114,21 @@ describe("ErpSyncPage", () => {
 
     // Only the synchronizations are at the limit; the jobs are not.
     expect(screen.getAllByText("As 50 mais recentes")).toHaveLength(1);
+    expect(screen.queryByText(/de cada rotina/)).not.toBeInTheDocument();
+  });
+
+  it("says when some job is cut at its 20 most recent", async () => {
+    const [reconcile, stuck] = syncRuns().jobRuns;
+    open({
+      ...syncRuns(),
+      jobRuns: [...Array.from({ length: 20 }, () => stuck), reconcile],
+    });
+    await table("Jobs");
+
+    expect(
+      screen.getByText("As 20 mais recentes de cada rotina"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("As 50 mais recentes")).not.toBeInTheDocument();
   });
 
   it("says that nothing was recorded", async () => {

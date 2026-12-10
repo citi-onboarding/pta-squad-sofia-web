@@ -30,3 +30,13 @@
 - [x] 7.1 Red: every message format the API records
 - [x] 7.2 Green: the error dictionary on the page and the home
 - [x] 7.3 Run the affected tests and the administrator Playwright spec
+
+## 8. Review: job runs per job
+
+- [x] 8.1 Red and Green: the jobs notice says the cut is per job
+- [x] 8.2 Run the affected tests, the administrator Playwright spec, and strict validation
+
+## 9. Review: unfinished load
+
+- [x] 9.1 Red and Green: the load page says the situation of an unfinished run
+- [x] 9.2 Run the affected tests, the administrator Playwright spec, and strict validation

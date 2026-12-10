@@ -6,7 +6,11 @@ import {
   SyncRunsTable,
 } from "@/features/erp-sync/components/runs-tables";
 import { syncRunsQueryOptions } from "@/features/erp-sync/queries/sync-runs-query";
-import { RUN_LIMIT } from "@/features/erp-sync/types/sync-runs";
+import {
+  JOB_RUN_LIMIT,
+  someJobIsCut,
+  SYNC_RUN_LIMIT,
+} from "@/features/erp-sync/types/sync-runs";
 import type { SyncRuns } from "@/features/erp-sync/types/sync-runs";
 
 import type { ApiClient } from "@/shared/lib/api/create-client";
@@ -16,10 +20,8 @@ import { Section } from "@/shared/ui/section";
 
 import { ReportFailed, ReportPage, ReportSkeleton } from "./report-states";
 
-function Cut({ length }: { length: number }) {
-  return length >= RUN_LIMIT ? (
-    <p className="mb-md text-small text-muted">{`As ${String(RUN_LIMIT)} mais recentes`}</p>
-  ) : null;
+function Cut({ children }: { children: string }) {
+  return <p className="mb-md text-small text-muted">{children}</p>;
 }
 
 function Runs({ runs }: { runs: SyncRuns }) {
@@ -42,14 +44,18 @@ function Runs({ runs }: { runs: SyncRuns }) {
           </button>
         }
       >
-        <Cut length={runs.syncRuns.length} />
+        {runs.syncRuns.length >= SYNC_RUN_LIMIT && (
+          <Cut>{`As ${String(SYNC_RUN_LIMIT)} mais recentes`}</Cut>
+        )}
         <SyncRunsTable
           runs={shown(runs.syncRuns)}
           onlyFailures={onlyFailures}
         />
       </Section>
       <Section title="Jobs">
-        <Cut length={runs.jobRuns.length} />
+        {someJobIsCut(runs.jobRuns) && (
+          <Cut>{`As ${String(JOB_RUN_LIMIT)} mais recentes de cada rotina`}</Cut>
+        )}
         <JobRunsTable runs={shown(runs.jobRuns)} onlyFailures={onlyFailures} />
       </Section>
     </>

@@ -26,10 +26,15 @@ in a second table. A failed run SHALL show its error with "Falhou ·".
 - **WHEN** "Só falhas" is turned on
 - **THEN** both tables show only failed runs
 
-#### Scenario: Full list
+#### Scenario: Full synchronization list
 
-- **WHEN** a list has 50 runs
+- **WHEN** the synchronization list has 50 runs
 - **THEN** it says "As 50 mais recentes"
+
+#### Scenario: Full list of a job
+
+- **WHEN** some job has 20 runs in the list
+- **THEN** the jobs table says "As 20 mais recentes de cada rotina"
 
 ### Requirement: Errors are explained in Portuguese
 

@@ -114,6 +114,15 @@ test("shows the command when the load never ran", async ({ page }) => {
   await expectNoViolations(page);
 });
 
+test("says that the last load failed", async ({ page }) => {
+  await openAs(page, "ADMIN", "/carga-do-historico", (admin) => {
+    if (admin.load) admin.load.run.status = "FAILED";
+  });
+
+  await expect(page.getByText("A última carga falhou")).toBeVisible();
+  await expectNoViolations(page);
+});
+
 test("has Início, Usuários, Carga, ERP, and Auditoria as tabs on a phone", async ({
   page,
 }) => {

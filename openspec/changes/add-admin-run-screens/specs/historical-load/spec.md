@@ -80,6 +80,28 @@ the command `pnpm history:load`.
 - **WHEN** reading fails and the administrator asks again
 - **THEN** the report is requested again
 
+### Requirement: An unfinished load is said
+
+When the last run did not succeed, the page SHALL say its situation with a
+status mark above the report: "Carga em andamento" for `RUNNING`, "A última
+carga falhou" for `FAILED`, and "Situação da última carga desconhecida" for any
+other value. A successful run SHALL show no mark.
+
+#### Scenario: Load running
+
+- **WHEN** the last run is `RUNNING`
+- **THEN** the page says "Carga em andamento" in the information tone
+
+#### Scenario: Load failed
+
+- **WHEN** the last run is `FAILED`
+- **THEN** the page says "A última carga falhou" in the error tone
+
+#### Scenario: Load succeeded
+
+- **WHEN** the last run is `SUCCEEDED`
+- **THEN** no situation is said
+
 ### Requirement: The home points to pending rows
 
 The administrator home SHALL be titled "Início", SHALL list under "Precisa de
