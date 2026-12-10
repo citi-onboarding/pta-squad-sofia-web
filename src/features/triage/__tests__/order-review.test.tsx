@@ -112,6 +112,33 @@ describe("OrderReview", () => {
     expect(screen.getByText("Desconto de 5% combinado")).toBeInTheDocument();
   });
 
+  it("names each Remover by its line and shows the total apart", async () => {
+    serve(
+      proposal({
+        lines: [
+          line(),
+          line({
+            product: null,
+            review: "NO_MATCH",
+            excerpts: ["cabo PP 3x2,5"],
+          }),
+        ],
+      }),
+    );
+    renderReview();
+
+    expect(
+      await screen.findByRole("button", {
+        name: "Remover Interruptor simples 10A",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Remover cabo PP 3x2,5" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Total")).toBeInTheDocument();
+    expect(screen.getByText("R$ 425,00")).toBeInTheDocument();
+  });
+
   it("renders the model's text as text", async () => {
     serve(
       proposal({
@@ -253,7 +280,9 @@ describe("OrderReview", () => {
     ).toBeInTheDocument();
 
     const items = screen.getAllByRole("listitem");
-    await user.click(within(items[1]).getByRole("button", { name: "Remover" }));
+    await user.click(
+      within(items[1]).getByRole("button", { name: /^Remover/ }),
+    );
     expect(create).toBeEnabled();
     await user.click(create);
 
@@ -269,7 +298,7 @@ describe("OrderReview", () => {
 
     const create = await screen.findByRole("button", { name: CREATE });
     expect(create).toBeEnabled();
-    await user.click(screen.getByRole("button", { name: "Remover" }));
+    await user.click(screen.getByRole("button", { name: /^Remover/ }));
 
     expect(create).toBeDisabled();
   });
@@ -280,7 +309,9 @@ describe("OrderReview", () => {
 
     expect(await screen.findByText("R$ 425,00")).toBeInTheDocument();
     const items = screen.getAllByRole("listitem");
-    await user.click(within(items[0]).getByRole("button", { name: "Remover" }));
+    await user.click(
+      within(items[0]).getByRole("button", { name: /^Remover/ }),
+    );
 
     expect(screen.queryByText("R$ 425,00")).toBeNull();
     expect(

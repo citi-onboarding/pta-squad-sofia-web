@@ -7,6 +7,7 @@ import type { ApiClient } from "@/shared/lib/api/create-client";
 import { formatCents } from "@/shared/lib/money";
 import { Alert } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
+import { Tag } from "@/shared/ui/tag";
 
 import {
   confirmOrderProposal,
@@ -252,18 +253,26 @@ function ReadyProposal({
   }
 
   return (
-    <section aria-label="Pedido proposto" className="flex flex-col gap-3">
+    <section
+      aria-label="Pedido proposto"
+      className="flex flex-col gap-md border-t-2 border-primary pt-md"
+    >
       {customer === null ? null : customer.outsidePortfolio ? (
         <OutsidePortfolioNotice name={customer.name} />
       ) : (
-        <p className="font-medium">
-          {customer.name} · {customer.code}
+        <p className="flex flex-wrap items-baseline gap-x-sm">
+          <span className="text-title wrap-anywhere text-ink">
+            {customer.name}
+          </span>
+          <span className="text-small text-muted">{customer.code}</span>
         </p>
       )}
       {proposal.alerts.length > 0 && (
-        <ul aria-label="Alertas do pedido">
+        <ul aria-label="Alertas do pedido" className="flex flex-col gap-xs">
           {proposal.alerts.map((alert) => (
-            <li key={alert}>{PROPOSAL_ALERT_TEXT[alert]}</li>
+            <li key={alert}>
+              <Warning>{PROPOSAL_ALERT_TEXT[alert]}</Warning>
+            </li>
           ))}
         </ul>
       )}
@@ -274,11 +283,14 @@ function ReadyProposal({
           ))}
         </Alert>
       )}
-      <div className="flex items-center gap-sm">
-        <h2 className="font-medium">Itens lidos</h2>
-        {pending > 0 && <span>{`${pending} para revisar`}</span>}
+      <div className="flex flex-wrap items-center gap-sm">
+        <h2 className="text-body-strong text-ink">Itens lidos</h2>
+        {pending > 0 && <Tag>{`${pending} para revisar`}</Tag>}
       </div>
-      <ul aria-label="Itens lidos" className="flex flex-col gap-sm">
+      <ul
+        aria-label="Itens lidos"
+        className="flex flex-col divide-y divide-line border-y border-line"
+      >
         {proposal.lines.map((line, index) => (
           <ProposalLineItem
             key={index}
@@ -290,10 +302,15 @@ function ReadyProposal({
         ))}
       </ul>
       {changed ? (
-        <p>O total é calculado com o preço do ERP ao criar o rascunho.</p>
+        <p className="text-small text-muted">
+          O total é calculado com o preço do ERP ao criar o rascunho.
+        </p>
       ) : (
-        <p>
-          Total <span>{formatCents(proposal.totalCents)}</span>
+        <p className="flex items-baseline justify-between gap-md">
+          <span className="text-body-strong text-ink">Total</span>
+          <span className="text-title text-ink tabular-nums">
+            {formatCents(proposal.totalCents)}
+          </span>
         </p>
       )}
       {confirm.isError && (
@@ -336,28 +353,41 @@ function ProposalLineItem({
   // A line given another product no longer shows the product read.
   const chosen = state.action === "set" && line.review !== null;
 
+  const name = product?.description ?? line.excerpts.join(" · ");
+
   return (
-    <li className="flex flex-col gap-xs">
-      <span className="text-sm text-muted">{`No documento: ${line.excerpts.join(" · ")}`}</span>
-      {product === null || chosen ? null : (
-        <span>
-          {product.description} · {product.code} ·{" "}
-          {`${line.quantity ?? "—"} ${unit}`} ·{" "}
-          {formatCents(product.priceCents)}
-        </span>
-      )}
-      {line.review !== null && <span>{REVIEW_TEXT[line.review]}</span>}
+    <li className="flex flex-col gap-xs pt-md pb-xs">
+      <div className="flex flex-wrap items-start justify-between gap-x-md gap-y-xs">
+        <div className="flex min-w-0 flex-col gap-xs">
+          {product === null || chosen ? null : (
+            <span
+              className={`text-body-strong wrap-anywhere ${removed ? "text-muted line-through" : "text-ink"}`}
+            >
+              {product.description}{" "}
+              <span className="text-small text-muted">{product.code}</span>
+            </span>
+          )}
+          <span className="text-small wrap-anywhere text-muted">{`No documento: ${line.excerpts.join(" · ")}`}</span>
+        </div>
+        {product === null || chosen || removed ? null : (
+          <span className="text-body text-ink tabular-nums">
+            {`${line.quantity ?? "—"} ${unit}`} ·{" "}
+            {formatCents(product.priceCents)}
+          </span>
+        )}
+      </div>
+      {line.review !== null && <Warning>{REVIEW_TEXT[line.review]}</Warning>}
       {line.alerts.map((alert) => (
-        <span key={alert}>{LINE_ALERT_TEXT[alert]}</span>
+        <Warning key={alert}>{LINE_ALERT_TEXT[alert]}</Warning>
       ))}
       {removed ? (
-        <span>Removida</span>
+        <Tag>Removida</Tag>
       ) : chosen ? (
-        <span>{`Escolhido: ${state.productCode} · ${state.quantity}`}</span>
+        <span className="text-body text-ink">{`Escolhido: ${state.productCode} · ${state.quantity}`}</span>
       ) : state.action !== "pending" && wasPending ? (
-        <span>Conferido</span>
+        <Tag>Conferido</Tag>
       ) : null}
-      <div className="flex flex-wrap gap-sm">
+      <div className="flex flex-wrap items-center gap-sm">
         {state.action === "pending" &&
           line.review === null &&
           line.sumToConfirm &&
@@ -382,11 +412,29 @@ function ProposalLineItem({
             return Promise.resolve();
           })}
         {!removed && (
-          <Button onClick={() => onDecide({ action: "remove" })}>
+          <button
+            type="button"
+            aria-label={`Remover ${name}`}
+            className="min-h-11 rounded-sm px-xs text-small text-muted underline underline-offset-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            onClick={() => onDecide({ action: "remove" })}
+          >
             Remover
-          </Button>
+          </button>
         )}
       </div>
     </li>
+  );
+}
+
+// A warning from the code or the API: a small attention dot and its text.
+function Warning({ children }: { children: ReactNode }) {
+  return (
+    <span className="flex items-start gap-sm text-small text-status-attention-ink">
+      <span
+        aria-hidden="true"
+        className="mt-1.5 size-2 shrink-0 rounded-pill bg-status-attention-dot"
+      />
+      <span>{children}</span>
+    </span>
   );
 }

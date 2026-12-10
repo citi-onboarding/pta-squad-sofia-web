@@ -378,7 +378,7 @@ test.describe("order review", () => {
     await items
       .getByRole("listitem")
       .nth(1)
-      .getByRole("button", { name: "Remover" })
+      .getByRole("button", { name: /^Remover/ })
       .click();
     await create.click();
 
