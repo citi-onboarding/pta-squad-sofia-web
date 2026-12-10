@@ -8,7 +8,7 @@
 
 ## 3. Green
 
-- [ ] 3.1 Add the two features, pages, routes, icons, and the administrator home
+- [x] 3.1 Add the two features, pages, routes, icons, and the administrator home
 
 ## 4. Refactor
 

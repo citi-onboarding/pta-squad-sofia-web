@@ -99,6 +99,20 @@ export const routeAccess: readonly RouteAccess[] = [
     ready: true,
     menu: { label: "Triagem", as: "item" },
   },
+  // S3-09: the administrator screens, in the account menu on a phone. S3-10
+  // adds "Usuários" before them and "Auditoria" after them.
+  {
+    path: "/carga-do-historico",
+    roles: ["ADMIN"],
+    ready: true,
+    menu: { label: "Carga do histórico", as: "item", tab: false },
+  },
+  {
+    path: "/sincronizacao",
+    roles: ["ADMIN"],
+    ready: true,
+    menu: { label: "Sincronização com o ERP", as: "item", tab: false },
+  },
 ];
 
 function offered(
