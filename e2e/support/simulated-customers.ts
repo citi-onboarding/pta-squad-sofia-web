@@ -11,6 +11,10 @@ import {
 const strictSearch = z.strictObject({
   items: z.array(z.strictObject(customerSummarySchema.shape)),
 });
+const strictList = z.strictObject({
+  items: z.array(z.strictObject(customerSummarySchema.shape)),
+  total: z.number().int(),
+});
 const strictProfile = z.strictObject(customerProfileSchema.shape);
 
 export const MARACATU = {
@@ -20,6 +24,15 @@ export const MARACATU = {
   city: "Recife",
   state: "PE",
   status: "ATIVO",
+};
+
+const SURUBIM = {
+  code: "C0002",
+  legalName: "Comercial Surubim Ltda",
+  cnpj: "22.333.444/0001-55",
+  city: "Surubim",
+  state: "PE",
+  status: "BLOQUEADO",
 };
 
 // A full profile, so the tables are on screen at 390 px.
@@ -80,11 +93,13 @@ const PROFILES: Record<string, unknown> = {
 
 export class SimulatedCustomers {
   readonly searches: string[] = [];
+  // Calls without q, which the opening list makes.
+  lists = 0;
 
   constructor(private readonly page: Page) {}
 
   async start() {
-    await this.page.route(/:3001\/api\/v1\/customers\?/, (route) =>
+    await this.page.route(/:3001\/api\/v1\/customers(\?.*)?$/, (route) =>
       this.search(route),
     );
     await this.page.route(/:3001\/api\/v1\/customers\/[^/?]+$/, (route) =>
@@ -94,7 +109,14 @@ export class SimulatedCustomers {
   }
 
   private search(route: Route) {
-    const q = new URL(route.request().url()).searchParams.get("q") ?? "";
+    const q = new URL(route.request().url()).searchParams.get("q");
+    if (q === null) {
+      this.lists += 1;
+      return route.fulfill({
+        status: 200,
+        json: strictList.parse({ items: [MARACATU, SURUBIM], total: 2 }),
+      });
+    }
     this.searches.push(q);
     const items = MARACATU.legalName.toLowerCase().includes(q.toLowerCase())
       ? [MARACATU]

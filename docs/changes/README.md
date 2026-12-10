@@ -30,6 +30,7 @@ to date as the change evolves.
 
 | Change ID                                                       | Title                                              | Status      | Related ADRs |
 | --------------------------------------------------------------- | -------------------------------------------------- | ----------- | ------------ |
+| [add-customer-list](add-customer-list.md)                       | Customer list on /clientes                         | in-progress | —            |
 | [add-order-review](add-order-review.md)                         | Order proposal review on /triagem (S3-05)          | in-progress | —            |
 | [add-weekly-dashboard](add-weekly-dashboard.md)                 | Weekly dashboard and overdue customers (S3-04)     | in-progress | —            |
 | [add-contract-review](add-contract-review.md)                   | Contract review from a PDF (S3-06)                 | in-progress | —            |
