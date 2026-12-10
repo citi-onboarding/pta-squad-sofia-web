@@ -408,81 +408,91 @@ for (const isMobile of [false, true]) {
         hasTouch: isMobile,
       });
 
-      test("no sideways scroll, 16 px margins, one-line buttons, long names wrap", async ({
-        page,
-      }) => {
-        await openAs(page, "SELLER");
-        const long = `${"pedido-construtora-maracatu-".repeat(4)}final.pdf`;
+      // The sales manager has the most menu items (S3-04, S3-07).
+      for (const role of ["SELLER", "SALES_MANAGER"] as const) {
+        test(`${role}: no sideways scroll, 16 px margins, one-line buttons, long names wrap`, async ({
+          page,
+        }) => {
+          await openAs(page, role);
+          const long = `${"pedido-construtora-maracatu-".repeat(4)}final.pdf`;
 
-        await choose(page, long, PDF);
-        await expectBlob(page.getByTitle(`Prévia de ${long}`));
+          await choose(page, long, PDF);
+          await expectBlob(page.getByTitle(`Prévia de ${long}`));
 
-        const found = await page.evaluate(
-          ({ margin, twoLines, device }) => {
-            const problems: string[] = [];
-            const root = document.documentElement;
-            const screens = {
-              innerWidth: window.innerWidth,
-              visualViewport: window.visualViewport?.width,
-              clientWidth: root.clientWidth,
-            };
-            for (const [name, value] of Object.entries(screens)) {
-              if (value !== device)
-                problems.push(`${name}: ${value} ≠ ${device}`);
-            }
-            if (root.scrollWidth > root.clientWidth) {
-              problems.push(`page: ${root.scrollWidth} > ${root.clientWidth}`);
-            }
-            const main = document.querySelector("main");
-            for (const element of main?.querySelectorAll("*") ?? []) {
-              const box = element.getBoundingClientRect();
-              if (box.width === 0) continue;
-              if (box.left < margin || box.right > root.clientWidth - margin) {
+          const found = await page.evaluate(
+            ({ margin, twoLines, device }) => {
+              const problems: string[] = [];
+              const root = document.documentElement;
+              const screens = {
+                innerWidth: window.innerWidth,
+                visualViewport: window.visualViewport?.width,
+                clientWidth: root.clientWidth,
+              };
+              for (const [name, value] of Object.entries(screens)) {
+                if (value !== device)
+                  problems.push(`${name}: ${value} ≠ ${device}`);
+              }
+              if (root.scrollWidth > root.clientWidth) {
                 problems.push(
-                  `${element.tagName.toLowerCase()} at ${box.left}–${box.right}`,
+                  `page: ${root.scrollWidth} > ${root.clientWidth}`,
                 );
               }
-            }
-            // Buttons and tabs: the label stays on one line. The upload area is
-            // a drop zone whose call may take two lines, as in the prototype; at
-            // 320 px a tab is 78 px and "Meus pedidos" may take two lines.
-            const controls = document.querySelectorAll(
-              'nav[aria-label="Abas"] a, main button:not([aria-describedby])',
-            );
-            for (const control of controls) {
-              const range = document.createRange();
-              for (const node of control.childNodes) {
+              const main = document.querySelector("main");
+              for (const element of main?.querySelectorAll("*") ?? []) {
+                const box = element.getBoundingClientRect();
+                if (box.width === 0) continue;
                 if (
-                  node.nodeType !== Node.TEXT_NODE ||
-                  !node.textContent?.trim()
-                )
-                  continue;
-                if (twoLines.includes(node.textContent)) continue;
-                range.selectNodeContents(node);
-                if (range.getClientRects().length > 1) {
-                  problems.push(`"${node.textContent}" on more than one line`);
+                  box.left < margin ||
+                  box.right > root.clientWidth - margin
+                ) {
+                  problems.push(
+                    `${element.tagName.toLowerCase()} at ${box.left}–${box.right}`,
+                  );
                 }
               }
-            }
-            return problems;
-          },
-          {
-            margin: 16,
-            twoLines: width === 320 ? ["Meus pedidos"] : [],
-            device: width,
-          },
-        );
-        expect(found).toEqual([]);
+              // Buttons and tabs: the label stays on one line. The upload area is
+              // a drop zone whose call may take two lines, as in the prototype; at
+              // 320 px a tab is 78 px and "Meus pedidos" may take two lines.
+              const controls = document.querySelectorAll(
+                'nav[aria-label="Abas"] a, main button:not([aria-describedby])',
+              );
+              for (const control of controls) {
+                const range = document.createRange();
+                for (const node of control.childNodes) {
+                  if (
+                    node.nodeType !== Node.TEXT_NODE ||
+                    !node.textContent?.trim()
+                  )
+                    continue;
+                  if (twoLines.includes(node.textContent)) continue;
+                  range.selectNodeContents(node);
+                  if (range.getClientRects().length > 1) {
+                    problems.push(
+                      `"${node.textContent}" on more than one line`,
+                    );
+                  }
+                }
+              }
+              return problems;
+            },
+            {
+              margin: 16,
+              twoLines: width === 320 ? ["Meus pedidos"] : [],
+              device: width,
+            },
+          );
+          expect(found).toEqual([]);
 
-        const name = page.getByText(long, { exact: true });
-        const lines = await name.evaluate((element) => {
-          const range = document.createRange();
-          range.selectNodeContents(element);
-          return range.getClientRects().length;
+          const name = page.getByText(long, { exact: true });
+          const lines = await name.evaluate((element) => {
+            const range = document.createRange();
+            range.selectNodeContents(element);
+            return range.getClientRects().length;
+          });
+          expect(lines).toBeGreaterThan(1);
+          await expectNoViolations(page);
         });
-        expect(lines).toBeGreaterThan(1);
-        await expectNoViolations(page);
-      });
+      }
     });
   }
 }

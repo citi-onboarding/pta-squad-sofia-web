@@ -28,7 +28,8 @@ const EXPECTED: [string, string[]][] = [
   ["/pedidos/:id", ["SELLER", "SALES_MANAGER"]],
   ["/pedidos/:id/editar", ["SELLER", "SALES_MANAGER"]],
   ["/aprovacoes", ["FINANCE"]],
-  ["/painel", ["SALES_MANAGER", "FINANCE"]],
+  ["/painel", ["SALES_MANAGER"]],
+  ["/painel/atraso", ["SALES_MANAGER"]],
   ["/contratos", ["SALES_MANAGER"]],
   ["/clientes-em-risco", ["SELLER", "SALES_MANAGER"]],
   ["/contratos/conferir/:documentId", ["SALES_MANAGER"]],
@@ -76,6 +77,8 @@ describe("menu", () => {
       [
         { path: "/clientes", label: "Clientes" },
         { path: "/pedidos", label: "Meus pedidos" },
+        { path: "/painel", label: "Painel" },
+        { path: "/painel/atraso", label: "Clientes em atraso" },
         { path: "/clientes-em-risco", label: "Clientes em risco" },
         { path: "/contratos", label: "Contratos" },
         { path: "/triagem", label: "Triagem" },
@@ -124,9 +127,12 @@ describe("menu", () => {
     { path: "/clientes-em-risco", label: "Clientes em risco" },
     { path: "/triagem", label: "Triagem" },
   ];
+  // S3-04: the weekly dashboard and the overdue customers, manager only.
   const MANAGER_ITEMS = [
     { path: "/clientes", label: "Clientes" },
     { path: "/pedidos", label: "Meus pedidos" },
+    { path: "/painel", label: "Painel" },
+    { path: "/painel/atraso", label: "Clientes em atraso" },
     { path: "/clientes-em-risco", label: "Clientes em risco" },
     { path: "/contratos", label: "Contratos" },
     { path: "/triagem", label: "Triagem" },
@@ -217,8 +223,17 @@ describe("tab bar and account menu", () => {
   it("puts the customers at risk in the account of sellers and managers", () => {
     const risk = { path: "/clientes-em-risco", label: "Clientes em risco" };
     expect(moreFor("SELLER")).toEqual([risk]);
-    expect(moreFor("SALES_MANAGER")).toEqual([risk]);
+    expect(moreFor("SALES_MANAGER")).toContainEqual(risk);
     expect(moreFor("FINANCE")).toEqual([]);
+  });
+
+  // S3-04: the manager's five tabs are already full.
+  it("puts the dashboard and the overdue customers in the manager's account", () => {
+    expect(moreFor("SALES_MANAGER")).toEqual([
+      { path: "/painel", label: "Painel" },
+      { path: "/painel/atraso", label: "Clientes em atraso" },
+      { path: "/clientes-em-risco", label: "Clientes em risco" },
+    ]);
   });
 });
 

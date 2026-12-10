@@ -58,8 +58,20 @@ export const routeAccess: readonly RouteAccess[] = [
     ready: true,
     menu: { label: "Aprovações", as: "item" },
   },
-  // The dashboard enters the menu with its screen.
-  { path: "/painel", roles: ["SALES_MANAGER", "FINANCE"], ready: true },
+  // S3-04: sales and titles of every customer, the manager only (RN-08).
+  // The manager's five tabs are full, so both go to the account menu.
+  {
+    path: "/painel",
+    roles: ["SALES_MANAGER"],
+    ready: true,
+    menu: { label: "Painel", as: "item", tab: false },
+  },
+  {
+    path: "/painel/atraso",
+    roles: ["SALES_MANAGER"],
+    ready: true,
+    menu: { label: "Clientes em atraso", as: "item", tab: false },
+  },
   // S3-07: customers that may stop buying, before the contracts and the triage.
   {
     path: "/clientes-em-risco",

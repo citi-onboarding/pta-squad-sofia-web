@@ -34,13 +34,15 @@ export function CustomerChoice({
               key={candidate.code}
               className="flex items-center justify-between gap-3"
             >
-              <span>
+              {/* The name wraps; the button keeps its label on one line. */}
+              <span className="min-w-0 wrap-anywhere">
                 {blocked
                   ? candidate.name
                   : `${candidate.name} · ${candidate.code}`}
               </span>
               {!blocked && (
                 <Button
+                  className="shrink-0"
                   disabled={choosing}
                   onClick={() => onChoose(candidate.code)}
                 >

@@ -27,11 +27,12 @@ import { MyOrdersPage } from "./routes/my-orders-page";
 import { NewOrderPage } from "./routes/new-order-page";
 import { OrderEditPage } from "./routes/order-edit-page";
 import { CustomersPage } from "./routes/customers-page";
-import { DashboardPlaceholderPage } from "./routes/dashboard-placeholder-page";
+import { DashboardPage } from "./routes/dashboard-page";
 import { LoginPage } from "./routes/login-page";
 import { NoAccessPage } from "./routes/no-access-page";
 import { NotAvailablePage } from "./routes/not-available-page";
 import { NotFoundPage } from "./routes/not-found-page";
+import { OverdueCustomersPage } from "./routes/overdue-customers-page";
 import { RouteErrorPage } from "./routes/route-error-page";
 import { RoleHomePage } from "./routes/role-home-page";
 import { SessionRestoreFailed } from "./routes/session-restore-failed";
@@ -68,7 +69,8 @@ export function createRoutes({
   const screens: Record<string, ReactNode> = {
     [HOME_PATH]: <RoleHomePage apiClient={apiClient} />,
     "/sem-acesso": <NoAccessPage />,
-    "/painel": <DashboardPlaceholderPage />,
+    "/painel": <DashboardPage apiClient={apiClient} />,
+    "/painel/atraso": <OverdueCustomersPage apiClient={apiClient} />,
     "/contratos": <ContractsPage apiClient={apiClient} />,
     "/contratos/conferir/:documentId": (
       <ContractReviewPage apiClient={apiClient} />

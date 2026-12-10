@@ -46,11 +46,11 @@ test.describe("sign in", () => {
   });
 
   test("returns to the address that was asked", async ({ page }) => {
-    // /painel is reserved for Sprint 3: it renders a placeholder screen.
-    await open(page, "FINANCE", "/painel?status=aberto#lista");
+    // /contratos stands for any page reserved to one role.
+    await open(page, "SALES_MANAGER", "/contratos?status=aberto#lista");
 
-    await expect(heading(page, "Painel")).toBeVisible();
-    await expect(page).toHaveURL(/\/painel\?status=aberto#lista$/);
+    await expect(heading(page, "Contratos")).toBeVisible();
+    await expect(page).toHaveURL(/\/contratos\?status=aberto#lista$/);
   });
 
   test("never leaves the portal for an address such as //example.com", async ({
@@ -197,9 +197,9 @@ test.describe("session", () => {
     // Every page call now needs a renewal first.
     api.accessTokenLifetime = 10 * 1000;
     api.refresh = 401;
-    // /painel is reserved for Sprint 3: it renders a placeholder screen.
-    await page.goto("/painel");
-    await signIn(page, "FINANCE");
+    // /contratos stands for any page reserved to one role.
+    await page.goto("/contratos");
+    await signIn(page, "SALES_MANAGER");
 
     await expect(page.getByText(EXPIRED)).toBeVisible();
     await expect(page).toHaveURL(/\/entrar$/);
@@ -209,18 +209,18 @@ test.describe("session", () => {
     await expectNoViolations(page);
 
     api.accessTokenLifetime = 15 * 60 * 1000;
-    await signIn(page, "FINANCE");
-    await expect(heading(page, "Painel")).toBeVisible();
-    await expect(page).toHaveURL(/\/painel$/);
+    await signIn(page, "SALES_MANAGER");
+    await expect(heading(page, "Contratos")).toBeVisible();
+    await expect(page).toHaveURL(/\/contratos$/);
   });
 
   test("stays on the same page after a reload", async ({ page }) => {
-    const api = await open(page, "SALES_MANAGER", "/painel");
+    const api = await open(page, "SALES_MANAGER", "/contratos");
 
     await page.reload();
 
-    await expect(heading(page, "Painel")).toBeVisible();
-    await expect(page).toHaveURL(/\/painel$/);
+    await expect(heading(page, "Contratos")).toBeVisible();
+    await expect(page).toHaveURL(/\/contratos$/);
     expect(api.of("/api/v1/auth/refresh")).toHaveLength(1);
   });
 
@@ -278,11 +278,12 @@ test.describe("access by role", () => {
   });
 
   // Today the customer screens (S2-05), the new order (S2-06), the finance
-  // queue (S2-08), "Meus pedidos" (S2-09), the triage (S3-02a), and the
-  // contracts (S3-03) are ready: Clientes for the three roles that use them,
-  // "Novo pedido", "Meus pedidos", and "Triagem" for sellers and sales
-  // managers, "Contratos" for sales managers only, "Aprovações" for finance,
-  // nothing for ADMIN.
+  // queue (S2-08), "Meus pedidos" (S2-09), the triage (S3-02a), the contracts
+  // (S3-03), the manager's dashboard (S3-04), and the customers at risk (S3-07)
+  // are ready: Clientes for the three roles that use them, "Novo pedido",
+  // "Meus pedidos", "Clientes em risco", and "Triagem" for sellers and sales
+  // managers, "Painel", "Clientes em atraso", and "Contratos" for sales
+  // managers only, "Aprovações" for finance, nothing for ADMIN.
   const MENU_OF_TODAY: Record<Role, string[]> = {
     SELLER: [
       "Novo pedido",
@@ -295,6 +296,8 @@ test.describe("access by role", () => {
       "Novo pedido",
       "Clientes",
       "Meus pedidos",
+      "Painel",
+      "Clientes em atraso",
       "Clientes em risco",
       "Contratos",
       "Triagem",
@@ -395,7 +398,7 @@ test.describe("sign out", () => {
   test("revokes the session, erases it, and the back button does not reopen the page", async ({
     page,
   }) => {
-    const api = await open(page, "FINANCE", "/painel");
+    const api = await open(page, "FINANCE");
     // A page of the portal before the one where the person signs out.
     await page.getByRole("link", { name: "Aprovações" }).first().click();
     await expect(page).toHaveURL(/\/aprovacoes$/);
@@ -414,7 +417,7 @@ test.describe("sign out", () => {
     await page.goBack();
     await expect(heading(page, "Entrar")).toBeVisible();
     await expect(page).toHaveURL(/\/entrar$/);
-    await expect(heading(page, "Painel")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Sair" })).toHaveCount(0);
   });
 });
 
