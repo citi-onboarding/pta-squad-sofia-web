@@ -55,3 +55,7 @@ export const ROW_LIMIT = 500;
 
 export const pendingRows = (load: HistoryLoad) =>
   load.files.reduce((sum, file) => sum + file.pending, 0);
+
+// The rows that did not enter: what the list of rows holds, before the cut.
+export const explainedRows = (load: HistoryLoad) =>
+  load.files.reduce((sum, file) => sum + file.discarded + file.pending, 0);

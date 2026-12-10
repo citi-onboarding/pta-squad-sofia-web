@@ -9,6 +9,7 @@ import { pendingRows } from "@/features/historical-load/types/history-load";
 import type { HistoryLoad } from "@/features/historical-load/types/history-load";
 
 import type { ApiClient } from "@/shared/lib/api/create-client";
+import { countOf } from "@/shared/lib/count";
 import { formatRecifeDayTime } from "@/shared/lib/datetime";
 import { PageHeader } from "@/shared/ui/page-header";
 
@@ -57,7 +58,7 @@ function tasksOf(load: HistoryLoad | null, sync: SyncRuns): Task[] {
     tasks.push({
       path: LOAD_PATH,
       title: "Pendências da carga",
-      text: `${pending.toLocaleString("pt-BR")} ${pending === 1 ? "linha" : "linhas"} para conferir em ${String(load.files.length)} arquivos.`,
+      text: `${countOf(pending, "linha", "linhas")} para conferir em ${String(load.files.length)} arquivos.`,
       linkName: "Ver pendências da carga",
       circle: "bg-accent-tint text-primary",
     });

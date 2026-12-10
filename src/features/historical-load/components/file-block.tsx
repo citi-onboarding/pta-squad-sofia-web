@@ -1,5 +1,6 @@
 import { useId } from "react";
 
+import { countOf, formatCount } from "@/shared/lib/count";
 import { formatCents } from "@/shared/lib/money";
 import { StatusBadge } from "@/shared/ui/status-badge";
 
@@ -11,10 +12,6 @@ import { reasonLabel, ruleLabel, ruleOrder } from "./reason-label";
 
 // The rules of the load apply to the titles only (S2-04).
 const TITLES_FILE = "titulos.csv";
-
-const number = (value: number) => value.toLocaleString("pt-BR");
-const plural = (value: number, one: string, many: string) =>
-  `${number(value)} ${value === 1 ? one : many}`;
 
 function Counts({ file }: { file: LoadFile }) {
   const counts = [
@@ -41,11 +38,11 @@ function Counts({ file }: { file: LoadFile }) {
             <dd
               className={`text-title tabular-nums ${pending ? "text-status-attention-ink" : "text-primary"}`}
             >
-              {number(value)}
+              {formatCount(value)}
             </dd>
             {label === "Carregadas" ? (
               <dd className="text-small text-muted">
-                {plural(file.corrected, "corrigida", "corrigidas")}
+                {countOf(file.corrected, "corrigida", "corrigidas")}
               </dd>
             ) : null}
           </div>
@@ -64,7 +61,7 @@ function RuleImpacts({ impacts }: { impacts: HistoryLoad["ruleImpacts"] }) {
           <li key={rule} className="flex flex-wrap justify-between gap-sm">
             <span className="min-w-0 wrap-anywhere">{ruleLabel(rule)}</span>
             <span className="text-body-strong text-primary tabular-nums">
-              {plural(rows, "linha", "linhas")} · {formatCents(cents)}
+              {countOf(rows, "linha", "linhas")} · {formatCents(cents)}
             </span>
           </li>
         ))}
@@ -118,7 +115,7 @@ export function FileBlock({ file, load, destination }: FileBlockProps) {
                   {reasonLabel(group.reason)}
                 </span>
                 <span className="text-body-strong text-primary tabular-nums">
-                  {number(group.count)}
+                  {formatCount(group.count)}
                 </span>
               </li>
             ))}
@@ -145,8 +142,8 @@ export function FileBlock({ file, load, destination }: FileBlockProps) {
         </summary>
         <div className="flex flex-col gap-sm pt-sm">
           <p>
-            {plural(file.corrected, "linha corrigida", "linhas corrigidas")} ·{" "}
-            {plural(file.discarded, "descartada", "descartadas")}
+            {countOf(file.corrected, "linha corrigida", "linhas corrigidas")} ·{" "}
+            {countOf(file.discarded, "descartada", "descartadas")}
           </p>
           {file.file === TITLES_FILE ? (
             <RuleImpacts impacts={load.ruleImpacts} />

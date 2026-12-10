@@ -5,15 +5,19 @@ import { FileBlock } from "@/features/historical-load/components/file-block";
 import { LoadFilters } from "@/features/historical-load/components/load-filters";
 import type { LoadFilter } from "@/features/historical-load/components/load-filters";
 import { historyLoadQueryOptions } from "@/features/historical-load/queries/history-load-query";
-import { ROW_LIMIT } from "@/features/historical-load/types/history-load";
+import {
+  explainedRows,
+  ROW_LIMIT,
+} from "@/features/historical-load/types/history-load";
 import type { HistoryLoad } from "@/features/historical-load/types/history-load";
 
 import type { ApiClient } from "@/shared/lib/api/create-client";
+import { formatCount } from "@/shared/lib/count";
 import { formatRecifeDate, formatRecifeDayTime } from "@/shared/lib/datetime";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { PageHeader } from "@/shared/ui/page-header";
 
-import { ReportFailed, ReportSkeleton } from "./report-states";
+import { ReportFailed, ReportPage, ReportSkeleton } from "./report-states";
 
 function Report({ load }: { load: HistoryLoad }) {
   const [filter, setFilter] = useState<LoadFilter>({
@@ -22,10 +26,7 @@ function Report({ load }: { load: HistoryLoad }) {
   });
   const { startedAt } = load.run;
   const time = formatRecifeDayTime(startedAt).split(" ")[1] ?? "";
-  const explained = load.files.reduce(
-    (sum, file) => sum + file.discarded + file.pending,
-    0,
-  );
+  const explained = explainedRows(load);
 
   return (
     <>
@@ -43,7 +44,7 @@ function Report({ load }: { load: HistoryLoad }) {
         </p>
         {explained > ROW_LIMIT ? (
           <p className="text-small text-status-attention-ink">
-            {`Mostrando as ${String(ROW_LIMIT)} primeiras de ${explained.toLocaleString("pt-BR")} linhas`}
+            {`Mostrando as ${String(ROW_LIMIT)} primeiras de ${formatCount(explained)} linhas`}
           </p>
         ) : null}
       </div>
@@ -68,7 +69,7 @@ export function HistoryLoadPage({ apiClient }: { apiClient: ApiClient }) {
   );
 
   return (
-    <main className="flex flex-col gap-xl px-page-x-mobile py-xl tablet:px-page-x tablet:py-3xl">
+    <ReportPage>
       <PageHeader
         title="Carga do histórico"
         description="Clientes, pedidos e títulos de antes de 01/10/2026, das planilhas. Cada linha é conferida; a que tem problema vira pendência e o resto entra. Título de outubro de 2026 que também está no ERP: vale o ERP."
@@ -90,6 +91,6 @@ export function HistoryLoadPage({ apiClient }: { apiClient: ApiClient }) {
       ) : (
         <Report load={data} />
       )}
-    </main>
+    </ReportPage>
   );
 }

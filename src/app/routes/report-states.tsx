@@ -1,8 +1,18 @@
+import type { ReactNode } from "react";
+
 import { Alert } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
 import { Skeleton } from "@/shared/ui/skeleton";
 
-// The loading and failure states of the administrator screens (S3-09).
+// The frame and the states of the administrator screens (S3-09).
+export function ReportPage({ children }: { children: ReactNode }) {
+  return (
+    <main className="flex flex-col gap-xl px-page-x-mobile py-xl tablet:px-page-x tablet:py-3xl">
+      {children}
+    </main>
+  );
+}
+
 export function ReportSkeleton() {
   return (
     <div className="flex flex-col gap-md border-t-2 border-rule pt-md">

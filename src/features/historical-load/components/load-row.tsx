@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { formatCount } from "@/shared/lib/count";
 import { StatusBadge } from "@/shared/ui/status-badge";
 
 import type { Destination, LoadRow } from "../types/history-load";
@@ -28,7 +29,7 @@ function cell(value: unknown) {
 
 export function LoadRowItem({ row }: { row: LoadRow }) {
   const [open, setOpen] = useState(false);
-  const line = `linha ${row.rowPosition.toLocaleString("pt-BR")}`;
+  const line = `linha ${formatCount(row.rowPosition)}`;
   const action = open ? "Fechar" : "Ver linha original";
 
   return (

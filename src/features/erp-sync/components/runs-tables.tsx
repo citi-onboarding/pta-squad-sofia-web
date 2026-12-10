@@ -1,3 +1,4 @@
+import { formatCount } from "@/shared/lib/count";
 import { DataTable } from "@/shared/ui/data-table";
 import type { DataTableColumn } from "@/shared/ui/data-table";
 
@@ -24,7 +25,7 @@ const ORIGINS = new Map([
 ]);
 
 const counts = (run: SyncRun) =>
-  `${run.recordsRead.toLocaleString("pt-BR")} lidos · ${run.recordsWritten.toLocaleString("pt-BR")} gravados`;
+  `${formatCount(run.recordsRead)} lidos · ${formatCount(run.recordsWritten)} gravados`;
 const origin = (run: JobRun) => ORIGINS.get(run.origin) ?? run.origin;
 
 const SYNC_COLUMNS: DataTableColumn<SyncRun>[] = [

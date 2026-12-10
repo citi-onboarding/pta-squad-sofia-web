@@ -14,11 +14,11 @@ import { formatRecifeDayTime } from "@/shared/lib/datetime";
 import { PageHeader } from "@/shared/ui/page-header";
 import { Section } from "@/shared/ui/section";
 
-import { ReportFailed, ReportSkeleton } from "./report-states";
+import { ReportFailed, ReportPage, ReportSkeleton } from "./report-states";
 
 function Cut({ length }: { length: number }) {
   return length >= RUN_LIMIT ? (
-    <p className="mb-md text-small text-muted">As 50 mais recentes</p>
+    <p className="mb-md text-small text-muted">{`As ${String(RUN_LIMIT)} mais recentes`}</p>
   ) : null;
 }
 
@@ -68,7 +68,7 @@ export function ErpSyncPage({ apiClient }: { apiClient: ApiClient }) {
   const { data, isError, refetch } = useQuery(syncRunsQueryOptions(apiClient));
 
   return (
-    <main className="flex flex-col gap-xl px-page-x-mobile py-xl tablet:px-page-x tablet:py-3xl">
+    <ReportPage>
       <PageHeader
         eyebrow={lastRun(data)}
         title="Sincronização com o ERP"
@@ -81,6 +81,6 @@ export function ErpSyncPage({ apiClient }: { apiClient: ApiClient }) {
       ) : (
         <Runs runs={data} />
       )}
-    </main>
+    </ReportPage>
   );
 }
