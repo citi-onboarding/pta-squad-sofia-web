@@ -157,7 +157,10 @@ export function AdminHome({ apiClient }: { apiClient: ApiClient }) {
           </h2>
           {tasks ? (
             <div>
-              <p className="text-display-mobile text-primary">{tasks.length}</p>
+              <p className="flex items-center gap-md text-display-mobile text-primary">
+                <span aria-hidden="true" className="size-3 bg-accent" />
+                {tasks.length}
+              </p>
               <p className="text-small text-muted">
                 {countLabel(tasks.length)}
               </p>

@@ -1,6 +1,18 @@
 // The load stores its reasons and rules in English (S2-04). What is not here is
 // shown as received.
 const REASONS = new Map([
+  [
+    "Repeated code without a unique latest record",
+    "Código repetido sem um cadastro mais recente",
+  ],
+  ["Invalid title number", "Número de título inválido"],
+  ["Invalid installment", "Parcela inválida"],
+  ["Due date before issue date", "Vencimento anterior à emissão"],
+  ["Negative amount outside a reversal", "Valor negativo fora de um estorno"],
+  [
+    "Conflicting amounts without one closing value",
+    "Valores em conflito sem um que feche o pedido",
+  ],
   ["Blank row", "Linha em branco"],
   ["TOTAL row", "Linha de total"],
   ["Invalid CNPJ", "CNPJ inválido"],

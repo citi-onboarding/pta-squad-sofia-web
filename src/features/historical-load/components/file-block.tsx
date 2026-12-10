@@ -13,6 +13,26 @@ import { reasonLabel, ruleLabel, ruleOrder } from "./reason-label";
 // The rules of the load apply to the titles only (S2-04).
 const TITLES_FILE = "titulos.csv";
 
+// The prototype's document icon, in its box.
+function FileIcon() {
+  return (
+    <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-md border border-rule bg-surface text-primary">
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="size-5"
+      >
+        <path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M9 13h6M9 17h6" />
+      </svg>
+    </span>
+  );
+}
+
 function Counts({ file }: { file: LoadFile }) {
   const counts = [
     ["Lidas", file.rows],
@@ -93,9 +113,12 @@ export function FileBlock({ file, load, destination }: FileBlockProps) {
       className="flex min-w-0 flex-col gap-md border-t-2 border-primary pt-5"
     >
       <header className="flex flex-wrap items-center justify-between gap-sm">
-        <h2 id={titleId} className="text-title wrap-anywhere text-primary">
-          {file.file}
-        </h2>
+        <div className="flex min-w-0 items-center gap-md">
+          <FileIcon />
+          <h2 id={titleId} className="text-title wrap-anywhere text-primary">
+            {file.file}
+          </h2>
+        </div>
         {adds ? (
           <StatusBadge display={{ label: "Confere", tone: "ok" }} />
         ) : null}
