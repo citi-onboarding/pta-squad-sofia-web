@@ -7,14 +7,18 @@ interface CustomerChoiceProps {
   candidates: TriageResult["candidates"];
   choosing: boolean;
   error: string | null;
+  // S3-06 (B4): every option may be chosen, whatever its portfolio.
+  anyPortfolio?: boolean;
   onChoose: (customerCode: string) => void;
 }
 
-// A candidate of another portfolio shows only its name: the API refuses it.
+// A candidate of another portfolio shows only its name: the API refuses it,
+// except from the sales manager on a contract.
 export function CustomerChoice({
   candidates,
   choosing,
   error,
+  anyPortfolio = false,
   onChoose,
 }: CustomerChoiceProps) {
   if (candidates.length === 0) {
@@ -23,26 +27,29 @@ export function CustomerChoice({
   return (
     <div className="flex flex-col gap-2">
       <ul aria-label="Clientes possíveis" className="flex flex-col gap-2">
-        {candidates.map((candidate) => (
-          <li
-            key={candidate.code}
-            className="flex items-center justify-between gap-3"
-          >
-            <span>
-              {candidate.outsidePortfolio
-                ? candidate.name
-                : `${candidate.name} · ${candidate.code}`}
-            </span>
-            {!candidate.outsidePortfolio && (
-              <Button
-                disabled={choosing}
-                onClick={() => onChoose(candidate.code)}
-              >
-                É este
-              </Button>
-            )}
-          </li>
-        ))}
+        {candidates.map((candidate) => {
+          const blocked = candidate.outsidePortfolio && !anyPortfolio;
+          return (
+            <li
+              key={candidate.code}
+              className="flex items-center justify-between gap-3"
+            >
+              <span>
+                {blocked
+                  ? candidate.name
+                  : `${candidate.name} · ${candidate.code}`}
+              </span>
+              {!blocked && (
+                <Button
+                  disabled={choosing}
+                  onClick={() => onChoose(candidate.code)}
+                >
+                  É este
+                </Button>
+              )}
+            </li>
+          );
+        })}
       </ul>
       {error !== null && (
         <Alert tone="error" title="Escolha não salva">

@@ -74,6 +74,12 @@ export const routeAccess: readonly RouteAccess[] = [
     ready: true,
     menu: { label: "Contratos", as: "item" },
   },
+  // S3-06: the review of a contract the triage proposed.
+  {
+    path: "/contratos/conferir/:documentId",
+    roles: ["SALES_MANAGER"],
+    ready: true,
+  },
   // S3-02a: last in the menu, as in the prototype.
   {
     path: "/triagem",

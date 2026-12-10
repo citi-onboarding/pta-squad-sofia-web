@@ -31,6 +31,7 @@ const EXPECTED: [string, string[]][] = [
   ["/painel", ["SALES_MANAGER", "FINANCE"]],
   ["/contratos", ["SALES_MANAGER"]],
   ["/clientes-em-risco", ["SELLER", "SALES_MANAGER"]],
+  ["/contratos/conferir/:documentId", ["SALES_MANAGER"]],
   ["/triagem", ["SELLER", "SALES_MANAGER"]],
 ];
 
