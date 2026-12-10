@@ -30,8 +30,18 @@ export type SyncRuns = z.infer<typeof syncRunsSchema>;
 export type SyncRun = SyncRuns["syncRuns"][number];
 export type JobRun = SyncRuns["jobRuns"][number];
 
-// The API sends at most this many runs of each list.
-export const RUN_LIMIT = 50;
+// The API sends at most this many synchronization runs, and this many runs of
+// each job.
+export const SYNC_RUN_LIMIT = 50;
+export const JOB_RUN_LIMIT = 20;
+
+export function someJobIsCut(runs: readonly JobRun[]): boolean {
+  const counts = new Map<string, number>();
+  for (const { jobName } of runs) {
+    counts.set(jobName, (counts.get(jobName) ?? 0) + 1);
+  }
+  return [...counts.values()].some((count) => count >= JOB_RUN_LIMIT);
+}
 
 // The failure to warn about: the latest finished run of some data kind is a
 // failure. The kinds run one after another, so looking only at the newest run

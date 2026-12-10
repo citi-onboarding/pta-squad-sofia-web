@@ -33,5 +33,5 @@
 
 ## 8. Review: job runs per job
 
-- [ ] 8.1 Red and Green: the jobs notice says the cut is per job
-- [ ] 8.2 Run the affected tests, the administrator Playwright spec, and strict validation
+- [x] 8.1 Red and Green: the jobs notice says the cut is per job
+- [x] 8.2 Run the affected tests, the administrator Playwright spec, and strict validation

@@ -94,7 +94,8 @@ Sign in as the administrator.
 - The errors of the runs are recorded in English too; the portal translates
   every format the API writes, on the runs page and the home.
 - The home warns when the latest finished run of any data kind failed.
-- The API sends at most 500 rows and 50 runs of each list, and the screens say
-  so. `stuck-sending-orders` runs every 5 minutes, so an older job failure can
-  leave the list.
+- The API sends at most 500 rows, 50 synchronization runs, and 20 runs of each
+  job, and the screens say so. The cut per job replaces the card's "last 50"
+  (review of the API pull request): a job that runs every 5 minutes hid the
+  others.
 - The original row is stored as `jsonb`, which does not keep the column order.
