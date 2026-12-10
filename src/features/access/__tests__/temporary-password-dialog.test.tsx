@@ -1,0 +1,94 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import { describe, expect, it, vi } from "vitest";
+
+import { server } from "@/shared/testing/msw/server";
+
+import { TemporaryPasswordDialog } from "../components/temporary-password-dialog";
+import { API_URL, client, sellerUser, simulate } from "./access-fixtures";
+import { renderWithProviders } from "./render";
+
+// Spec: access — "Temporary password".
+function setUp() {
+  const onOpenChange = vi.fn();
+  const user = renderWithProviders(
+    <TemporaryPasswordDialog
+      client={client}
+      user={sellerUser}
+      open
+      onOpenChange={onOpenChange}
+    />,
+  );
+  const dialog = () => within(screen.getByRole("dialog"));
+  return { user, dialog, onOpenChange };
+}
+
+describe("TemporaryPasswordDialog", () => {
+  it("names the account and sends the password that follows the policy", async () => {
+    const seen = simulate(
+      "post",
+      `api/v1/users/${sellerUser.id}/temporary-password`,
+      sellerUser,
+    );
+    const { user, dialog, onOpenChange } = setUp();
+
+    expect(
+      screen.getByRole("dialog", { name: /Vendedora Fictícia/ }),
+    ).toBeInTheDocument();
+    await user.type(
+      dialog().getByLabelText("Senha temporária"),
+      "Nova-Temp-2026",
+    );
+    await user.click(dialog().getByRole("button", { name: "Definir senha" }));
+
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(seen.body).toEqual({ password: "Nova-Temp-2026" });
+  });
+
+  it("lists the broken rules and does not call the API", async () => {
+    const calls = vi.fn();
+    server.use(
+      http.post(
+        `${API_URL}/api/v1/users/${sellerUser.id}/temporary-password`,
+        () => {
+          calls();
+          return HttpResponse.json(sellerUser);
+        },
+      ),
+    );
+    const { user, dialog } = setUp();
+
+    await user.type(dialog().getByLabelText("Senha temporária"), "curta");
+    await user.click(dialog().getByRole("button", { name: "Definir senha" }));
+
+    expect(
+      dialog().getByText("A senha temporária não segue as regras."),
+    ).toBeInTheDocument();
+    expect(calls).not.toHaveBeenCalled();
+  });
+
+  it("shows the message of the API and erases the password", async () => {
+    simulate(
+      "post",
+      `api/v1/users/${sellerUser.id}/temporary-password`,
+      {
+        status: 409,
+        title: "Conflict",
+        detail: "Não é possível para a sua conta.",
+      },
+      409,
+    );
+    const { user, dialog } = setUp();
+
+    await user.type(
+      dialog().getByLabelText("Senha temporária"),
+      "Nova-Temp-2026",
+    );
+    await user.click(dialog().getByRole("button", { name: "Definir senha" }));
+
+    expect(
+      await dialog().findByText("Não é possível para a sua conta."),
+    ).toBeInTheDocument();
+    expect(dialog().getByLabelText("Senha temporária")).toHaveValue("");
+  });
+});
