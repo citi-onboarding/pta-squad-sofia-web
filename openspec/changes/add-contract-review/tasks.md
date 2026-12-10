@@ -27,3 +27,8 @@
 - [x] 5.3 `docs/changes/add-contract-review.md` from the template; ADR decision
 - [ ] 5.4 Triage notices (A11): at the end of the S3-02b result block on `/triagem` (wired in develop by #24), "Encaminhado à gerente" for the seller and "Conferir contrato" for the sales manager
 - [ ] 5.5 Real-API test plan for the task owner
+
+## 6. Review of PR #25
+
+- [ ] 6.1 The sales manager chooses any returned customer of a contract on `/triagem` (B4), and the review then saves
+- [ ] 6.2 An unknown warning code does not break the review or the queue

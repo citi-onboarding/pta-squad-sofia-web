@@ -42,6 +42,16 @@ On `/contratos`, above the contracts list, the portal SHALL show a section title
 - **WHEN** the proposal's customer is "Serviços Elétricos Palmares Ltda" with code C0107
 - **THEN** the customer is shown as text, there is no field to type a customer, and "Trocar cliente" leads to `/triagem?documento=<documentId>`
 
+#### Scenario: Changing the customer
+
+- **WHEN** the save answers `409 proposal_customer_missing`, and the manager follows "Trocar cliente", chooses a customer on `/triagem` and returns by "Conferir contrato"
+- **THEN** the review shows the chosen customer and "Salvar" saves
+
+#### Scenario: Warning the portal does not know
+
+- **WHEN** the proposal or a queue item carries a warning code the portal does not know
+- **THEN** the review and the queue still show, with the known warnings, and the unknown one is left out
+
 #### Scenario: Excerpt with markup
 
 - **WHEN** an excerpt contains `<img src=x onerror=alert(1)>`
