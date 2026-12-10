@@ -8,6 +8,9 @@ import { TemporaryPasswordDialog } from "../components/temporary-password-dialog
 import { API_URL, client, sellerUser, simulate } from "./access-fixtures";
 import { renderWithProviders } from "./render";
 
+// Typing every field is slow under coverage.
+vi.setConfig({ testTimeout: 20_000 });
+
 // Spec: access — "Temporary password".
 function setUp() {
   const onOpenChange = vi.fn();

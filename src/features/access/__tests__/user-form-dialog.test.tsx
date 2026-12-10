@@ -16,6 +16,9 @@ import {
 } from "./access-fixtures";
 import { renderWithProviders } from "./render";
 
+// Typing every field is slow under coverage.
+vi.setConfig({ testTimeout: 20_000 });
+
 // Spec: access — "User administration screen" (create, edit, ERP seller,
 // refused by the API), "Temporary password" and "Own account in the list".
 const PASSWORD = "Temporaria-2026";

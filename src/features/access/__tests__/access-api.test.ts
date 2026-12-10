@@ -153,3 +153,29 @@ describe("problemMessage", () => {
     ).toBe("Falhou.");
   });
 });
+
+// The API's validation problem keeps its generic English `detail` and lists the
+// sentences for the administrator in `errors`.
+describe("problemMessage — validation errors", () => {
+  it("joins the messages of the errors instead of the generic detail", () => {
+    const error = new ApiError("x", {
+      status: 400,
+      url: "u",
+      body: {
+        title: "Validation Error",
+        detail: "The request did not satisfy the expected contract.",
+        errors: [
+          { path: "password", message: "A senha precisa ter um número." },
+          {
+            path: "password",
+            message: "A senha precisa ter um caractere especial.",
+          },
+        ],
+      },
+    });
+
+    expect(problemMessage(error, "Falhou.")).toBe(
+      "A senha precisa ter um número. A senha precisa ter um caractere especial.",
+    );
+  });
+});
