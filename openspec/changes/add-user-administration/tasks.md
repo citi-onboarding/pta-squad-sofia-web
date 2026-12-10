@@ -29,6 +29,6 @@
 ## 5. Consolidation
 
 - [x] 5.1 Run `pnpm typecheck`, `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`, `pnpm build`, `pnpm test:e2e`, and strict OpenSpec validation
-- [x] 5.2 (done with the simulated API; the real API run waits for its merge) Check the real integration locally with the API of the same card
+- [ ] 5.2 Check the real integration locally with the API of the same card
 - [x] 5.3 Write `docs/changes/add-user-administration.md` and evaluate an ADR
 - [ ] 5.4 Prepare the pull request with `[task:S3-10]`, after the API pull request is merged
