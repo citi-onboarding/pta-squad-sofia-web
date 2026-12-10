@@ -43,6 +43,11 @@ that proposal beside the original and create the order draft in one click.
   contract review does (S3-06).
 - A failed reading, or an order triaged before the API change, shows "Não foi
   possível ler os itens do pedido." with "Tentar de novo".
+- The block reads like a short list: the customer as the title, each
+  warning with an attention dot, each line with the product and its code on
+  the left, quantity and ERP price on the right, "No documento: …" below, and
+  a discreet "Remover" named after the line ("Remover Lâmpada LED bulbo 9W")
+  so a screen reader tells the lines apart. The total sits on its own row.
 - Each line shows its excerpt as text, never as markup, and only the ERP
   price; a different price in the PDF shows only "O preço do PDF é diferente do
   ERP; o pedido usa o preço do ERP".
@@ -82,6 +87,14 @@ Fixes of the review of pull request #26, on 2026-12-10, after rebasing on
   machine: another worktree ran its own e2e on the same port 4173 at the same
   time, and Playwright reuses a running server, so the tests reached that
   build and then a closed port.
+
+Layout after the check on localhost with the real API (order 2211): Red
+"names each Remover by its line and shows the total apart" failed, then
+`vitest run src/features/triage src/app/routes/triage-page.test.tsx` →
+`Tests 102 passed (102)`. Then `pnpm verify` → `Test Files 109 passed (109)`,
+`Tests 2471 passed (2471)`, `Totals: 18 passed, 0 failed (18 items)`;
+`pnpm build` → "built in 1.37s"; `pnpm exec playwright test
+e2e/triage.spec.ts e2e/contract-review.spec.ts` → `101 passed`.
 
 Earlier run, on top of `develop` at `c4603d7`, before the commits:
 
