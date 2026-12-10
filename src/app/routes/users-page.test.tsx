@@ -170,7 +170,9 @@ describe("UsersPage", () => {
     );
 
     await waitFor(() => expect(calls.patch).toBe(1));
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(
+      screen.queryByRole("dialog", { name: /Desativar|Reativar/ }),
+    ).toBeNull();
   });
 
   it("opens the form of a new user with Novo usuário", async () => {

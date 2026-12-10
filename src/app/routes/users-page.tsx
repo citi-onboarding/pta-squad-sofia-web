@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { updateUser } from "@/features/access/api/users";
+import { DeactivateDialog } from "@/features/access/components/deactivate-dialog";
 import { TemporaryPasswordDialog } from "@/features/access/components/temporary-password-dialog";
 import { UserFormDialog } from "@/features/access/components/user-form-dialog";
 import { UsersTable } from "@/features/access/components/users-table";
@@ -24,7 +25,10 @@ type UsersPageProps = {
 };
 
 type Dialog =
-  { kind: "form"; user: User | null } | { kind: "password"; user: User } | null;
+  | { kind: "form"; user: User | null }
+  | { kind: "password"; user: User }
+  | { kind: "deactivate"; user: User }
+  | null;
 
 // "Usuários" (S3-10): the administrator creates and edits the accounts.
 export function UsersPage({ apiClient }: UsersPageProps) {
@@ -36,14 +40,18 @@ export function UsersPage({ apiClient }: UsersPageProps) {
   const toggle = useMutation({
     mutationFn: (user: User) =>
       updateUser(apiClient, user.id, { active: !user.active }),
-    onSuccess: (saved) =>
+    onSuccess: (saved) => {
+      setDialog(null);
       toast.showSuccess(
         saved.active ? "Usuário reativado." : "Usuário desativado.",
-      ),
-    onError: (error) =>
+      );
+    },
+    onError: (error) => {
+      setDialog(null);
       toast.showFailure(
         problemMessage(error, "Não foi possível mudar a situação agora."),
-      ),
+      );
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: USERS_KEY }),
   });
   const close = (open: boolean) => {
@@ -84,7 +92,9 @@ export function UsersPage({ apiClient }: UsersPageProps) {
           onEdit={(user) => setDialog({ kind: "form", user })}
           onTemporaryPassword={(user) => setDialog({ kind: "password", user })}
           onToggleActive={(user) => {
-            if (!toggle.isPending) toggle.mutate(user);
+            // Reactivating gives access back: it needs no confirmation.
+            if (user.active) setDialog({ kind: "deactivate", user });
+            else if (!toggle.isPending) toggle.mutate(user);
           }}
         />
       )}
@@ -96,6 +106,17 @@ export function UsersPage({ apiClient }: UsersPageProps) {
           currentUserId={currentUser.id}
           open
           onOpenChange={close}
+        />
+      ) : null}
+      {dialog?.kind === "deactivate" ? (
+        <DeactivateDialog
+          key={dialog.user.id}
+          user={dialog.user}
+          pending={toggle.isPending}
+          onConfirm={() => {
+            if (!toggle.isPending) toggle.mutate(dialog.user);
+          }}
+          onCancel={() => setDialog(null)}
         />
       ) : null}
       {dialog?.kind === "password" ? (
