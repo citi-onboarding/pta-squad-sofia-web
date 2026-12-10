@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { server } from "@/shared/testing/msw/server";
 
+import type { User } from "../types/user";
 import { UserFormDialog } from "../components/user-form-dialog";
 import {
   adminUser,
@@ -23,7 +24,7 @@ function serveSellers() {
   simulate("get", "api/v1/admin/erp-sellers", { sellers: erpSellers });
 }
 
-function setUp(user: typeof sellerUser | null, currentUserId = adminUser.id) {
+function setUp(user: User | null, currentUserId = adminUser.id) {
   serveSellers();
   const onOpenChange = vi.fn();
   const user_ = renderWithProviders(

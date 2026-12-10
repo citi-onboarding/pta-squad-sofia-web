@@ -4,13 +4,15 @@ import type { JsonBodyType } from "msw";
 import { createApiClient } from "@/shared/lib/api/create-client";
 import { server } from "@/shared/testing/msw/server";
 
+import type { User } from "../types/user";
+
 export const API_URL = "http://localhost:3001";
 export const client = createApiClient({ baseUrl: API_URL });
 
 export const ADMIN_ID = "00000000-0000-4000-8000-0000000000a1";
 export const SELLER_ID = "00000000-0000-4000-8000-0000000000b2";
 
-export const adminUser = {
+export const adminUser: User = {
   id: ADMIN_ID,
   name: "Admin Fictício",
   email: "admin@example.com",
@@ -20,7 +22,7 @@ export const adminUser = {
   mustChangePassword: false,
 };
 
-export const sellerUser = {
+export const sellerUser: User = {
   id: SELLER_ID,
   name: "Vendedora Fictícia",
   email: "vendedora@example.com",
