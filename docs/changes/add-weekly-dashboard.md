@@ -73,6 +73,18 @@ Run on 2026-12-09, after the rebase on `develop` (`7b99bd2`):
   `e2e/contracts.spec.ts`, `e2e/design-system-components.spec.ts`, and
   `e2e/login.spec.ts`: `106 passed`.
 
+Review fixes (web #23), 2026-12-09, after merging `develop` with web #21:
+
+- `e2e/dashboard.spec.ts` opens `/painel` and `/painel/atraso` as the sales
+  manager against the simulated API (`e2e/support/simulated-dashboard.ts`,
+  checked with the portal's strict schemas): week, previous week with "—",
+  seller filter, a customer's titles, and axe on each state; both screens at
+  390 px with no horizontal scroll. `pnpm exec playwright test
+e2e/dashboard.spec.ts`: `4 passed`.
+- `e2e/real-api.spec.ts`: finance now expects "Você não tem acesso a esta
+  página" on `/painel` (RN-08). Not run here: it needs the real API.
+- Gates after the fixes: see the pull request.
+
 ## Related artifacts
 
 - Proposal: `openspec/changes/add-weekly-dashboard/proposal.md`
