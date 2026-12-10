@@ -116,14 +116,18 @@ test("finance: no new order and no dashboard", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("administrator: the simple home", async ({ page }) => {
+test("administrator: the home and its two screens", async ({ page }) => {
   await page.goto("/");
   await signIn(page, ACCOUNTS.ADMIN);
 
-  await expect(page.getByRole("main").getByText("Administrador")).toBeVisible();
-  await expect(
-    page.getByText("O portal ainda não tem telas para o seu perfil."),
-  ).toBeVisible();
+  await expect(heading(page, "Início")).toBeVisible();
+  await page.getByRole("link", { name: "Carga do histórico" }).first().click();
+  await expect(heading(page, "Carga do histórico")).toBeVisible();
+  await page
+    .getByRole("link", { name: "Sincronização com o ERP" })
+    .first()
+    .click();
+  await expect(heading(page, "Sincronização com o ERP")).toBeVisible();
 });
 
 test("a new tab asks to sign in", async ({ page, context }) => {

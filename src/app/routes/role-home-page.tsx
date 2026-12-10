@@ -10,13 +10,13 @@ import { PageHeader } from "@/shared/ui/page-header";
 
 import { ROLE_LABELS } from "../role-label";
 import { useSessionUser } from "../session-user";
+import { AdminHome } from "./admin-home";
 
-const DESCRIPTIONS: Record<UserRole, string> = {
+const DESCRIPTIONS: Record<Exclude<UserRole, "ADMIN">, string> = {
   SELLER: "Consulte clientes e acompanhe os seus pedidos.",
   SALES_MANAGER:
     "Consulte clientes e acompanhe pedidos, o painel e os contratos.",
   FINANCE: "Consulte clientes e decida as aprovações.",
-  ADMIN: "O portal ainda não tem telas para o seu perfil.",
 };
 
 type RoleHomePageProps = {
@@ -41,6 +41,10 @@ function SalesManagerBlockedOrders({ apiClient }: RoleHomePageProps) {
 
 export function RoleHomePage({ apiClient }: RoleHomePageProps) {
   const { role } = useSessionUser();
+
+  if (role === "ADMIN") {
+    return <AdminHome apiClient={apiClient} />;
+  }
 
   return (
     <main className="flex flex-col gap-lg px-page-x-mobile py-xl tablet:px-page-x tablet:py-3xl">

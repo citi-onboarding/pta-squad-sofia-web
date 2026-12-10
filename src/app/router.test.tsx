@@ -29,6 +29,8 @@ const NO_ACCESS = "Você não tem acesso a esta página";
 const NOT_AVAILABLE = "Esta página ainda não está disponível";
 const EXPIRY = "2026-12-01T12:15:00.000Z";
 const LATER = "2026-12-01T12:30:00.000Z";
+// S3-09: the administrator has a home of their own.
+const homeTitle = (role: string) => (role === "ADMIN" ? "Início" : HOME);
 const BLOCKED_SUMMARY_PATH = "/api/v1/orders/blocked-summary";
 type Role = (typeof EVERY_ROLE)[number];
 
@@ -239,6 +241,15 @@ beforeEach(() => {
   window.matchMedia = vi.fn().mockReturnValue({ matches: true });
   window.sessionStorage.clear();
   answerBlockedSummary();
+  // The administrator home asks for both reports (S3-09).
+  server.use(
+    http.get(`${API_URL}/api/v1/admin/history-load`, () =>
+      HttpResponse.json({ status: 404 }, { status: 404 }),
+    ),
+    http.get(`${API_URL}/api/v1/admin/sync-runs`, () =>
+      HttpResponse.json({ lastSuccessAt: null, syncRuns: [], jobRuns: [] }),
+    ),
+  );
 });
 
 describe("sign-in page", () => {
@@ -261,7 +272,7 @@ describe("sign-in page", () => {
     async (role) => {
       const { at, router } = await openAs(role, "/entrar");
 
-      expect(await heading(HOME)).toBeInTheDocument();
+      expect(await heading(homeTitle(role))).toBeInTheDocument();
       expect(
         within(screen.getByRole("banner")).getByRole("img", {
           name: "DistriLux",
@@ -436,7 +447,9 @@ describe("protected pages", () => {
     "%s on %s gets what the map says, at the same address",
     async (role, path, roles) => {
       const screens: Record<string, string> = {
-        "/": HOME,
+        "/": homeTitle(role),
+        "/carga-do-historico": "Carga do histórico",
+        "/sincronizacao": "Sincronização com o ERP",
         "/sem-acesso": NO_ACCESS,
         "/painel": "Painel",
         "/painel/atraso": "Clientes em atraso",
@@ -749,11 +762,6 @@ describe("home and reserved pages", () => {
       "Consulte clientes e acompanhe pedidos, o painel e os contratos.",
     ],
     ["FINANCE", "Financeiro", "Consulte clientes e decida as aprovações."],
-    [
-      "ADMIN",
-      "Administrador",
-      "O portal ainda não tem telas para o seu perfil.",
-    ],
   ])(
     "the home of %s has its profile and sentence",
     async (role, label, text) => {
@@ -766,6 +774,60 @@ describe("home and reserved pages", () => {
       expect(await home.findByText("API online")).toBeInTheDocument();
     },
   );
+
+  // S3-09: the administrator home and its two screens.
+  const answerAdminReports = () => {
+    const calls = vi.fn();
+    server.use(
+      http.get(`${API_URL}/api/v1/admin/history-load`, () => {
+        calls();
+        return HttpResponse.json({ status: 404 }, { status: 404 });
+      }),
+      http.get(`${API_URL}/api/v1/admin/sync-runs`, () => {
+        calls();
+        return HttpResponse.json({
+          lastSuccessAt: null,
+          syncRuns: [],
+          jobRuns: [],
+        });
+      }),
+    );
+    return calls;
+  };
+
+  it("the home of ADMIN is Início with what needs attention", async () => {
+    answerAdminReports();
+    await openAs("ADMIN", "/");
+
+    expect(await heading("Início")).toBeInTheDocument();
+    expect(await screen.findByText("Tudo em dia.")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["/carga-do-historico", "Carga do histórico"],
+    ["/sincronizacao", "Sincronização com o ERP"],
+  ])("ADMIN opens %s", async (path, title) => {
+    answerAdminReports();
+    await openAs("ADMIN", path);
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: title }),
+    ).toBeInTheDocument();
+  });
+
+  it.each(
+    (["SELLER", "SALES_MANAGER", "FINANCE"] as const).flatMap((role) =>
+      ["/carga-do-historico", "/sincronizacao"].map(
+        (path) => [role, path] as const,
+      ),
+    ),
+  )("%s on %s gets no access and no admin call", async (role, path) => {
+    const calls = answerAdminReports();
+    await openAs(role, path);
+
+    expect(await heading(NO_ACCESS)).toBeInTheDocument();
+    expect(calls).not.toHaveBeenCalled();
+  });
 
   // S3-06: the review is the sales manager's; nobody else reaches its routes.
   it.each<Role>(["SELLER", "FINANCE", "ADMIN"])(
@@ -839,7 +901,7 @@ describe("blocked orders summary", () => {
     expect(await heading(title)).toBeInTheDocument();
   });
 
-  it.each(["SELLER", "FINANCE", "ADMIN"] as const)(
+  it.each(["SELLER", "FINANCE"] as const)(
     "neither shows nor requests the summary for %s",
     async (role) => {
       const calls = answerBlockedSummary();

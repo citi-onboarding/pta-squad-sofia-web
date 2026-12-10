@@ -34,6 +34,8 @@ const EXPECTED: [string, string[]][] = [
   ["/clientes-em-risco", ["SELLER", "SALES_MANAGER"]],
   ["/contratos/conferir/:documentId", ["SALES_MANAGER"]],
   ["/triagem", ["SELLER", "SALES_MANAGER"]],
+  ["/carga-do-historico", ["ADMIN"]],
+  ["/sincronizacao", ["ADMIN"]],
 ];
 
 const ROLES = ["SELLER", "SALES_MANAGER", "FINANCE", "ADMIN"] as const;
@@ -91,7 +93,14 @@ describe("menu", () => {
         { path: "/aprovacoes", label: "Aprovações" },
       ],
     ],
-    ["ADMIN", []],
+    [
+      "ADMIN",
+      [
+        { path: "/", label: "Início" },
+        { path: "/carga-do-historico", label: "Carga do histórico" },
+        { path: "/sincronizacao", label: "Sincronização com o ERP" },
+      ],
+    ],
   ] as const)("lists only the items of %s", (role, items) => {
     expect(menuFor(role, allReady)).toEqual(items);
   });
@@ -148,7 +157,15 @@ describe("menu", () => {
       ],
       null,
     ],
-    ["ADMIN", [], null],
+    [
+      "ADMIN",
+      [
+        { path: "/", label: "Início" },
+        { path: "/carga-do-historico", label: "Carga do histórico" },
+        { path: "/sincronizacao", label: "Sincronização com o ERP" },
+      ],
+      null,
+    ],
   ] as const)("offers %s only the ready screens", (role, items, newOrder) => {
     expect(menuFor(role)).toEqual(items);
     expect(newOrderFor(role)).toEqual(newOrder);
@@ -211,11 +228,11 @@ describe("tab bar and account menu", () => {
     "splits every menu item of %s between the tabs and the account",
     (role) => {
       expect(
-        [...tabsFor(role), ...moreFor(role)].sort((a, b) =>
-          a.path.localeCompare(b.path),
-        ),
+        [...tabsFor(role), ...moreFor(role)].map(({ path }) => path).sort(),
       ).toEqual(
-        [...menuFor(role)].sort((a, b) => a.path.localeCompare(b.path)),
+        menuFor(role)
+          .map(({ path }) => path)
+          .sort(),
       );
     },
   );
@@ -265,4 +282,23 @@ describe("contracts", () => {
       { path: "/triagem", label: "Triagem" },
     ]);
   });
+});
+
+// S3-09: the administrator has three tabs, with short labels on a phone.
+describe("administrator screens", () => {
+  it("offers Início and both screens as tabs, none in the account menu", () => {
+    expect(tabsFor("ADMIN")).toEqual([
+      { path: "/", label: "Início" },
+      { path: "/carga-do-historico", label: "Carga" },
+      { path: "/sincronizacao", label: "ERP" },
+    ]);
+    expect(moreFor("ADMIN")).toEqual([]);
+  });
+
+  it.each(["SELLER", "SALES_MANAGER", "FINANCE"] as const)(
+    "does not offer Início to %s",
+    (role) => {
+      expect(menuFor(role).map(({ path }) => path)).not.toContain("/");
+    },
+  );
 });

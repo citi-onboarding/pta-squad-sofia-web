@@ -63,9 +63,15 @@ const strip = () => within(screen.getByRole("banner"));
 const tabs = () => within(screen.getByRole("navigation", { name: "Abas" }));
 const account = () => strip().getByRole("button", { name: /^Conta de / });
 
+const LOGO_LINK = "DistriLux: ir para o Início";
+
+// The menu links; the logo has tests of its own.
 function links(area: ReturnType<typeof within>) {
   return area
     .queryAllByRole("link")
+    .filter(
+      (link: HTMLElement) => link.getAttribute("aria-label") !== LOGO_LINK,
+    )
     .map((link: HTMLElement) => [link.getAttribute("href"), link.textContent]);
 }
 
@@ -78,6 +84,14 @@ const TRIAGE = ["/triagem", "Triagem"];
 const CONTRACTS = ["/contratos", "Contratos"];
 const DASHBOARD = ["/painel", "Painel"];
 const OVERDUE = ["/painel/atraso", "Clientes em atraso"];
+const HISTORY_LOAD = ["/carga-do-historico", "Carga do histórico"];
+const ERP_SYNC = ["/sincronizacao", "Sincronização com o ERP"];
+const HOME_ITEM = ["/", "Início"];
+const ADMIN_TABS = [
+  HOME_ITEM,
+  ["/carga-do-historico", "Carga"],
+  ["/sincronizacao", "ERP"],
+];
 
 describe("menu", () => {
   it.each<[Role, string[][]]>([
@@ -96,7 +110,7 @@ describe("menu", () => {
       ],
     ],
     ["FINANCE", [CUSTOMERS, APPROVALS]],
-    ["ADMIN", []],
+    ["ADMIN", [HOME_ITEM, HISTORY_LOAD, ERP_SYNC]],
   ])("in the sidebar has only the items of %s", (role, items) => {
     setUp({ role });
 
@@ -108,6 +122,7 @@ describe("menu", () => {
     ["SELLER", [CUSTOMERS, ORDERS, NEW_ORDER, TRIAGE]],
     ["SALES_MANAGER", [CUSTOMERS, ORDERS, NEW_ORDER, CONTRACTS, TRIAGE]],
     ["FINANCE", [CUSTOMERS, APPROVALS]],
+    ["ADMIN", ADMIN_TABS],
   ])("in the tab bar has only the items of %s", (role, items) => {
     setUp({ role });
 
@@ -149,11 +164,52 @@ describe("menu", () => {
     },
   );
 
-  it("has no items for ADMIN in the map of today", () => {
+  it("gives ADMIN Início, both screens, and icons of their own", () => {
     setUp({ role: "ADMIN", routes: [...routeAccess] });
 
-    expect(screen.queryAllByRole("link")).toEqual([]);
+    expect(links(sidebar())).toEqual([HOME_ITEM, HISTORY_LOAD, ERP_SYNC]);
+    expect(links(tabs())).toEqual(ADMIN_TABS);
+    const icons = tabs()
+      .getAllByRole("link")
+      .map((link) => link.querySelector("path")?.getAttribute("d"));
+    expect(new Set(icons).size).toBe(3);
+    expect(icons).not.toContain("M4 6h16M4 12h16M4 18h16");
   });
+
+  it.each([
+    ["/", "Início", "Início"],
+    ["/sincronizacao", "Sincronização com o ERP", "ERP"],
+    ["/sem-acesso", null, null],
+  ])("marks at %s the page of ADMIN", (path, inMenu, inTabs) => {
+    setUp({ role: "ADMIN", path, routes: [...routeAccess] });
+
+    const current = (area: ReturnType<typeof within>) =>
+      area
+        .getAllByRole("link")
+        .filter(
+          (link: HTMLElement) => link.getAttribute("aria-current") === "page",
+        )
+        .map((link: HTMLElement) => link.textContent);
+    expect(current(sidebar())).toEqual(inMenu ? [inMenu] : []);
+    expect(current(tabs())).toEqual(inTabs ? [inTabs] : []);
+  });
+
+  it.each<Role>(["SELLER", "SALES_MANAGER", "FINANCE", "ADMIN"])(
+    "takes %s home from the logo",
+    async (role) => {
+      const { router } = setUp({ role, path: "/sem-acesso" });
+
+      for (const area of [strip(), sidebar()]) {
+        expect(area.getByRole("link", { name: LOGO_LINK })).toHaveAttribute(
+          "href",
+          "/",
+        );
+      }
+      await userEvent.click(sidebar().getByRole("link", { name: LOGO_LINK }));
+
+      expect(router.state.location.pathname).toBe("/");
+    },
+  );
 
   // S3-02a: the triage tab makes the bar four tabs wide; at 360 px "Meus
   // pedidos" did not fit a tab in the small type (measured on Linux).
@@ -230,7 +286,7 @@ describe("menu", () => {
   });
 
   it("has no tab bar without items", () => {
-    setUp({ role: "ADMIN" });
+    setUp({ role: "ADMIN", routes: [] });
 
     expect(
       screen.queryByRole("navigation", { name: "Abas" }),
@@ -329,6 +385,7 @@ describe("top strip", () => {
     ["SELLER", [RISK]],
     ["SALES_MANAGER", [DASHBOARD, OVERDUE, RISK]],
     ["FINANCE", []],
+    ["ADMIN", []],
   ])(
     "offers %s in the account the menu items outside the tab bar",
     async (role, items) => {
