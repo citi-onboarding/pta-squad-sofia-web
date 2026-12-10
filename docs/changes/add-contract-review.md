@@ -46,7 +46,12 @@ In `src/app`:
 - `routes/contract-review-page.tsx` at `/contratos/conferir/:documentId`
   (sales manager only, in `route-access.ts`): joins the `documents` PDF
   preview and the `contracts` form, the read-only customer with "Trocar
-  cliente" (A10), the states, and save, discard and read again.
+  cliente" (A10), the states, and save, discard and read again. In the
+  `triage` feature, on a contract the sales manager chooses the found
+  customer or any candidate, whatever the portfolio (B4); the triage page
+  then asks for the proposal again. Orders and sellers keep the S3-02b rule.
+- A warning code the portal does not know is left out, on the review and on
+  the queue.
 - A save, discard or read-again error shows in the page alert and in the
   S2-01 failure toast at the bottom of the screen; focus and scroll move to
   the alert. Field errors stay below each field.
@@ -54,8 +59,8 @@ In `src/app`:
 In `src/features/documents` (S3-02a viewer, so `/triagem` changes too):
 
 - `components/pdf-viewer.tsx` and `use-object-url.ts`: the PDF opens fit to
-  the width (`#view=FitH` on the `blob:` address), with a frame of the full screen
-  height on a phone (`h-svh`), and "Abrir PDF em tela cheia" opens the same
+  the width (`#view=FitH` on the `blob:` address), with a 448 px frame on a
+  phone (`h-112`), and "Abrir PDF em tela cheia" opens the same
   `blob:` in a new tab.
 
 In `src/app` (continued):
@@ -164,6 +169,18 @@ Simulated CI on `3a808f7` (clean clone, Node 22.24.0, no `.env`, inside
 `verify` `Tests 2358 passed (2358)`, skills `16 passed, 0 failed`; `build`
 ok; `test:e2e` `292 passed`, `6 skipped` (real-API spec); "CI SIMULATION
 RESULT: PASSED".
+
+Review of the pull request, 2026-12-10 (spec first): Red `64e6925` (4 tests:
+the sales manager had no "É este"), Green `3cd9a81` (`Tests 548 passed` on
+triage and app); Red `26fb4d2` (an unknown warning broke the review and the
+queue), Green `6b24022`. At `6b24022`: `format:check`, `typecheck`, `lint`
+and `openspec validate --strict` clean; unit `Tests 2364 passed (2364)`; e2e
+in the Playwright image (`contract-review`, `triage`, `application`, `login`,
+`contracts`): `150 passed`.
+
+The manual verification with the real API was done on 2026-12-09; its
+screenshots are in the pull request comment. Other outputs are local
+evidence, outside the repository (customer data does not go into the repo).
 
 ## Related artifacts
 

@@ -30,5 +30,5 @@
 
 ## 6. Review of PR #25
 
-- [ ] 6.1 The sales manager chooses any returned customer of a contract on `/triagem` (B4), and the review then saves
-- [ ] 6.2 An unknown warning code does not break the review or the queue
+- [x] 6.1 The sales manager chooses any returned customer of a contract on `/triagem` (B4), and the review then saves
+- [x] 6.2 An unknown warning code does not break the review or the queue
