@@ -398,7 +398,7 @@ test.describe("sign out", () => {
   test("revokes the session, erases it, and the back button does not reopen the page", async ({
     page,
   }) => {
-    const api = await open(page, "FINANCE", "/painel");
+    const api = await open(page, "FINANCE");
     // A page of the portal before the one where the person signs out.
     await page.getByRole("link", { name: "Aprovações" }).first().click();
     await expect(page).toHaveURL(/\/aprovacoes$/);
@@ -417,7 +417,7 @@ test.describe("sign out", () => {
     await page.goBack();
     await expect(heading(page, "Entrar")).toBeVisible();
     await expect(page).toHaveURL(/\/entrar$/);
-    await expect(heading(page, "Painel")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Sair" })).toHaveCount(0);
   });
 });
 

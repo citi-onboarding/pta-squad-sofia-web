@@ -269,7 +269,7 @@ describe("sign-in page", () => {
   );
 
   it("takes the person back to the whole address that was asked", async () => {
-    // /contratos is reserved for Sprint 3: it renders a placeholder screen.
+    // Any page of the sales manager: /contratos is the contracts list (S3-03).
     const { at, router } = await openAs(
       "SALES_MANAGER",
       "/contratos?status=aberto#lista",
@@ -639,7 +639,7 @@ describe("reload", () => {
 
 describe("session end", () => {
   it("shows the expired message and returns to the page after signing in", async () => {
-    // /contratos is reserved for Sprint 3: it renders a placeholder screen.
+    // Any page of the sales manager: /contratos is the contracts list (S3-03).
     const { at, expire } = await openAs("SALES_MANAGER", "/contratos");
 
     await expire();
