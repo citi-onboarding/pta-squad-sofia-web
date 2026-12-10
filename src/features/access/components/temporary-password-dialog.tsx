@@ -54,7 +54,8 @@ export function TemporaryPasswordDialog({
       if (passwordRef.current) passwordRef.current.value = "";
       if (againRef.current) againRef.current.value = "";
       setRules(passwordRules(""));
-      return queryClient.invalidateQueries({ queryKey: USERS_KEY });
+      // Not returned: the answer must show now, not after the list reloads.
+      void queryClient.invalidateQueries({ queryKey: USERS_KEY });
     },
   });
 

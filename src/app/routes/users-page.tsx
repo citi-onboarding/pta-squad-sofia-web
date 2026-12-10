@@ -52,7 +52,9 @@ export function UsersPage({ apiClient }: UsersPageProps) {
         problemMessage(error, "Não foi possível mudar a situação agora."),
       );
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: USERS_KEY }),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: USERS_KEY });
+    },
   });
   const close = (open: boolean) => {
     if (!open) setDialog(null);

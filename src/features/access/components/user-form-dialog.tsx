@@ -100,10 +100,9 @@ export function UserFormDialog({
       if (passwordRef.current) passwordRef.current.value = "";
       if (againRef.current) againRef.current.value = "";
       setRules(passwordRules(""));
-      return Promise.all([
-        queryClient.invalidateQueries({ queryKey: USERS_KEY }),
-        queryClient.invalidateQueries({ queryKey: ERP_SELLERS_KEY }),
-      ]);
+      // Not returned: the answer must show now, not after the lists reload.
+      void queryClient.invalidateQueries({ queryKey: USERS_KEY });
+      void queryClient.invalidateQueries({ queryKey: ERP_SELLERS_KEY });
     },
   });
 
