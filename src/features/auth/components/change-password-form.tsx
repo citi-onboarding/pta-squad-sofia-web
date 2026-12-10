@@ -84,10 +84,20 @@ export function ChangePasswordForm({
       return;
     }
     erase();
-    // The change is done even if the person cannot be read again right now.
-    await refreshUser().catch(() => undefined);
+    // The change is done even if the person cannot be read again right now;
+    // sending them on would bounce them back here with nothing said.
+    const read = await refreshUser().then(
+      () => true,
+      () => false,
+    );
     setSubmitting(false);
-    if (pending) onDone();
+    if (!read) {
+      setOutcome({
+        tone: "error",
+        title:
+          "Senha alterada. Não foi possível continuar: saia e entre de novo.",
+      });
+    } else if (pending) onDone();
     else setOutcome({ tone: "ok", title: "Senha alterada." });
   }
 

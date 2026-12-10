@@ -91,7 +91,12 @@ test.describe("Usuários", () => {
       }),
     ).toBeDisabled();
     await dialog.getByLabel("Vendedor do ERP").selectOption("Rui Barbosa");
-    await dialog.getByLabel("Senha temporária").fill("Temporaria-2026");
+    await dialog
+      .getByLabel("Senha temporária", { exact: true })
+      .fill("Temporaria-2026");
+    await dialog
+      .getByLabel("Repita a senha temporária")
+      .fill("Temporaria-2026");
     await expectNoViolations(page);
     await dialog.getByRole("button", { name: "Criar usuário" }).click();
 
@@ -131,7 +136,10 @@ test.describe("Usuários", () => {
       .getByRole("button", { name: "Nova senha temporária de Patrícia Lins" })
       .click();
     const dialog = page.getByRole("dialog");
-    await dialog.getByLabel("Senha temporária").fill("Nova-Temp-2026");
+    await dialog
+      .getByLabel("Senha temporária", { exact: true })
+      .fill("Nova-Temp-2026");
+    await dialog.getByLabel("Repita a senha temporária").fill("Nova-Temp-2026");
     await dialog.getByRole("button", { name: "Definir senha" }).click();
 
     await expect(page.getByRole("dialog")).toHaveCount(0);

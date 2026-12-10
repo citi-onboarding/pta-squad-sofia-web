@@ -40,6 +40,7 @@ type Errors = {
   email?: string;
   seller?: string;
   password?: string;
+  again?: string;
 };
 
 type Save =
@@ -64,6 +65,7 @@ export function UserFormDialog({
   const [role, setRole] = useState<UserRole>(user?.role ?? "SELLER");
   const [seller, setSeller] = useState(user?.erpSellerCode ?? "");
   const passwordRef = useRef<HTMLInputElement>(null);
+  const againRef = useRef<HTMLInputElement>(null);
   const [rules, setRules] = useState(() => passwordRules(""));
   const [errors, setErrors] = useState<Errors>({});
   const toast = useToast();
@@ -87,6 +89,7 @@ export function UserFormDialog({
     },
     onSettled: () => {
       if (passwordRef.current) passwordRef.current.value = "";
+      if (againRef.current) againRef.current.value = "";
       setRules(passwordRules(""));
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: USERS_KEY }),
@@ -128,6 +131,9 @@ export function UserFormDialog({
     }
     if (!user && passwordViolations(password).length > 0) {
       found.password = "A senha temporária não segue as regras.";
+    }
+    if (!user && (againRef.current?.value ?? "") !== password) {
+      found.again = "As senhas não são iguais.";
     }
     setErrors(found);
     if (Object.keys(found).length > 0) return;
@@ -251,10 +257,23 @@ export function UserFormDialog({
               error={errors.password}
             />
             <PasswordRules rules={rules} />
+            <TextField
+              ref={againRef}
+              label="Repita a senha temporária"
+              name="temporaryPasswordAgain"
+              type="password"
+              autoComplete="new-password"
+              error={errors.again}
+            />
           </>
         )}
         <div className="flex flex-wrap justify-end gap-sm">
-          <Button onClick={() => onOpenChange(false)}>Cancelar</Button>
+          <Button
+            disabled={mutation.isPending}
+            onClick={() => onOpenChange(false)}
+          >
+            Cancelar
+          </Button>
           <Button type="submit" variant="primary" loading={mutation.isPending}>
             {user ? "Salvar" : "Criar usuário"}
           </Button>

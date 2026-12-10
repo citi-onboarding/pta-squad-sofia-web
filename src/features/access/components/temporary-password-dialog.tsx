@@ -34,8 +34,10 @@ export function TemporaryPasswordDialog({
   onOpenChange,
 }: TemporaryPasswordDialogProps) {
   const passwordRef = useRef<HTMLInputElement>(null);
+  const againRef = useRef<HTMLInputElement>(null);
   const [rules, setRules] = useState(() => passwordRules(""));
   const [error, setError] = useState<string>();
+  const [againError, setAgainError] = useState<string>();
   const toast = useToast();
   const queryClient = useQueryClient();
   const mutation = useMutation({
@@ -47,6 +49,7 @@ export function TemporaryPasswordDialog({
     },
     onSettled: () => {
       if (passwordRef.current) passwordRef.current.value = "";
+      if (againRef.current) againRef.current.value = "";
       setRules(passwordRules(""));
       return queryClient.invalidateQueries({ queryKey: USERS_KEY });
     },
@@ -57,11 +60,11 @@ export function TemporaryPasswordDialog({
     const password = passwordRef.current?.value ?? "";
     if (mutation.isPending) return;
 
-    if (passwordViolations(password).length > 0) {
-      setError("A senha temporária não segue as regras.");
-      return;
-    }
-    setError(undefined);
+    const again = againRef.current?.value ?? "";
+    const broken = passwordViolations(password).length > 0;
+    setError(broken ? "A senha temporária não segue as regras." : undefined);
+    setAgainError(again !== password ? "As senhas não são iguais." : undefined);
+    if (broken || again !== password) return;
     mutation.mutate(password);
   }
 
@@ -101,8 +104,21 @@ export function TemporaryPasswordDialog({
           error={error}
         />
         <PasswordRules rules={rules} />
+        <TextField
+          ref={againRef}
+          label="Repita a senha temporária"
+          name="temporaryPasswordAgain"
+          type="password"
+          autoComplete="new-password"
+          error={againError}
+        />
         <div className="flex flex-wrap justify-end gap-sm">
-          <Button onClick={() => onOpenChange(false)}>Cancelar</Button>
+          <Button
+            disabled={mutation.isPending}
+            onClick={() => onOpenChange(false)}
+          >
+            Cancelar
+          </Button>
           <Button type="submit" variant="primary" loading={mutation.isPending}>
             Definir senha
           </Button>

@@ -2,7 +2,17 @@ import { ApiError } from "@/shared/lib/api/errors";
 
 // The API answers a refused change with a problem whose `detail` is a sentence
 // for the administrator (400 and 409). Anything else gets the fallback.
+// Only a refusal of the request (400, 409) is written for the person; anything
+// else may carry backend text that is not.
+const READABLE_STATUSES = [400, 409];
+
 export function problemMessage(error: unknown, fallback: string): string {
+  if (
+    !(error instanceof ApiError) ||
+    !READABLE_STATUSES.includes(error.status)
+  ) {
+    return fallback;
+  }
   const sentences = validationSentences(error);
   if (sentences) return sentences;
   if (

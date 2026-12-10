@@ -33,8 +33,8 @@ Changing the password belongs to the session, so its API call and form stay in
 
 As in the sign-in form, typed passwords are read from the field at submit and erased
 after the answer. The policy rules are shown from the field's current value without
-keeping it. The temporary password is typed by the administrator, never generated
-with weak randomness: if generated, `crypto.getRandomValues` is used.
+keeping it. The temporary password is typed twice by the administrator, so a typing
+error cannot lock the account.
 
 ### Responses validated at the boundary
 
