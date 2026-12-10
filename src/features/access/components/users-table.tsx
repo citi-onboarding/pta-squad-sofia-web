@@ -27,24 +27,22 @@ export function UsersTable({
     {
       key: "name",
       header: "Nome",
-      // The other columns leave the phone: what they say goes under the name.
+      // The email lives under the name, so the table fits next to the sidebar;
+      // the columns that leave a phone say what they hold in one more line.
       render: (user) => (
         <span className="flex flex-col gap-xs">
           {user.name}
+          <span className="text-small font-normal text-muted">
+            {user.email}
+          </span>
           <span className="text-small font-normal text-muted desktop-sm:hidden">
-            {user.email} · {ROLE_LABELS[user.role]}
+            {ROLE_LABELS[user.role]}
             {user.erpSellerCode ? ` · ${user.erpSellerCode}` : ""} ·{" "}
             {user.active ? "Ativo" : "Inativo"}
             {user.mustChangePassword ? " · Senha temporária" : ""}
           </span>
         </span>
       ),
-    },
-    {
-      key: "email",
-      header: "E-mail",
-      secondary: true,
-      render: (user) => user.email,
     },
     {
       key: "role",
@@ -83,7 +81,7 @@ export function UsersTable({
       render: (user) => {
         const own = user.id === currentUserId;
         return (
-          <span className="flex flex-wrap gap-sm">
+          <span className="flex min-w-36 flex-wrap gap-sm">
             <Button
               variant="secondary"
               aria-label={`Editar ${user.name}`}
