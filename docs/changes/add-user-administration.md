@@ -85,6 +85,14 @@ histórico, Sincronização com o ERP, Auditoria):
   administrator tabs and sidebar list); fixed, and `e2e/admin.spec.ts` and
   `e2e/user-administration.spec.ts` rerun with 30 passed, 0 failed, axe on the three
   screens included.
+- Real API (branch `feat/s3-10-usuarios` of the API, local Postgres with the seed):
+  two throwaway Playwright flows passed, not kept in the repository. They created a
+  seller from the real ERP seller list, signed in with the temporary password, were
+  kept on "Trocar senha" and reached the home after the change (the API does not
+  revoke the session on a password change), changed a role (the seller's session
+  went back to sign-in), deactivated, reactivated, set a new temporary password,
+  saw a `409` message, saw "sem acesso" for a sales manager, and read the audit.
+  The `409` text of the API is in English and is shown as it comes.
 - `pnpm format:check` reports every file on this Windows checkout (CRLF from
   `autocrlf`); the files of the change pass `prettier --check --end-of-line auto`.
   To be confirmed on the Linux CI.
