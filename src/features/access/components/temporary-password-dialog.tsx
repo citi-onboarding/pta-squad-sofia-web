@@ -40,14 +40,17 @@ export function TemporaryPasswordDialog({
   const [againError, setAgainError] = useState<string>();
   const toast = useToast();
   const queryClient = useQueryClient();
+  // The query cache keeps the variables of a mutation for minutes, so the
+  // password travels in a ref and never as a variable.
+  const sending = useRef("");
   const mutation = useMutation({
-    mutationFn: (password: string) =>
-      setTemporaryPassword(client, user.id, password),
+    mutationFn: () => setTemporaryPassword(client, user.id, sending.current),
     onSuccess: () => {
       toast.showSuccess("Nova senha temporária definida.");
       onOpenChange(false);
     },
     onSettled: () => {
+      sending.current = "";
       if (passwordRef.current) passwordRef.current.value = "";
       if (againRef.current) againRef.current.value = "";
       setRules(passwordRules(""));
@@ -65,7 +68,8 @@ export function TemporaryPasswordDialog({
     setError(broken ? "A senha temporária não segue as regras." : undefined);
     setAgainError(again !== password ? "As senhas não são iguais." : undefined);
     if (broken || again !== password) return;
-    mutation.mutate(password);
+    sending.current = password;
+    mutation.mutate();
   }
 
   return (

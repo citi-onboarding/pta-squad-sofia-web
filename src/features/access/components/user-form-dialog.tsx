@@ -76,18 +76,26 @@ export function UserFormDialog({
     enabled: open && role === "SELLER",
   });
 
+  // The query cache keeps the variables of a mutation for minutes, and a new
+  // account's body holds its password: it travels in a ref, never as a variable.
+  const saving = useRef<Save | null>(null);
   const mutation = useMutation({
-    mutationFn: (save: Save) =>
-      save.kind === "create"
+    mutationFn: () => {
+      const save = saving.current!;
+      return save.kind === "create"
         ? createUser(client, save.body)
-        : updateUser(client, user!.id, save.changes),
-    onSuccess: (_saved, save) => {
+        : updateUser(client, user!.id, save.changes);
+    },
+    onSuccess: () => {
       toast.showSuccess(
-        save.kind === "create" ? "Usuário criado." : "Usuário atualizado.",
+        saving.current?.kind === "create"
+          ? "Usuário criado."
+          : "Usuário atualizado.",
       );
       onOpenChange(false);
     },
     onSettled: () => {
+      saving.current = null;
       if (passwordRef.current) passwordRef.current.value = "";
       if (againRef.current) againRef.current.value = "";
       setRules(passwordRules(""));
@@ -105,12 +113,6 @@ export function UserFormDialog({
     if (role !== account.role) changes.role = role;
     // The API stores no ERP seller for another role.
     if (role === "SELLER" && seller !== (account.erpSellerCode ?? "")) {
-      changes.erpSellerCode = seller;
-    } else if (
-      role === "SELLER" &&
-      account.role !== "SELLER" &&
-      changes.erpSellerCode === undefined
-    ) {
       changes.erpSellerCode = seller;
     }
     return changes;
@@ -139,7 +141,7 @@ export function UserFormDialog({
     if (Object.keys(found).length > 0) return;
 
     if (!user) {
-      mutation.mutate({
+      saving.current = {
         kind: "create",
         body: {
           name: name.trim(),
@@ -148,7 +150,8 @@ export function UserFormDialog({
           ...(role === "SELLER" && { erpSellerCode: seller }),
           password,
         },
-      });
+      };
+      mutation.mutate();
       return;
     }
 
@@ -157,7 +160,8 @@ export function UserFormDialog({
       onOpenChange(false);
       return;
     }
-    mutation.mutate({ kind: "edit", changes });
+    saving.current = { kind: "edit", changes };
+    mutation.mutate();
   }
 
   const list = sellers.data ?? [];
