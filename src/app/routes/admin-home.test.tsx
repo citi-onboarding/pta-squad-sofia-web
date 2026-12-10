@@ -10,7 +10,7 @@ import { createQueryClient } from "@/shared/lib/query/create-query-client";
 import { server } from "@/shared/testing/msw/server";
 
 import {
-  ERP_DOWN,
+  ERP_DOWN_LABEL,
   SYNC_RUNS_URL,
   syncRun,
   syncRuns,
@@ -72,7 +72,7 @@ describe("AdminHome", () => {
     expect(
       await within(area).findByText("Sincronização com falha"),
     ).toBeInTheDocument();
-    expect(area).toHaveTextContent(`Última falha: ${ERP_DOWN}`);
+    expect(area).toHaveTextContent(`Última falha: ${ERP_DOWN_LABEL}.`);
     expect(area).toHaveTextContent("3 linhas para conferir em 3 arquivos.");
     expect(area).toHaveTextContent("2itens");
     expect(

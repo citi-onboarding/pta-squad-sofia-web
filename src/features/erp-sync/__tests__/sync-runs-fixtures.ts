@@ -1,7 +1,9 @@
 export const API_URL = "http://localhost:3001";
 export const SYNC_RUNS_URL = `${API_URL}/api/v1/admin/sync-runs`;
 
-export const ERP_DOWN = "The ERP is unavailable (503).";
+// As the API records it, and as the portal shows it.
+export const ERP_DOWN = "listCustomers failed with 503.";
+export const ERP_DOWN_LABEL = "ERP fora do ar (503)";
 
 export function syncRun(
   entity: string,

@@ -31,6 +31,28 @@ in a second table. A failed run SHALL show its error with "Falhou ·".
 - **WHEN** a list has 50 runs
 - **THEN** it says "As 50 mais recentes"
 
+### Requirement: Errors are explained in Portuguese
+
+The portal SHALL show the recorded error of a run in Portuguese, on the runs
+page and on the home, keeping the original text of what it does not know. In a
+job message, one reason shared by every failed data kind SHALL be written once,
+followed by their names; different reasons SHALL be listed by data kind.
+
+#### Scenario: ERP down
+
+- **WHEN** a run recorded "listReceivables failed with 503."
+- **THEN** it reads "ERP fora do ar (503)"
+
+#### Scenario: Same reason for every data kind
+
+- **WHEN** a job failed for customers, products, and receivables with 503
+- **THEN** it reads "ERP fora do ar (503) em clientes, produtos e títulos"
+
+#### Scenario: Unknown message
+
+- **WHEN** the message is not a known format
+- **THEN** it is shown as recorded
+
 ### Requirement: Runs states
 
 The page SHALL show a skeleton while loading, an error with "Tentar novamente"

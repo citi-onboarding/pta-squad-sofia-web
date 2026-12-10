@@ -98,7 +98,9 @@ test("shows the failed runs only", async ({ page }) => {
   await expect(jobs.getByRole("row")).toHaveCount(3);
   await page.getByRole("button", { name: "Só falhas" }).click();
   await expect(jobs.getByRole("row")).toHaveCount(2);
-  await expect(jobs.getByText(/^Falhou · /)).toBeVisible();
+  await expect(
+    jobs.getByText(/^Falhou · ERP fora do ar \(503\)/),
+  ).toBeVisible();
   await expectNoViolations(page);
 });
 

@@ -24,3 +24,9 @@
 - [x] 6.1 Red: tabs, "Início", and the logo link of the layout
 - [x] 6.2 Green: route map, layout, and icon
 - [x] 6.3 Run verify and the Playwright specs, update the change summary
+
+## 7. Run errors in Portuguese
+
+- [ ] 7.1 Red: every message format the API records
+- [ ] 7.2 Green: the error dictionary on the page and the home
+- [ ] 7.3 Run the affected tests and the administrator Playwright spec

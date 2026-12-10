@@ -11,7 +11,7 @@ import { server } from "@/shared/testing/msw/server";
 
 import {
   API_URL,
-  ERP_DOWN,
+  ERP_DOWN_LABEL,
   SYNC_RUNS_URL,
   syncRun,
   syncRuns,
@@ -69,7 +69,7 @@ describe("ErpSyncPage", () => {
     expect(failed).toHaveTextContent("10/12 14:00");
     expect(failed).toHaveTextContent("até 10/12 14:01");
     expect(failed).toHaveTextContent("Produtos e preços");
-    expect(failed).toHaveTextContent(`Falhou · ${ERP_DOWN}`);
+    expect(failed).toHaveTextContent(`Falhou · ${ERP_DOWN_LABEL}`);
     expect(succeeded).toHaveTextContent("Clientes");
     expect(succeeded).toHaveTextContent("312 lidos · 18 gravados");
     expect(within(succeeded!).getByText("OK")).toBeInTheDocument();
@@ -81,7 +81,7 @@ describe("ErpSyncPage", () => {
     const [reconcile, stuck] = bodyRows(await table("Jobs"));
     expect(reconcile).toHaveTextContent("Conferência completa");
     expect(reconcile).toHaveTextContent("Agendada");
-    expect(reconcile).toHaveTextContent(`Falhou · ${ERP_DOWN}`);
+    expect(reconcile).toHaveTextContent(`Falhou · ${ERP_DOWN_LABEL}`);
     expect(stuck).toHaveTextContent("Pedidos presos no envio");
     expect(stuck).toHaveTextContent("Manual");
     expect(stuck).toHaveTextContent("sem fim registrado");
