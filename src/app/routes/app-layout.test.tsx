@@ -24,6 +24,7 @@ function setUp({
   name = "Patrícia Lins",
   routes = allReady,
   path = "/",
+  mustChangePassword = false,
 } = {}) {
   const onSignOut = vi.fn();
   const user = {
@@ -31,6 +32,7 @@ function setUp({
     name,
     email: "person@example.com",
     role,
+    mustChangePassword,
   };
   const router = createMemoryRouter(
     [
@@ -82,6 +84,9 @@ const APPROVALS = ["/aprovacoes", "Aprovações"];
 const RISK = ["/clientes-em-risco", "Clientes em risco"];
 const TRIAGE = ["/triagem", "Triagem"];
 const CONTRACTS = ["/contratos", "Contratos"];
+const USERS = ["/usuarios", "Usuários"];
+const AUDIT = ["/auditoria", "Auditoria"];
+const CHANGE_PASSWORD = ["/trocar-senha", "Trocar senha"];
 const DASHBOARD = ["/painel", "Painel"];
 const OVERDUE = ["/painel/atraso", "Clientes em atraso"];
 const HISTORY_LOAD = ["/carga-do-historico", "Carga do histórico"];
@@ -89,13 +94,15 @@ const ERP_SYNC = ["/sincronizacao", "Sincronização com o ERP"];
 const HOME_ITEM = ["/", "Início"];
 const ADMIN_TABS = [
   HOME_ITEM,
+  USERS,
   ["/carga-do-historico", "Carga"],
   ["/sincronizacao", "ERP"],
+  AUDIT,
 ];
 
 describe("menu", () => {
   it.each<[Role, string[][]]>([
-    ["SELLER", [NEW_ORDER, CUSTOMERS, ORDERS, RISK, TRIAGE]],
+    ["SELLER", [NEW_ORDER, CUSTOMERS, ORDERS, RISK, TRIAGE, CHANGE_PASSWORD]],
     [
       "SALES_MANAGER",
       [
@@ -107,10 +114,14 @@ describe("menu", () => {
         RISK,
         CONTRACTS,
         TRIAGE,
+        CHANGE_PASSWORD,
       ],
     ],
-    ["FINANCE", [CUSTOMERS, APPROVALS]],
-    ["ADMIN", [HOME_ITEM, HISTORY_LOAD, ERP_SYNC]],
+    ["FINANCE", [CUSTOMERS, APPROVALS, CHANGE_PASSWORD]],
+    [
+      "ADMIN",
+      [HOME_ITEM, USERS, HISTORY_LOAD, ERP_SYNC, AUDIT, CHANGE_PASSWORD],
+    ],
   ])("in the sidebar has only the items of %s", (role, items) => {
     setUp({ role });
 
@@ -136,7 +147,7 @@ describe("menu", () => {
   it.each<[Role, string[][], string[][]]>([
     [
       "SELLER",
-      [NEW_ORDER, CUSTOMERS, ORDERS, RISK, TRIAGE],
+      [NEW_ORDER, CUSTOMERS, ORDERS, RISK, TRIAGE, CHANGE_PASSWORD],
       [CUSTOMERS, ORDERS, NEW_ORDER, TRIAGE],
     ],
     [
@@ -150,10 +161,15 @@ describe("menu", () => {
         RISK,
         CONTRACTS,
         TRIAGE,
+        CHANGE_PASSWORD,
       ],
       [CUSTOMERS, ORDERS, NEW_ORDER, CONTRACTS, TRIAGE],
     ],
-    ["FINANCE", [CUSTOMERS, APPROVALS], [CUSTOMERS, APPROVALS]],
+    [
+      "FINANCE",
+      [CUSTOMERS, APPROVALS, CHANGE_PASSWORD],
+      [CUSTOMERS, APPROVALS],
+    ],
   ])(
     "offers %s only the ready screens in the map of today",
     (role, side, tabItems) => {
@@ -164,15 +180,22 @@ describe("menu", () => {
     },
   );
 
-  it("gives ADMIN Início, both screens, and icons of their own", () => {
+  it("gives ADMIN Início, Usuários, both S3-09 screens, Auditoria, and icons of their own", () => {
     setUp({ role: "ADMIN", routes: [...routeAccess] });
 
-    expect(links(sidebar())).toEqual([HOME_ITEM, HISTORY_LOAD, ERP_SYNC]);
+    expect(links(sidebar())).toEqual([
+      HOME_ITEM,
+      USERS,
+      HISTORY_LOAD,
+      ERP_SYNC,
+      AUDIT,
+      CHANGE_PASSWORD,
+    ]);
     expect(links(tabs())).toEqual(ADMIN_TABS);
     const icons = tabs()
       .getAllByRole("link")
       .map((link) => link.querySelector("path")?.getAttribute("d"));
-    expect(new Set(icons).size).toBe(3);
+    expect(new Set(icons).size).toBe(5);
     expect(icons).not.toContain("M4 6h16M4 12h16M4 18h16");
   });
 
@@ -382,10 +405,10 @@ describe("top strip", () => {
   });
 
   it.each<[Role, string[][]]>([
-    ["SELLER", [RISK]],
-    ["SALES_MANAGER", [DASHBOARD, OVERDUE, RISK]],
-    ["FINANCE", []],
-    ["ADMIN", []],
+    ["SELLER", [RISK, CHANGE_PASSWORD]],
+    ["SALES_MANAGER", [DASHBOARD, OVERDUE, RISK, CHANGE_PASSWORD]],
+    ["FINANCE", [CHANGE_PASSWORD]],
+    ["ADMIN", [CHANGE_PASSWORD]],
   ])(
     "offers %s in the account the menu items outside the tab bar",
     async (role, items) => {
@@ -487,5 +510,69 @@ describe("last synchronization", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("main")).toBeInTheDocument();
     expect(sidebar().getByRole("button", { name: "Sair" })).toBeEnabled();
+  });
+});
+
+// Spec: access — "Mandatory password change": the menu offers only signing out.
+describe("pending password change", () => {
+  it.each<Role>(["SELLER", "SALES_MANAGER", "FINANCE", "ADMIN"])(
+    "offers %s no link and no tab, only signing out",
+    (role) => {
+      const { onSignOut } = setUp({ role, mustChangePassword: true });
+
+      expect(screen.queryAllByRole("link")).toEqual([]);
+      expect(
+        screen.queryByRole("navigation", { name: "Abas" }),
+      ).not.toBeInTheDocument();
+      expect(
+        sidebar().getByRole("button", { name: "Sair" }),
+      ).toBeInTheDocument();
+      expect(onSignOut).not.toHaveBeenCalled();
+      expect(screen.getByText("Page")).toBeInTheDocument();
+    },
+  );
+
+  it("does not read the last synchronization of a person who cannot read it", () => {
+    let asked = false;
+    server.use(
+      http.get(`${API_URL}/api/v1/erp-sync/status`, () => {
+        asked = true;
+        return HttpResponse.json({});
+      }),
+    );
+
+    setUp({ mustChangePassword: true });
+
+    expect(asked).toBe(false);
+  });
+
+  it("offers Trocar senha in the account of the phone", async () => {
+    setUp({ role: "FINANCE", routes: [...routeAccess] });
+
+    await userEvent.click(account());
+
+    const panel = within(await screen.findByRole("dialog"));
+    expect(panel.getByRole("link", { name: "Trocar senha" })).toHaveAttribute(
+      "href",
+      "/trocar-senha",
+    );
+  });
+});
+
+// S3-10: the administrator's items have an icon of their own.
+describe("administrator icons", () => {
+  it("draws Usuários and Auditoria each with its own icon", () => {
+    setUp({ role: "ADMIN", routes: [...routeAccess] });
+
+    const iconOf = (name: string) =>
+      tabs()
+        .getByRole("link", { name })
+        .querySelector("path")
+        ?.getAttribute("d");
+    for (const name of ["Usuários", "Auditoria"]) {
+      expect(iconOf(name)).toBeTruthy();
+      expect(iconOf(name)).not.toBe("M4 6h16M4 12h16M4 18h16");
+    }
+    expect(iconOf("Usuários")).not.toBe(iconOf("Auditoria"));
   });
 });

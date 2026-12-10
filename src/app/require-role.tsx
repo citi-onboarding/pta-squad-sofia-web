@@ -4,7 +4,7 @@ import { Navigate, useLocation } from "react-router-dom";
 
 import type { Session } from "@/features/auth/session/session";
 
-import { SIGN_IN_PATH } from "./route-access";
+import { CHANGE_PASSWORD_PATH, SIGN_IN_PATH } from "./route-access";
 import type { RouteAccess } from "./route-access";
 import { SessionUserContext } from "./session-user";
 
@@ -63,6 +63,13 @@ export function RequireRole({
     }
 
     case "signed-in":
+      // Until the temporary password is replaced, the API answers nothing else.
+      if (
+        snapshot.user.mustChangePassword === true &&
+        pathname !== CHANGE_PASSWORD_PATH
+      ) {
+        return <Navigate to={CHANGE_PASSWORD_PATH} replace />;
+      }
       // An open page would keep showing what it read with the previous role.
       return (
         <SessionUserContext key={snapshot.user.role} value={snapshot.user}>

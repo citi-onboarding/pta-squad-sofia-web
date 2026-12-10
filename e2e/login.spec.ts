@@ -292,6 +292,7 @@ test.describe("access by role", () => {
       "Meus pedidos",
       "Clientes em risco",
       "Triagem",
+      "Trocar senha",
     ],
     SALES_MANAGER: [
       "Novo pedido",
@@ -302,9 +303,18 @@ test.describe("access by role", () => {
       "Clientes em risco",
       "Contratos",
       "Triagem",
+      "Trocar senha",
     ],
-    FINANCE: ["Clientes", "Aprovações"],
-    ADMIN: ["Início", "Carga do histórico", "Sincronização com o ERP"],
+    FINANCE: ["Clientes", "Aprovações", "Trocar senha"],
+    // S3-09 and S3-10: Início, Usuários, the two S3-09 screens, Auditoria.
+    ADMIN: [
+      "Início",
+      "Usuários",
+      "Carga do histórico",
+      "Sincronização com o ERP",
+      "Auditoria",
+      "Trocar senha",
+    ],
   };
   for (const role of Object.keys(PEOPLE) as Role[]) {
     const items = MENU_OF_TODAY[role];

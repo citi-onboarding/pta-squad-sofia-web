@@ -211,6 +211,19 @@ export function createSession({
     await target.signOut;
   }
 
+  // Reads the person again, such as after the password was changed.
+  async function refreshUser(): Promise<void> {
+    const target = held;
+    if (!target || target.signOut) return;
+
+    const access = await usableAccess(target);
+    const user = await getMe(client, access.value);
+    if (held !== target) return;
+
+    target.user = user;
+    change({ status: "signed-in", user });
+  }
+
   async function signIn(credentials: Credentials): Promise<SignInResult> {
     let issued: IssuedSession;
     try {
@@ -240,6 +253,7 @@ export function createSession({
     getAuthHeaders,
     restore,
     handleUnauthorized,
+    refreshUser,
     signIn,
     tooManyAttemptsTimeLeft: attempts.messageTimeLeft,
     signOut,

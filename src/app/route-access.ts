@@ -2,6 +2,8 @@ import type { UserRole } from "@/features/auth/types/session";
 
 export const SIGN_IN_PATH = "/entrar";
 export const HOME_PATH = "/";
+// Where a person with a pending password change is kept.
+export const CHANGE_PASSWORD_PATH = "/trocar-senha";
 
 export const EVERY_ROLE: readonly UserRole[] = [
   "SELLER",
@@ -22,11 +24,12 @@ export type RouteAccess = {
   // Where the route is offered; without it, it is in no menu.
   // tab: false keeps an item out of the phone tab bar, which fits four tabs
   // with one-line labels (S3-02a); the account menu offers it instead.
+  // "account" is offered in the account area, not in the menu (S3-10).
   // tabLabel is a shorter label for the tab. menu.roles offers the item to
   // some of the roles that may open the route.
   menu?: {
     label: string;
-    as: "item" | "new-order";
+    as: "item" | "new-order" | "account";
     tab?: false;
     tabLabel?: string;
     roles?: readonly UserRole[];
@@ -114,8 +117,14 @@ export const routeAccess: readonly RouteAccess[] = [
     ready: true,
     menu: { label: "Triagem", as: "item" },
   },
-  // S3-09: the administrator screens. S3-10 adds "Usuários" before them and
-  // "Auditoria" after them.
+  // S3-10 and S3-09, the administrator: Usuários first, then the screens of the
+  // history load and the ERP sync, and Auditoria last.
+  {
+    path: "/usuarios",
+    roles: ["ADMIN"],
+    ready: true,
+    menu: { label: "Usuários", as: "item" },
+  },
   {
     path: "/carga-do-historico",
     roles: ["ADMIN"],
@@ -128,10 +137,23 @@ export const routeAccess: readonly RouteAccess[] = [
     ready: true,
     menu: { label: "Sincronização com o ERP", as: "item", tabLabel: "ERP" },
   },
+  {
+    path: "/auditoria",
+    roles: ["ADMIN"],
+    ready: true,
+    menu: { label: "Auditoria", as: "item" },
+  },
+  // S3-10: every role changes its own password.
+  {
+    path: CHANGE_PASSWORD_PATH,
+    roles: EVERY_ROLE,
+    ready: true,
+    menu: { label: "Trocar senha", as: "account" },
+  },
 ];
 
 function offered(
-  as: "item" | "new-order",
+  as: "item" | "new-order" | "account",
   role: UserRole,
   routes: readonly RouteAccess[],
   inTabs?: boolean,
@@ -159,6 +181,11 @@ export function tabsFor(role: UserRole, routes = routeAccess): MenuItem[] {
 // The items the phone offers in the account menu instead of a tab.
 export function moreFor(role: UserRole, routes = routeAccess): MenuItem[] {
   return offered("item", role, routes, false);
+}
+
+// What the account area offers besides signing out.
+export function accountFor(role: UserRole, routes = routeAccess): MenuItem[] {
+  return offered("account", role, routes);
 }
 
 export function newOrderFor(

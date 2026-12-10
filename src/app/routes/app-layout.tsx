@@ -9,6 +9,7 @@ import { LastSyncBadge } from "@/shared/ui/last-sync-badge";
 import { initialOf } from "../initial-of";
 import { ROLE_LABELS } from "../role-label";
 import {
+  accountFor,
   HOME_PATH,
   menuFor,
   moreFor,
@@ -50,7 +51,47 @@ function HomeLink({
   );
 }
 
-export function AppLayout({
+export function AppLayout(props: AppLayoutProps) {
+  // Until the temporary password is replaced, the API answers no other route:
+  // nothing else is offered, and nothing else is read.
+  return useSessionUser().mustChangePassword === true ? (
+    <PendingChangeLayout onSignOut={props.onSignOut} />
+  ) : (
+    <FullLayout {...props} />
+  );
+}
+
+function PendingChangeLayout({ onSignOut }: Pick<AppLayoutProps, "onSignOut">) {
+  const user = useSessionUser();
+  const name = user.name.trim();
+
+  return (
+    <div className="min-h-screen tablet:flex">
+      <header className="sticky top-0 z-20 flex min-h-15 items-center gap-sm border-b border-line bg-surface px-page-x-mobile tablet:hidden">
+        <Logo on="light" className="h-5.5" />
+        <div className="flex-1" />
+        <Button onClick={onSignOut}>Sair</Button>
+      </header>
+      <aside
+        aria-label="Barra lateral"
+        className="sticky top-0 hidden h-screen w-sidebar shrink-0 flex-col gap-lg border-r border-line bg-surface p-5 pt-7 tablet:flex"
+      >
+        <Logo on="light" className="h-6.5 self-start px-xs" />
+        <div className="mt-auto flex flex-col gap-md border-t border-line pt-md">
+          <p className="min-w-0 text-body-strong wrap-anywhere text-primary">
+            {name}
+          </p>
+          <Button onClick={onSignOut}>Sair</Button>
+        </div>
+      </aside>
+      <div className="min-w-0 flex-1">
+        <Outlet />
+      </div>
+    </div>
+  );
+}
+
+function FullLayout({
   apiClient,
   onSignOut,
   routes = routeAccess,
@@ -81,7 +122,11 @@ export function AppLayout({
 
   // A page belongs to the most specific item: the new order is not in "Meus
   // pedidos".
-  const currentPath = [...items, ...(newOrder ? [newOrder] : [])]
+  const currentPath = [
+    ...items,
+    ...accountFor(user.role, routes),
+    ...(newOrder ? [newOrder] : []),
+  ]
     .map(({ path }) => path)
     // Every address starts with the home one, so it matches only itself.
     .filter((path) => matchPath({ path, end: path === HOME_PATH }, pathname))
@@ -103,7 +148,10 @@ export function AppLayout({
         <AccountMenu
           name={name}
           role={role}
-          items={moreFor(user.role, routes)}
+          items={[
+            ...moreFor(user.role, routes),
+            ...accountFor(user.role, routes),
+          ]}
           onSignOut={onSignOut}
         />
       </header>
@@ -156,6 +204,16 @@ export function AppLayout({
               <p className="text-small text-muted">{role}</p>
             </div>
           </div>
+          {accountFor(user.role, routes).map((item) => (
+            <Link
+              key={item.path}
+              to={item.path}
+              aria-current={current(item)}
+              className={`flex min-h-10.5 items-center rounded-md px-3 text-body text-ink hover:bg-fill-subtle hover:text-primary aria-[current=page]:bg-fill-subtle aria-[current=page]:text-body-strong aria-[current=page]:text-primary ${FOCUS}`}
+            >
+              {item.label}
+            </Link>
+          ))}
           <Button onClick={onSignOut}>Sair</Button>
         </div>
       </aside>

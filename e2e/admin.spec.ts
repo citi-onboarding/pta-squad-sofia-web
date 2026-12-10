@@ -123,12 +123,20 @@ test("says that the last load failed", async ({ page }) => {
   await expectNoViolations(page);
 });
 
-test("has Início, Carga, and ERP as tabs on a phone", async ({ page }) => {
+test("has Início, Usuários, Carga, ERP, and Auditoria as tabs on a phone", async ({
+  page,
+}) => {
   await page.setViewportSize(PHONE);
   await openAs(page, "ADMIN", "/");
 
   const tabs = page.getByRole("navigation", { name: "Abas" });
-  await expect(tabs.getByRole("link")).toHaveText(["Início", "Carga", "ERP"]);
+  await expect(tabs.getByRole("link")).toHaveText([
+    "Início",
+    "Usuários",
+    "Carga",
+    "ERP",
+    "Auditoria",
+  ]);
   await tabs.getByRole("link", { name: "ERP" }).click();
   await expect(heading(page, "Sincronização com o ERP")).toBeVisible();
   await page

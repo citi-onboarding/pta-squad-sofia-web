@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   EVERY_ROLE,
   menuFor,
+  accountFor,
   moreFor,
   newOrderFor,
   tabsFor,
@@ -34,6 +35,9 @@ const EXPECTED: [string, string[]][] = [
   ["/clientes-em-risco", ["SELLER", "SALES_MANAGER"]],
   ["/contratos/conferir/:documentId", ["SALES_MANAGER"]],
   ["/triagem", ["SELLER", "SALES_MANAGER"]],
+  ["/usuarios", ["ADMIN"]],
+  ["/auditoria", ["ADMIN"]],
+  ["/trocar-senha", ["SELLER", "SALES_MANAGER", "FINANCE", "ADMIN"]],
   ["/carga-do-historico", ["ADMIN"]],
   ["/sincronizacao", ["ADMIN"]],
 ];
@@ -97,8 +101,10 @@ describe("menu", () => {
       "ADMIN",
       [
         { path: "/", label: "Início" },
+        { path: "/usuarios", label: "Usuários" },
         { path: "/carga-do-historico", label: "Carga do histórico" },
         { path: "/sincronizacao", label: "Sincronização com o ERP" },
+        { path: "/auditoria", label: "Auditoria" },
       ],
     ],
   ] as const)("lists only the items of %s", (role, items) => {
@@ -161,8 +167,10 @@ describe("menu", () => {
       "ADMIN",
       [
         { path: "/", label: "Início" },
+        { path: "/usuarios", label: "Usuários" },
         { path: "/carga-do-historico", label: "Carga do histórico" },
         { path: "/sincronizacao", label: "Sincronização com o ERP" },
+        { path: "/auditoria", label: "Auditoria" },
       ],
       null,
     ],
@@ -284,13 +292,83 @@ describe("contracts", () => {
   });
 });
 
-// S3-09: the administrator has three tabs, with short labels on a phone.
+// S3-10: user administration and the password change.
+describe("user administration", () => {
+  it.each(["/usuarios", "/auditoria"])(
+    "opens %s only to the administrator, and it is ready",
+    (path) => {
+      const route = routeAccess.find((candidate) => candidate.path === path);
+
+      expect(route?.roles).toEqual(["ADMIN"]);
+      expect(route?.ready).toBe(true);
+    },
+  );
+
+  it("lists Usuários right after Início and Auditoria last, with the S3-09 screens between them", () => {
+    expect(menuFor("ADMIN").map((item) => item.label)).toEqual([
+      "Início",
+      "Usuários",
+      "Carga do histórico",
+      "Sincronização com o ERP",
+      "Auditoria",
+    ]);
+  });
+
+  it.each(["SELLER", "SALES_MANAGER", "FINANCE"] as const)(
+    "offers neither Usuários nor Auditoria to %s",
+    (role) => {
+      const labels = menuFor(role).map((item) => item.label);
+
+      expect(labels).not.toContain("Usuários");
+      expect(labels).not.toContain("Auditoria");
+    },
+  );
+
+  it.each(ROLES)(
+    "keeps the administrator's items in the tab bar of the phone",
+    (role) => {
+      expect(tabsFor(role).length).toBeLessThanOrEqual(5);
+    },
+  );
+});
+
+describe("password change", () => {
+  it("opens /trocar-senha to every role, and it is ready", () => {
+    const route = routeAccess.find(
+      (candidate) => candidate.path === "/trocar-senha",
+    );
+
+    expect([...(route?.roles ?? [])].sort()).toEqual([...ROLES].sort());
+    expect(route?.ready).toBe(true);
+  });
+
+  it.each(ROLES)("offers Trocar senha in the account of %s", (role) => {
+    expect(accountFor(role)).toEqual([
+      { path: "/trocar-senha", label: "Trocar senha" },
+    ]);
+  });
+
+  it.each(ROLES)(
+    "keeps Trocar senha out of the menu and tabs of %s",
+    (role) => {
+      const paths = [...menuFor(role), ...tabsFor(role), ...moreFor(role)].map(
+        (item) => item.path,
+      );
+
+      expect(paths).not.toContain("/trocar-senha");
+    },
+  );
+});
+
+// S3-09 and S3-10: the administrator has five tabs, with short labels on a phone.
 describe("administrator screens", () => {
-  it("offers Início and both screens as tabs, none in the account menu", () => {
+  it("offers Início, Usuários, both S3-09 screens and Auditoria as tabs, none in the account menu", () => {
     expect(tabsFor("ADMIN")).toEqual([
       { path: "/", label: "Início" },
+      { path: "/usuarios", label: "Usuários" },
       { path: "/carga-do-historico", label: "Carga" },
       { path: "/sincronizacao", label: "ERP" },
+      { path: "/auditoria", label: "Auditoria" },
     ]);
     expect(moreFor("ADMIN")).toEqual([]);
   });

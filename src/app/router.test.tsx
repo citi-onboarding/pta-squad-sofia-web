@@ -464,8 +464,17 @@ describe("protected pages", () => {
         "/triagem": "Triagem de documentos",
         "/clientes-em-risco": "Clientes em risco",
         "/aprovacoes": "Aprovações",
+        "/usuarios": "Usuários",
+        "/auditoria": "Auditoria",
+        "/trocar-senha": "Trocar senha",
       };
       server.use(
+        http.get(`${API_URL}/api/v1/users`, () =>
+          HttpResponse.json({ users: [] }),
+        ),
+        http.get(`${API_URL}/api/v1/admin/audit-events`, () =>
+          HttpResponse.json({ events: [] }),
+        ),
         http.get(`${API_URL}/api/v1/customers/C0001`, () =>
           HttpResponse.json(CUSTOMER_PROFILE),
         ),
