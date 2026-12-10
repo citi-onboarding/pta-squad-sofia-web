@@ -6,7 +6,7 @@ import type { ApiClient } from "@/shared/lib/api/create-client";
 const cents = z.int();
 const weekSchema = z.strictObject({ start: z.iso.date(), end: z.iso.date() });
 
-const dashboardWeekSchema = z.strictObject({
+export const dashboardWeekSchema = z.strictObject({
   week: weekSchema,
   previousWeek: weekSchema,
   salesCents: cents,
@@ -25,7 +25,7 @@ const dashboardWeekSchema = z.strictObject({
   lastSuccessfulSyncAt: z.iso.datetime().nullable(),
 });
 
-const overdueCustomersSchema = z.strictObject({
+export const overdueCustomersSchema = z.strictObject({
   customers: z.array(
     z.strictObject({
       code: z.string(),
@@ -43,7 +43,7 @@ const overdueCustomersSchema = z.strictObject({
   ),
 });
 
-const overdueCustomerSchema = z.strictObject({
+export const overdueCustomerSchema = z.strictObject({
   customer: z.strictObject({
     code: z.string(),
     legalName: z.string(),
