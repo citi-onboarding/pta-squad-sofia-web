@@ -66,8 +66,8 @@ Consumes `GET /api/v1/admin/history-load` and `GET /api/v1/admin/sync-runs`.
 
 ## Validations executed
 
-- `pnpm format:check`, `pnpm verify` (2584 tests), `pnpm build`: passed.
-- `pnpm test:coverage`: 97.65% of lines.
+- `pnpm format:check`, `pnpm verify` (2673 tests), `pnpm build`: passed.
+- `pnpm test:coverage`: 97.68% of lines.
 - Whole Playwright suite in `mcr.microsoft.com/playwright:v1.65.1-noble`: 331
   passed, 6 skipped (they need the real API).
 - `openspec validate add-admin-run-screens --strict`: passed.
