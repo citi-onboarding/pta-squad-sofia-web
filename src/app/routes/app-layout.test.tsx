@@ -186,8 +186,10 @@ describe("menu", () => {
     const current = (area: ReturnType<typeof within>) =>
       area
         .getAllByRole("link")
-        .filter((link) => link.getAttribute("aria-current") === "page")
-        .map((link) => link.textContent);
+        .filter(
+          (link: HTMLElement) => link.getAttribute("aria-current") === "page",
+        )
+        .map((link: HTMLElement) => link.textContent);
     expect(current(sidebar())).toEqual(inMenu ? [inMenu] : []);
     expect(current(tabs())).toEqual(inTabs ? [inTabs] : []);
   });

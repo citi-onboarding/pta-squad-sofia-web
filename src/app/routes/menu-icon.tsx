@@ -1,4 +1,6 @@
 const PATHS: Record<string, string> = {
+  // The prototype's grid icon, for "Início" (S3-09).
+  "/": "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
   "/clientes":
     "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",
   "/pedidos": "M8 4H5v17h14V4h-3M8 2h8v4H8zM8 11h8M8 16h5",

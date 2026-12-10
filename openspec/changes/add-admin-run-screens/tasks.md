@@ -21,6 +21,6 @@
 
 ## 6. Manual test adjustments
 
-- [ ] 6.1 Red: tabs, "Início", and the logo link of the layout
-- [ ] 6.2 Green: route map, layout, and icon
+- [x] 6.1 Red: tabs, "Início", and the logo link of the layout
+- [x] 6.2 Green: route map, layout, and icon
 - [ ] 6.3 Run verify and the Playwright specs, update the change summary
