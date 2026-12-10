@@ -6,6 +6,7 @@ import { PASSWORD, PEOPLE, simulateApi } from "./support/simulated-api";
 import {
   ENGLISH_DETAIL,
   FOUND,
+  ORDER_ID,
   OTHER_OPTION,
   PNG,
   simulateDocuments,
@@ -343,6 +344,48 @@ test.describe("triage result", () => {
 
     await expect(result(page).getByText(TRIAGE_REASON)).toBeVisible();
     await expectNoViolations(page);
+  });
+});
+
+test.describe("order review", () => {
+  test("reviews the proposed order beside the original and opens the draft", async ({
+    page,
+  }) => {
+    const documents = await openAs(page, "SELLER");
+    documents.triageType = "ORDER";
+
+    await choose(page, "pedido.pdf", syntheticPdf("pedido"));
+
+    const items = result(page).getByRole("list", { name: "Itens lidos" });
+    await expect(
+      items.getByText("No documento: 50 interruptor simples"),
+    ).toBeVisible();
+    await expect(items.getByText("não fecha rolo de 100 m")).toBeVisible();
+    await expect(
+      items.getByText(
+        "O preço do PDF é diferente do ERP; o pedido usa o preço do ERP",
+      ),
+    ).toBeVisible();
+    await expect(
+      result(page).getByText("Observação do documento, só para leitura"),
+    ).toBeVisible();
+    const create = result(page).getByRole("button", {
+      name: "Criar rascunho e abrir o pedido",
+    });
+    await expect(create).toBeDisabled();
+    await expectNoViolations(page);
+
+    await items
+      .getByRole("listitem")
+      .nth(1)
+      .getByRole("button", { name: "Remover" })
+      .click();
+    await create.click();
+
+    await expect(page).toHaveURL(new RegExp(`/pedidos/${ORDER_ID}$`));
+    expect(documents.confirmations).toEqual([
+      { lines: [{ action: "keep" }, { action: "remove" }] },
+    ]);
   });
 });
 
