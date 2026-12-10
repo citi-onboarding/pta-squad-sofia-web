@@ -12,9 +12,9 @@
 
 ## 4. Refactor
 
-- [ ] 4.1 Improve the code with every test green
+- [x] 4.1 Improve the code with every test green
 
 ## 5. Consolidation
 
-- [ ] 5.1 Run format check, verify, build, Playwright, typecheck, and strict OpenSpec validation
-- [ ] 5.2 Update `docs/changes/add-admin-run-screens.md`
+- [x] 5.1 Run format check, verify, build, Playwright, typecheck, and strict OpenSpec validation
+- [x] 5.2 Update `docs/changes/add-admin-run-screens.md`

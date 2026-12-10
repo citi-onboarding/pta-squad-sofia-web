@@ -47,7 +47,15 @@ CARGA DO HISTÓRICO          SINCRONIZAÇÃO COM O ERP
 
 ## Resulting behavior
 
-Pending implementation.
+- The administrator home is "Início": "Precisa de você" lists a failed
+  synchronization and the pending rows of the load, or "Tudo em dia.", followed
+  by two shortcuts.
+- "Carga do histórico" shows, per file, the read, loaded, corrected, discarded,
+  and pending counts, the reasons grouped, the rows with their original content,
+  and filters by file and destination. A load that never ran shows the command.
+- "Sincronização com o ERP" lists the synchronization runs and the job runs,
+  with a "Só falhas" filter.
+- Both screens are `ADMIN` only and live in the account menu on a phone.
 
 ## Impact
 
@@ -55,7 +63,11 @@ Consumes `GET /api/v1/admin/history-load` and `GET /api/v1/admin/sync-runs`.
 
 ## Validations executed
 
-Pending implementation.
+- `pnpm format:check`, `pnpm verify` (2566 tests), `pnpm build`: passed.
+- `pnpm test:coverage`: 97.65% of lines.
+- Playwright `admin`, `login`, and `application` specs in
+  `mcr.microsoft.com/playwright:v1.65.1-noble`: 51 passed.
+- `openspec validate add-admin-run-screens --strict`: passed.
 
 ## Related artifacts
 
@@ -70,4 +82,10 @@ Sign in as the administrator.
 
 ## Implementation notes
 
-Pending implementation.
+- The load stores reasons and rules in English; the portal translates them and
+  shows an unknown one as received. Error messages of the runs are not translated.
+- The home warns when the latest finished run of any data kind failed.
+- The API sends at most 500 rows and 50 runs of each list, and the screens say
+  so. `stuck-sending-orders` runs every 5 minutes, so an older job failure can
+  leave the list.
+- The original row is stored as `jsonb`, which does not keep the column order.
