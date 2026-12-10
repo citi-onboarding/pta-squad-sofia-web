@@ -15,9 +15,23 @@ import type { ApiClient } from "@/shared/lib/api/create-client";
 import { formatCount } from "@/shared/lib/count";
 import { formatRecifeDate, formatRecifeDayTime } from "@/shared/lib/datetime";
 import { EmptyState } from "@/shared/ui/empty-state";
+import type { OrderStatusDisplay } from "@/shared/ui/order-status";
 import { PageHeader } from "@/shared/ui/page-header";
+import { StatusBadge } from "@/shared/ui/status-badge";
 
 import { ReportFailed, ReportPage, ReportSkeleton } from "./report-states";
+
+// The mark of a run that did not succeed.
+function unfinished(status: string): OrderStatusDisplay | null {
+  if (status === "SUCCEEDED") return null;
+  if (status === "RUNNING") {
+    return { label: "Carga em andamento", tone: "info" };
+  }
+  if (status === "FAILED") {
+    return { label: "A última carga falhou", tone: "error" };
+  }
+  return { label: "Situação da última carga desconhecida", tone: "neutral" };
+}
 
 function Report({ load }: { load: HistoryLoad }) {
   const [filter, setFilter] = useState<LoadFilter>({
@@ -27,9 +41,11 @@ function Report({ load }: { load: HistoryLoad }) {
   const { startedAt } = load.run;
   const time = formatRecifeDayTime(startedAt).split(" ")[1] ?? "";
   const explained = explainedRows(load);
+  const situation = unfinished(load.run.status);
 
   return (
     <>
+      {situation ? <StatusBadge display={situation} /> : null}
       <p className="text-small text-muted">
         {`Última carga em ${formatRecifeDate(startedAt)} às ${time}. Rodar de novo com os mesmos arquivos dá o mesmo resultado.`}
       </p>

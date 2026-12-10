@@ -98,4 +98,7 @@ Sign in as the administrator.
   job, and the screens say so. The cut per job replaces the card's "last 50"
   (review of the API pull request): a job that runs every 5 minutes hid the
   others.
+- The load page says when the last run did not succeed. Today the load command
+  writes in one transaction, so this is not reachable: a failed load leaves the
+  previous report.
 - The original row is stored as `jsonb`, which does not keep the column order.
