@@ -26,7 +26,12 @@ function setUp({ pending = false } = {}) {
     refreshUser,
     onDone,
     field,
-    async fill({ current = CURRENT, next = NEW, again = next } = {}) {
+    async fill({
+      current = CURRENT,
+      next = NEW,
+      again,
+    }: { current?: string; next?: string; again?: string } = {}) {
+      again ??= next;
       const user = userEvent.setup();
       if (current) await user.type(field("Senha atual"), current);
       if (next) await user.type(field("Nova senha"), next);
