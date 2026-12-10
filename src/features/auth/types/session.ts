@@ -13,6 +13,8 @@ export const sessionUserSchema = z.object({
   name: z.string(),
   email: z.email(),
   role: userRoleSchema,
+  // True until the person replaces a temporary password. Absent means false.
+  mustChangePassword: z.boolean().optional(),
 });
 
 export const issuedSessionSchema = z.object({
