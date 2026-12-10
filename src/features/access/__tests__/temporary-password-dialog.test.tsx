@@ -78,14 +78,14 @@ describe("TemporaryPasswordDialog", () => {
     expect(calls).not.toHaveBeenCalled();
   });
 
-  it("shows the message of the API and erases the password", async () => {
+  it("shows a sentence in Portuguese for a 409 and erases the password", async () => {
     simulate(
       "post",
       `api/v1/users/${sellerUser.id}/temporary-password`,
       {
         status: 409,
         title: "Conflict",
-        detail: "Não é possível para a sua conta.",
+        detail: "Cannot set a temporary password for your own account.",
       },
       409,
     );
@@ -102,7 +102,9 @@ describe("TemporaryPasswordDialog", () => {
     await user.click(dialog().getByRole("button", { name: "Definir senha" }));
 
     expect(
-      await dialog().findByText("Não é possível para a sua conta."),
+      await dialog().findByText(
+        "Não é possível definir uma senha temporária para a sua própria conta.",
+      ),
     ).toBeInTheDocument();
     expect(dialog().getByLabelText("Senha temporária")).toHaveValue("");
     expect(dialog().getByLabelText("Repita a senha temporária")).toHaveValue(

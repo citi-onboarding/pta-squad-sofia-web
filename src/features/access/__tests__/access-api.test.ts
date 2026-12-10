@@ -194,3 +194,37 @@ describe("problemMessage — only what the administrator may read", () => {
     },
   );
 });
+
+describe("problemMessage — sentence for a conflict", () => {
+  const conflict = new ApiError("x", {
+    status: 409,
+    url: "u",
+    body: {
+      detail: "A user with this email or ERP seller code already exists.",
+    },
+  });
+
+  it("gives the sentence written for a 409 instead of the API text, when there is one", () => {
+    expect(problemMessage(conflict, "Falhou.", "Já existe.")).toBe(
+      "Já existe.",
+    );
+  });
+
+  it("keeps the API text of a 409 when no sentence was given", () => {
+    expect(problemMessage(conflict, "Falhou.")).toBe(
+      "A user with this email or ERP seller code already exists.",
+    );
+  });
+
+  it("keeps the sentences of a 400 even when a conflict sentence is given", () => {
+    const refused = new ApiError("x", {
+      status: 400,
+      url: "u",
+      body: { detail: "Nome obrigatório." },
+    });
+
+    expect(problemMessage(refused, "Falhou.", "Já existe.")).toBe(
+      "Nome obrigatório.",
+    );
+  });
+});

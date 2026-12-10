@@ -150,11 +150,15 @@ describe("UserFormDialog — create", () => {
     expect(calls).not.toHaveBeenCalled();
   });
 
-  it("shows the message of a 409, keeps what was typed and erases the password", async () => {
+  it("shows a sentence in Portuguese for a 409, whatever text the API sends, keeps what was typed and erases the password", async () => {
     simulate(
       "post",
       "api/v1/users",
-      { status: 409, title: "Conflict", detail: "Este e-mail já está em uso." },
+      {
+        status: 409,
+        title: "Conflict",
+        detail: "A user with this email or ERP seller code already exists.",
+      },
       409,
     );
     const { user, dialog, onOpenChange } = setUp(null);
@@ -170,7 +174,9 @@ describe("UserFormDialog — create", () => {
     await user.click(dialog().getByRole("button", { name: "Criar usuário" }));
 
     expect(
-      await dialog().findByText("Este e-mail já está em uso."),
+      await dialog().findByText(
+        "Já existe uma conta com este e-mail ou vendedor do ERP.",
+      ),
     ).toBeInTheDocument();
     expect(dialog().getByLabelText("E-mail")).toHaveValue("fin@example.com");
     expect(dialog().getByLabelText("Senha temporária")).toHaveValue("");
@@ -243,14 +249,14 @@ describe("UserFormDialog — edit", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it("shows the message of a 400 or 409", async () => {
+  it("shows the same sentence in Portuguese for a 409 of an edit", async () => {
     simulate(
       "patch",
       `api/v1/users/${sellerUser.id}`,
       {
         status: 409,
         title: "Conflict",
-        detail: "Este vendedor do ERP já está em uso.",
+        detail: "A user with this email or ERP seller code already exists.",
       },
       409,
     );
@@ -261,7 +267,9 @@ describe("UserFormDialog — edit", () => {
     await user.click(dialog().getByRole("button", { name: "Salvar" }));
 
     expect(
-      await dialog().findByText("Este vendedor do ERP já está em uso."),
+      await dialog().findByText(
+        "Já existe uma conta com este e-mail ou vendedor do ERP.",
+      ),
     ).toBeInTheDocument();
   });
 
