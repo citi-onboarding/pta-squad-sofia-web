@@ -29,6 +29,8 @@ const NO_ACCESS = "Você não tem acesso a esta página";
 const NOT_AVAILABLE = "Esta página ainda não está disponível";
 const EXPIRY = "2026-12-01T12:15:00.000Z";
 const LATER = "2026-12-01T12:30:00.000Z";
+// S3-09: the administrator has a home of their own.
+const homeTitle = (role: string) => (role === "ADMIN" ? "Início" : HOME);
 const BLOCKED_SUMMARY_PATH = "/api/v1/orders/blocked-summary";
 type Role = (typeof EVERY_ROLE)[number];
 
@@ -239,6 +241,15 @@ beforeEach(() => {
   window.matchMedia = vi.fn().mockReturnValue({ matches: true });
   window.sessionStorage.clear();
   answerBlockedSummary();
+  // The administrator home asks for both reports (S3-09).
+  server.use(
+    http.get(`${API_URL}/api/v1/admin/history-load`, () =>
+      HttpResponse.json({ status: 404 }, { status: 404 }),
+    ),
+    http.get(`${API_URL}/api/v1/admin/sync-runs`, () =>
+      HttpResponse.json({ lastSuccessAt: null, syncRuns: [], jobRuns: [] }),
+    ),
+  );
 });
 
 describe("sign-in page", () => {
@@ -261,7 +272,7 @@ describe("sign-in page", () => {
     async (role) => {
       const { at, router } = await openAs(role, "/entrar");
 
-      expect(await heading(HOME)).toBeInTheDocument();
+      expect(await heading(homeTitle(role))).toBeInTheDocument();
       expect(
         within(screen.getByRole("banner")).getByRole("img", {
           name: "DistriLux",
@@ -436,7 +447,9 @@ describe("protected pages", () => {
     "%s on %s gets what the map says, at the same address",
     async (role, path, roles) => {
       const screens: Record<string, string> = {
-        "/": HOME,
+        "/": homeTitle(role),
+        "/carga-do-historico": "Carga do histórico",
+        "/sincronizacao": "Sincronização com o ERP",
         "/sem-acesso": NO_ACCESS,
         "/painel": "Painel",
         "/painel/atraso": "Clientes em atraso",

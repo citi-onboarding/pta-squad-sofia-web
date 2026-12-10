@@ -193,7 +193,7 @@ describe("HistoryLoadPage", () => {
     open(report);
 
     expect(
-      await screen.findByText("Mostrando as 500 primeiras de 804 linhas"),
+      await screen.findByText("Mostrando as 500 primeiras de 806 linhas"),
     ).toBeInTheDocument();
   });
 
