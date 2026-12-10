@@ -161,6 +161,13 @@ function TriageContent({
                 client={apiClient}
                 documentId={metadata.data.id}
                 contractNotice={contractNotice(role, metadata.data.id)}
+                canChooseAnyOnContract={role === "SALES_MANAGER"}
+                // The review shows the customer: ask for the proposal again.
+                onCustomerChosen={() =>
+                  void queryClient.invalidateQueries({
+                    queryKey: ["contracts"],
+                  })
+                }
               />
             ) : undefined
           }

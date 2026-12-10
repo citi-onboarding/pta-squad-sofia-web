@@ -39,14 +39,18 @@ export function TriageResult({
   client,
   documentId,
   contractNotice,
+  canChooseAnyOnContract = false,
+  onCustomerChosen,
 }: TriageResultProps) {
   const queryClient = useQueryClient();
   const triage = useQuery(triageQueryOptions(client, documentId));
   const choice = useMutation({
     mutationFn: (customerCode: string) =>
       chooseCustomer(client, documentId, customerCode),
-    onSuccess: (chosen) =>
-      queryClient.setQueryData(triageQueryKey(documentId), chosen),
+    onSuccess: (chosen) => {
+      queryClient.setQueryData(triageQueryKey(documentId), chosen);
+      onCustomerChosen?.();
+    },
   });
 
   if (triage.isFetching && triage.data === undefined) {
@@ -75,21 +79,41 @@ export function TriageResult({
     return null;
   }
 
+  // B4: on a contract the sales manager chooses among the found customer and
+  // the candidates, until a choice is made here.
+  const anyPortfolio =
+    canChooseAnyOnContract && result.documentType === "CONTRACT";
+  const chosenHere = choice.data?.documentId === documentId;
+  const options =
+    anyPortfolio && result.customer !== null
+      ? [
+          result.customer,
+          ...result.candidates.filter(
+            ({ code }) => code !== result.customer?.code,
+          ),
+        ]
+      : result.candidates;
+  const settled =
+    result.customer !== null && (!anyPortfolio || chosenHere)
+      ? result.customer
+      : null;
+
   return (
     <section aria-label="Resultado da triagem" className="flex flex-col gap-3">
       <p className="font-medium">{TYPE_LABELS[result.documentType]}</p>
       <p>{result.reason}</p>
-      {result.customer !== null ? (
-        result.customer.outsidePortfolio ? (
-          <OutsidePortfolioNotice name={result.customer.name} />
+      {settled !== null ? (
+        settled.outsidePortfolio && !anyPortfolio ? (
+          <OutsidePortfolioNotice name={settled.name} />
         ) : (
           <p className="font-medium">
-            {result.customer.name} · {result.customer.code}
+            {settled.name} · {settled.code}
           </p>
         )
       ) : (
         <CustomerChoice
-          candidates={result.candidates}
+          candidates={options}
+          anyPortfolio={anyPortfolio}
           choosing={choice.isPending}
           error={
             choice.isError
