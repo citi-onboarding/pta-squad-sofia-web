@@ -3,7 +3,7 @@
 ### Requirement: Only the administrator opens the load report
 
 The portal SHALL offer "Carga do histórico" only to the administrator, in the
-menu and, on a phone, in the account menu.
+menu and, on a phone, as the "Carga" tab.
 
 #### Scenario: Another role
 
@@ -12,8 +12,8 @@ menu and, on a phone, in the account menu.
 
 #### Scenario: Administrator on a phone
 
-- **WHEN** the administrator opens the account menu
-- **THEN** it offers the page, and the tab bar does not
+- **WHEN** the administrator uses the tab bar
+- **THEN** "Carga" opens the page
 
 ### Requirement: Each file is summarized
 

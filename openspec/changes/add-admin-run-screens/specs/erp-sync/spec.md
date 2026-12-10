@@ -3,7 +3,7 @@
 ### Requirement: Only the administrator opens the runs
 
 The portal SHALL offer "Sincronização com o ERP" only to the administrator, in
-the menu and, on a phone, in the account menu.
+the menu and, on a phone, as the "ERP" tab.
 
 #### Scenario: Another role
 

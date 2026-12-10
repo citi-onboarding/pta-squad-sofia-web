@@ -96,6 +96,7 @@ describe("menu", () => {
     [
       "ADMIN",
       [
+        { path: "/", label: "Início" },
         { path: "/carga-do-historico", label: "Carga do histórico" },
         { path: "/sincronizacao", label: "Sincronização com o ERP" },
       ],
@@ -159,6 +160,7 @@ describe("menu", () => {
     [
       "ADMIN",
       [
+        { path: "/", label: "Início" },
         { path: "/carga-do-historico", label: "Carga do histórico" },
         { path: "/sincronizacao", label: "Sincronização com o ERP" },
       ],
@@ -226,11 +228,11 @@ describe("tab bar and account menu", () => {
     "splits every menu item of %s between the tabs and the account",
     (role) => {
       expect(
-        [...tabsFor(role), ...moreFor(role)].sort((a, b) =>
-          a.path.localeCompare(b.path),
-        ),
+        [...tabsFor(role), ...moreFor(role)].map(({ path }) => path).sort(),
       ).toEqual(
-        [...menuFor(role)].sort((a, b) => a.path.localeCompare(b.path)),
+        menuFor(role)
+          .map(({ path }) => path)
+          .sort(),
       );
     },
   );
@@ -282,13 +284,21 @@ describe("contracts", () => {
   });
 });
 
-// S3-09: the administrator screens stay out of the phone tab bar.
+// S3-09: the administrator has three tabs, with short labels on a phone.
 describe("administrator screens", () => {
-  it("offers both in the account menu and none as a tab", () => {
-    expect(tabsFor("ADMIN")).toEqual([]);
-    expect(moreFor("ADMIN").map(({ path }) => path)).toEqual([
-      "/carga-do-historico",
-      "/sincronizacao",
+  it("offers Início and both screens as tabs, none in the account menu", () => {
+    expect(tabsFor("ADMIN")).toEqual([
+      { path: "/", label: "Início" },
+      { path: "/carga-do-historico", label: "Carga" },
+      { path: "/sincronizacao", label: "ERP" },
     ]);
+    expect(moreFor("ADMIN")).toEqual([]);
   });
+
+  it.each(["SELLER", "SALES_MANAGER", "FINANCE"] as const)(
+    "does not offer Início to %s",
+    (role) => {
+      expect(menuFor(role).map(({ path }) => path)).not.toContain("/");
+    },
+  );
 });

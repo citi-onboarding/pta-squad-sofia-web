@@ -112,17 +112,19 @@ test("shows the command when the load never ran", async ({ page }) => {
   await expectNoViolations(page);
 });
 
-test("offers both screens in the account menu on a phone", async ({ page }) => {
+test("has Início, Carga, and ERP as tabs on a phone", async ({ page }) => {
   await page.setViewportSize(PHONE);
   await openAs(page, "ADMIN", "/");
 
-  await expect(page.getByRole("navigation", { name: "Abas" })).toHaveCount(0);
-  await page.getByRole("button", { name: /^Conta de / }).click();
-  const more = page.getByRole("navigation", { name: "Mais" });
-  await expect(more.getByRole("link")).toHaveText([
-    "Carga do histórico",
-    "Sincronização com o ERP",
-  ]);
+  const tabs = page.getByRole("navigation", { name: "Abas" });
+  await expect(tabs.getByRole("link")).toHaveText(["Início", "Carga", "ERP"]);
+  await tabs.getByRole("link", { name: "ERP" }).click();
+  await expect(heading(page, "Sincronização com o ERP")).toBeVisible();
+  await page
+    .getByRole("banner")
+    .getByRole("link", { name: "DistriLux: ir para o Início" })
+    .click();
+  await expect(heading(page, "Início")).toBeVisible();
 });
 
 for (const role of ["SELLER", "SALES_MANAGER", "FINANCE"] as const) {

@@ -304,7 +304,7 @@ test.describe("access by role", () => {
       "Triagem",
     ],
     FINANCE: ["Clientes", "Aprovações"],
-    ADMIN: ["Carga do histórico", "Sincronização com o ERP"],
+    ADMIN: ["Início", "Carga do histórico", "Sincronização com o ERP"],
   };
   for (const role of Object.keys(PEOPLE) as Role[]) {
     const items = MENU_OF_TODAY[role];
@@ -315,7 +315,10 @@ test.describe("access by role", () => {
 
       const sidebar = page.getByRole("complementary");
       await expect(sidebar.getByText(PEOPLE[role].name)).toBeVisible();
-      await expect(sidebar.getByRole("link")).toHaveText(items);
+      // The menu links; the logo is a link too.
+      await expect(
+        sidebar.getByRole("link").filter({ hasNot: page.getByRole("img") }),
+      ).toHaveText(items);
       await expect(sidebar.getByText(/^Atualizado em /)).toBeVisible();
     });
   }

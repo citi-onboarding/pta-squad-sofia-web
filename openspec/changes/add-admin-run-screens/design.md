@@ -26,6 +26,13 @@ ERP call counter, users, audit.
 - The original row is shown as "column: value": the database does not keep the
   column order.
 
+- Decision of the task owner after the manual test: on a phone the
+  administrator screens are tabs ("Carga", "ERP") instead of account menu
+  items, and "Início" leads the menu and the tabs of the administrator only.
+  The logo links home for every role, as is usual on the web. The route map gets
+  two optional fields: a short tab label and the roles a menu item is offered
+  to. Other roles keep their menus and tabs.
+
 ## Risks / Trade-offs
 
 - [Older job failures leave the 50 most recent] → accepted by the card.

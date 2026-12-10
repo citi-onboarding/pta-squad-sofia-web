@@ -7,7 +7,9 @@ IT needs to see that the ERP synchronization runs.
 ## What Changes
 
 - Screen "Carga do histórico" and screen "Sincronização com o ERP", both for the
-  administrator only, in the menu and, on a phone, in the account menu.
+  administrator only, in the menu and, on a phone, as the tabs "Carga" and "ERP".
+- "Início" leads the administrator menu and tabs, and the logo leads home for
+  every role.
 - The administrator home becomes "Início": what needs attention and shortcuts to
   the two screens.
 
