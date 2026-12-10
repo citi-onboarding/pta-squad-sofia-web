@@ -30,6 +30,7 @@ to date as the change evolves.
 
 | Change ID                                                       | Title                                              | Status      | Related ADRs |
 | --------------------------------------------------------------- | -------------------------------------------------- | ----------- | ------------ |
+| [add-user-administration](add-user-administration.md)           | User administration and audit (S3-10)              | in-progress | —            |
 | [add-weekly-dashboard](add-weekly-dashboard.md)                 | Weekly dashboard and overdue customers (S3-04)     | in-progress | —            |
 | [add-contract-review](add-contract-review.md)                   | Contract review from a PDF (S3-06)                 | in-progress | —            |
 | [add-triage-result](add-triage-result.md)                       | Triage result block                                | in-progress | —            |
