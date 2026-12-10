@@ -4,7 +4,7 @@
 
 ## 2. Red
 
-- [ ] 2.1 Write the unit, component, route, and Playwright tests and run them failing
+- [x] 2.1 Write the unit, component, route, and Playwright tests and run them failing
 
 ## 3. Green
 

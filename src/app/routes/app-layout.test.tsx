@@ -78,6 +78,8 @@ const TRIAGE = ["/triagem", "Triagem"];
 const CONTRACTS = ["/contratos", "Contratos"];
 const DASHBOARD = ["/painel", "Painel"];
 const OVERDUE = ["/painel/atraso", "Clientes em atraso"];
+const HISTORY_LOAD = ["/carga-do-historico", "Carga do histórico"];
+const ERP_SYNC = ["/sincronizacao", "Sincronização com o ERP"];
 
 describe("menu", () => {
   it.each<[Role, string[][]]>([
@@ -96,7 +98,7 @@ describe("menu", () => {
       ],
     ],
     ["FINANCE", [CUSTOMERS, APPROVALS]],
-    ["ADMIN", []],
+    ["ADMIN", [HISTORY_LOAD, ERP_SYNC]],
   ])("in the sidebar has only the items of %s", (role, items) => {
     setUp({ role });
 
@@ -149,10 +151,18 @@ describe("menu", () => {
     },
   );
 
-  it("has no items for ADMIN in the map of today", () => {
+  it("gives ADMIN both screens in the sidebar and icons of their own", () => {
     setUp({ role: "ADMIN", routes: [...routeAccess] });
 
-    expect(screen.queryAllByRole("link")).toEqual([]);
+    expect(links(sidebar())).toEqual([HISTORY_LOAD, ERP_SYNC]);
+    const icons = sidebar()
+      .getAllByRole("link")
+      .map((link) => link.querySelector("path")?.getAttribute("d"));
+    expect(new Set(icons).size).toBe(2);
+    expect(icons).not.toContain("M4 6h16M4 12h16M4 18h16");
+    expect(
+      screen.queryByRole("navigation", { name: "Abas" }),
+    ).not.toBeInTheDocument();
   });
 
   // S3-02a: the triage tab makes the bar four tabs wide; at 360 px "Meus

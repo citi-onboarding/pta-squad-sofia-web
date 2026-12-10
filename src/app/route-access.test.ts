@@ -34,6 +34,8 @@ const EXPECTED: [string, string[]][] = [
   ["/clientes-em-risco", ["SELLER", "SALES_MANAGER"]],
   ["/contratos/conferir/:documentId", ["SALES_MANAGER"]],
   ["/triagem", ["SELLER", "SALES_MANAGER"]],
+  ["/carga-do-historico", ["ADMIN"]],
+  ["/sincronizacao", ["ADMIN"]],
 ];
 
 const ROLES = ["SELLER", "SALES_MANAGER", "FINANCE", "ADMIN"] as const;
@@ -91,7 +93,13 @@ describe("menu", () => {
         { path: "/aprovacoes", label: "Aprovações" },
       ],
     ],
-    ["ADMIN", []],
+    [
+      "ADMIN",
+      [
+        { path: "/carga-do-historico", label: "Carga do histórico" },
+        { path: "/sincronizacao", label: "Sincronização com o ERP" },
+      ],
+    ],
   ] as const)("lists only the items of %s", (role, items) => {
     expect(menuFor(role, allReady)).toEqual(items);
   });
@@ -148,7 +156,14 @@ describe("menu", () => {
       ],
       null,
     ],
-    ["ADMIN", [], null],
+    [
+      "ADMIN",
+      [
+        { path: "/carga-do-historico", label: "Carga do histórico" },
+        { path: "/sincronizacao", label: "Sincronização com o ERP" },
+      ],
+      null,
+    ],
   ] as const)("offers %s only the ready screens", (role, items, newOrder) => {
     expect(menuFor(role)).toEqual(items);
     expect(newOrderFor(role)).toEqual(newOrder);
@@ -263,6 +278,17 @@ describe("contracts", () => {
     expect(menuFor("SALES_MANAGER").slice(-2)).toEqual([
       { path: "/contratos", label: "Contratos" },
       { path: "/triagem", label: "Triagem" },
+    ]);
+  });
+});
+
+// S3-09: the administrator screens stay out of the phone tab bar.
+describe("administrator screens", () => {
+  it("offers both in the account menu and none as a tab", () => {
+    expect(tabsFor("ADMIN")).toEqual([]);
+    expect(moreFor("ADMIN").map(({ path }) => path)).toEqual([
+      "/carga-do-historico",
+      "/sincronizacao",
     ]);
   });
 });
