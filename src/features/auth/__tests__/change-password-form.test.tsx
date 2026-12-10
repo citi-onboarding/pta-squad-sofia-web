@@ -188,3 +188,31 @@ describe("ChangePasswordForm", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("ChangePasswordForm — the person cannot be read again", () => {
+  it("tells to sign in again instead of sending a person with a pending change to a screen that bounces back", async () => {
+    simulateRoute("post", "api/v1/auth/password", NO_CONTENT);
+    const onDone = vi.fn();
+    render(
+      <ChangePasswordForm
+        client={createTestClient()}
+        refreshUser={() => Promise.reject(new Error("offline"))}
+        pending
+        onDone={onDone}
+      />,
+    );
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Senha atual"), CURRENT);
+    await user.type(screen.getByLabelText("Nova senha"), NEW);
+    await user.type(screen.getByLabelText("Repita a nova senha"), NEW);
+
+    await user.click(screen.getByRole("button", { name: "Trocar senha" }));
+
+    expect(
+      await screen.findByText(
+        "Senha alterada. Não foi possível continuar: saia e entre de novo.",
+      ),
+    ).toBeInTheDocument();
+    expect(onDone).not.toHaveBeenCalled();
+  });
+});

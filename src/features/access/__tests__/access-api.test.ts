@@ -179,3 +179,18 @@ describe("problemMessage — validation errors", () => {
     );
   });
 });
+
+describe("problemMessage — only what the administrator may read", () => {
+  it.each([500, 502, 403, 404])(
+    "ignores the detail of a %s and gives the fallback",
+    (status) => {
+      const error = new ApiError("x", {
+        status,
+        url: "u",
+        body: { detail: "TypeError: cannot read properties of undefined" },
+      });
+
+      expect(problemMessage(error, "Falhou.")).toBe("Falhou.");
+    },
+  );
+});

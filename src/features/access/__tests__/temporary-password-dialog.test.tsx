@@ -42,6 +42,10 @@ describe("TemporaryPasswordDialog", () => {
       dialog().getByLabelText("Senha temporária"),
       "Nova-Temp-2026",
     );
+    await user.type(
+      dialog().getByLabelText("Repita a senha temporária"),
+      "Nova-Temp-2026",
+    );
     await user.click(dialog().getByRole("button", { name: "Definir senha" }));
 
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
@@ -62,6 +66,10 @@ describe("TemporaryPasswordDialog", () => {
     const { user, dialog } = setUp();
 
     await user.type(dialog().getByLabelText("Senha temporária"), "curta");
+    await user.type(
+      dialog().getByLabelText("Repita a senha temporária"),
+      "curta",
+    );
     await user.click(dialog().getByRole("button", { name: "Definir senha" }));
 
     expect(
@@ -87,11 +95,47 @@ describe("TemporaryPasswordDialog", () => {
       dialog().getByLabelText("Senha temporária"),
       "Nova-Temp-2026",
     );
+    await user.type(
+      dialog().getByLabelText("Repita a senha temporária"),
+      "Nova-Temp-2026",
+    );
     await user.click(dialog().getByRole("button", { name: "Definir senha" }));
 
     expect(
       await dialog().findByText("Não é possível para a sua conta."),
     ).toBeInTheDocument();
     expect(dialog().getByLabelText("Senha temporária")).toHaveValue("");
+    expect(dialog().getByLabelText("Repita a senha temporária")).toHaveValue(
+      "",
+    );
+  });
+});
+
+describe("TemporaryPasswordDialog — typed twice", () => {
+  it("does not call the API when the two passwords differ", async () => {
+    const calls = vi.fn();
+    server.use(
+      http.post(
+        `${API_URL}/api/v1/users/${sellerUser.id}/temporary-password`,
+        () => {
+          calls();
+          return HttpResponse.json(sellerUser);
+        },
+      ),
+    );
+    const { user, dialog } = setUp();
+
+    await user.type(
+      dialog().getByLabelText("Senha temporária"),
+      "Nova-Temp-2026",
+    );
+    await user.type(
+      dialog().getByLabelText("Repita a senha temporária"),
+      "Outra-Temp-2026",
+    );
+    await user.click(dialog().getByRole("button", { name: "Definir senha" }));
+
+    expect(dialog().getByText("As senhas não são iguais.")).toBeInTheDocument();
+    expect(calls).not.toHaveBeenCalled();
   });
 });

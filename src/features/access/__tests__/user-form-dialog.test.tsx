@@ -56,6 +56,10 @@ describe("UserFormDialog — create", () => {
       "Rui Barbosa",
     );
     await user.type(dialog().getByLabelText("Senha temporária"), PASSWORD);
+    await user.type(
+      dialog().getByLabelText("Repita a senha temporária"),
+      PASSWORD,
+    );
     await user.click(dialog().getByRole("button", { name: "Criar usuário" }));
 
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
@@ -108,6 +112,10 @@ describe("UserFormDialog — create", () => {
     await user.type(dialog().getByLabelText("E-mail"), "vendedora@example.com");
     await user.selectOptions(dialog().getByLabelText("Perfil"), "SELLER");
     await user.type(dialog().getByLabelText("Senha temporária"), PASSWORD);
+    await user.type(
+      dialog().getByLabelText("Repita a senha temporária"),
+      PASSWORD,
+    );
     await user.click(dialog().getByRole("button", { name: "Criar usuário" }));
 
     expect(
@@ -130,6 +138,10 @@ describe("UserFormDialog — create", () => {
     await user.type(dialog().getByLabelText("E-mail"), "fin@example.com");
     await user.selectOptions(dialog().getByLabelText("Perfil"), "FINANCE");
     await user.type(dialog().getByLabelText("Senha temporária"), "curta");
+    await user.type(
+      dialog().getByLabelText("Repita a senha temporária"),
+      "curta",
+    );
     await user.click(dialog().getByRole("button", { name: "Criar usuário" }));
 
     expect(
@@ -151,6 +163,10 @@ describe("UserFormDialog — create", () => {
     await user.type(dialog().getByLabelText("E-mail"), "fin@example.com");
     await user.selectOptions(dialog().getByLabelText("Perfil"), "FINANCE");
     await user.type(dialog().getByLabelText("Senha temporária"), PASSWORD);
+    await user.type(
+      dialog().getByLabelText("Repita a senha temporária"),
+      PASSWORD,
+    );
     await user.click(dialog().getByRole("button", { name: "Criar usuário" }));
 
     expect(
@@ -158,6 +174,9 @@ describe("UserFormDialog — create", () => {
     ).toBeInTheDocument();
     expect(dialog().getByLabelText("E-mail")).toHaveValue("fin@example.com");
     expect(dialog().getByLabelText("Senha temporária")).toHaveValue("");
+    expect(dialog().getByLabelText("Repita a senha temporária")).toHaveValue(
+      "",
+    );
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 });
@@ -180,6 +199,7 @@ describe("UserFormDialog — edit", () => {
     const { dialog } = setUp(sellerUser);
 
     expect(dialog().queryByLabelText("Senha temporária")).toBeNull();
+    expect(dialog().queryByLabelText("Repita a senha temporária")).toBeNull();
   });
 
   it("shows the ERP seller of the account as chosen and available to it", async () => {
@@ -254,5 +274,55 @@ describe("UserFormDialog — edit", () => {
     expect(
       dialog().getByText("Você não pode mudar o seu próprio perfil."),
     ).toBeInTheDocument();
+  });
+});
+
+describe("UserFormDialog — temporary password typed twice, and cancel", () => {
+  it("does not call the API when the two temporary passwords differ", async () => {
+    const calls = vi.fn();
+    server.use(
+      http.post(`${API_URL}/api/v1/users`, () => {
+        calls();
+        return HttpResponse.json(sellerUser, { status: 201 });
+      }),
+    );
+    const { user, dialog } = setUp(null);
+
+    await user.type(dialog().getByLabelText("Nome"), "Financeiro Fictício");
+    await user.type(dialog().getByLabelText("E-mail"), "fin@example.com");
+    await user.selectOptions(dialog().getByLabelText("Perfil"), "FINANCE");
+    await user.type(dialog().getByLabelText("Senha temporária"), PASSWORD);
+    await user.type(
+      dialog().getByLabelText("Repita a senha temporária"),
+      "Outra-Temp-2026",
+    );
+    await user.click(dialog().getByRole("button", { name: "Criar usuário" }));
+
+    expect(dialog().getByText("As senhas não são iguais.")).toBeInTheDocument();
+    expect(calls).not.toHaveBeenCalled();
+  });
+
+  it("blocks Cancelar while the account is being saved", async () => {
+    server.use(
+      http.post(`${API_URL}/api/v1/users`, async () => {
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        return HttpResponse.json(sellerUser, { status: 201 });
+      }),
+    );
+    const { user, dialog } = setUp(null);
+
+    await user.type(dialog().getByLabelText("Nome"), "Financeiro Fictício");
+    await user.type(dialog().getByLabelText("E-mail"), "fin@example.com");
+    await user.selectOptions(dialog().getByLabelText("Perfil"), "FINANCE");
+    await user.type(dialog().getByLabelText("Senha temporária"), PASSWORD);
+    await user.type(
+      dialog().getByLabelText("Repita a senha temporária"),
+      PASSWORD,
+    );
+    await user.click(dialog().getByRole("button", { name: "Criar usuário" }));
+
+    await waitFor(() =>
+      expect(dialog().getByRole("button", { name: "Cancelar" })).toBeDisabled(),
+    );
   });
 });
