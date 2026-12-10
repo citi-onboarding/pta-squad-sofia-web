@@ -35,5 +35,7 @@ ERP call counter, users, audit.
 
 ## Risks / Trade-offs
 
-- [Older job failures leave the 50 most recent] → accepted by the card.
+- [Older runs of a job leave its 20 most recent] → the API cuts per job (review
+  of the API pull request, changing the card's "last 50"), so a frequent job no
+  longer hides the others.
 - [A reason the dictionary does not know] → shown as received.
