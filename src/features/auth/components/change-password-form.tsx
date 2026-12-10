@@ -9,6 +9,7 @@ import {
 } from "@/shared/lib/password-policy";
 import { Alert } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
+import { PasswordRules } from "@/shared/ui/password-rules";
 import { TextField } from "@/shared/ui/text-field";
 
 import { changePassword } from "../api/change-password";
@@ -119,19 +120,7 @@ export function ChangePasswordForm({
         onInput={(event) => setRules(passwordRules(event.currentTarget.value))}
         error={errors.next}
       />
-      <ul aria-label="Regras da senha" className="flex flex-col gap-xs">
-        {rules.map((rule) => (
-          <li
-            key={rule.message}
-            className={`text-small ${rule.met ? "text-status-ok-ink" : "text-muted"}`}
-          >
-            {rule.message}
-            <span className="sr-only">
-              {rule.met ? " atendida" : " não atendida"}
-            </span>
-          </li>
-        ))}
-      </ul>
+      <PasswordRules rules={rules} />
       <TextField
         ref={againRef}
         label="Repita a nova senha"

@@ -39,6 +39,7 @@ const problemSchema = z.strictObject({
 const TITLES: Record<number, string> = {
   400: "Bad Request",
   401: "Unauthorized",
+  403: "Forbidden",
   404: "Not Found",
   429: "Too Many Requests",
   500: "Internal Server Error",
@@ -81,6 +82,8 @@ export class SimulatedApi {
     bySeller: [],
     generatedAt: "2026-12-02T12:00:00.000Z",
   };
+  // S3-10: the account signs in with a temporary password.
+  mustChangePassword = false;
   // How long each new access token lasts.
   accessTokenLifetime = 15 * MINUTE;
   private issued = 0;
@@ -107,6 +110,13 @@ export class SimulatedApi {
     );
     await this.page.route(/:3001\/api\/v1\/auth\/refresh$/, (route) =>
       this.answer(route, this.refresh),
+    );
+    await this.page.route(/:3001\/api\/v1\/auth\/me$/, (route) => {
+      this.record(route.request());
+      return this.json(route, 200, this.currentUser());
+    });
+    await this.page.route(/:3001\/api\/v1\/auth\/password$/, (route) =>
+      this.changePassword(route),
     );
     await this.page.route(/:3001\/api\/v1\/auth\/logout$/, (route) => {
       this.record(route.request());
@@ -169,14 +179,42 @@ export class SimulatedApi {
           id: "00000000-0000-4000-8000-000000000001",
           ...PEOPLE[this.role],
           role: this.role,
+          mustChangePassword: this.mustChangePassword,
         },
       }),
     );
   }
 
+  private currentUser() {
+    if (!this.role) return null;
+    return strictIssuedSession.shape.user.parse({
+      id: "00000000-0000-4000-8000-000000000001",
+      ...PEOPLE[this.role],
+      role: this.role,
+      mustChangePassword: this.mustChangePassword,
+    });
+  }
+
+  // The API answers 204; a wrong current password or the same one is a 400.
+  private changePassword(route: Route) {
+    this.record(route.request());
+    const { currentPassword, newPassword } = bodyOf(route.request()) as {
+      currentPassword: string;
+      newPassword: string;
+    };
+    if (currentPassword !== PASSWORD || newPassword === currentPassword) {
+      return this.problem(route, 400);
+    }
+    this.mustChangePassword = false;
+    return route.fulfill({ status: 204 });
+  }
+
   private unexpected(route: Route) {
     this.record(route.request());
-    return this.problem(route, 404);
+    // While the change is pending the API answers nothing else.
+    return this.mustChangePassword
+      ? this.problem(route, 403)
+      : this.problem(route, 404);
   }
 
   private problem(route: Route, status: number) {

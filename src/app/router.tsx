@@ -11,6 +11,7 @@ import { RequireRole } from "./require-role";
 import { createSearchMemory } from "./search-memory";
 import type { SearchMemory } from "./search-memory";
 import {
+  CHANGE_PASSWORD_PATH,
   EVERY_ROLE,
   HOME_PATH,
   routeAccess,
@@ -19,6 +20,8 @@ import {
 import type { RouteAccess } from "./route-access";
 import { AppLayout } from "./routes/app-layout";
 import { ApprovalsPage } from "./routes/approvals-page";
+import { AuditPage } from "./routes/audit-page";
+import { ChangePasswordPage } from "./routes/change-password-page";
 import { ContractReviewPage } from "./routes/contract-review-page";
 import { ContractsPage } from "./routes/contracts-page";
 import { CustomerProfilePage } from "./routes/customer-profile-page";
@@ -37,6 +40,7 @@ import { RoleHomePage } from "./routes/role-home-page";
 import { SessionRestoreFailed } from "./routes/session-restore-failed";
 import { SessionRestoring } from "./routes/session-restoring";
 import { TriagePage } from "./routes/triage-page";
+import { UsersPage } from "./routes/users-page";
 
 const developmentRoutes: RouteObject[] = import.meta.env.DEV
   ? [
@@ -84,6 +88,14 @@ export function createRoutes({
     "/pedidos/:id": <MyOrdersPage apiClient={apiClient} />,
     "/triagem": <TriagePage apiClient={apiClient} />,
     "/aprovacoes": <ApprovalsPage apiClient={apiClient} />,
+    "/usuarios": <UsersPage apiClient={apiClient} />,
+    "/auditoria": <AuditPage apiClient={apiClient} />,
+    [CHANGE_PASSWORD_PATH]: (
+      <ChangePasswordPage
+        apiClient={apiClient}
+        refreshUser={() => session.refreshUser()}
+      />
+    ),
   };
   const signOut = () => void session.signOut();
 
