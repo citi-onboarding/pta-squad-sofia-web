@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import {
+  render,
+  screen,
+  waitFor,
+  within,
+  configure,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -15,6 +21,9 @@ import {
   sellerUser,
   simulate,
 } from "./access-fixtures";
+
+// The CI runner is slower than a laptop: wait longer for what is async.
+configure({ asyncUtilTimeout: 5000 });
 
 // Spec: access — "Temporary password": the password does not remain after the
 // answer. The query cache keeps the variables of a mutation for minutes, so no

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within, configure } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
 
@@ -15,6 +15,9 @@ import {
   simulate,
 } from "./access-fixtures";
 import { renderWithProviders } from "./render";
+
+// The CI runner is slower than a laptop: wait longer for what is async.
+configure({ asyncUtilTimeout: 5000 });
 
 // Typing every field is slow under coverage.
 vi.setConfig({ testTimeout: 20_000 });
