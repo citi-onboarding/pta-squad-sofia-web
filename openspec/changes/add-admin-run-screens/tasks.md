@@ -27,6 +27,6 @@
 
 ## 7. Run errors in Portuguese
 
-- [ ] 7.1 Red: every message format the API records
-- [ ] 7.2 Green: the error dictionary on the page and the home
-- [ ] 7.3 Run the affected tests and the administrator Playwright spec
+- [x] 7.1 Red: every message format the API records
+- [x] 7.2 Green: the error dictionary on the page and the home
+- [x] 7.3 Run the affected tests and the administrator Playwright spec

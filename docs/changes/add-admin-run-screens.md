@@ -90,7 +90,9 @@ Sign in as the administrator.
   fields, `tabLabel` and `roles`; other roles keep their menus and tabs.
 
 - The load stores reasons and rules in English; the portal translates them and
-  shows an unknown one as received. Error messages of the runs are not translated.
+  shows an unknown one as received.
+- The errors of the runs are recorded in English too; the portal translates
+  every format the API writes, on the runs page and the home.
 - The home warns when the latest finished run of any data kind failed.
 - The API sends at most 500 rows and 50 runs of each list, and the screens say
   so. `stuck-sending-orders` runs every 5 minutes, so an older job failure can

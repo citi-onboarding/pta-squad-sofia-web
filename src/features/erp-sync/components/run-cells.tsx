@@ -2,6 +2,8 @@ import { formatRecifeDayTime } from "@/shared/lib/datetime";
 import type { OrderStatusDisplay } from "@/shared/ui/order-status";
 import { StatusBadge } from "@/shared/ui/status-badge";
 
+import { errorLabel } from "./error-label";
+
 type Run = {
   status: string;
   startedAt: string;
@@ -31,7 +33,7 @@ function display({ status, errorMessage }: Run): OrderStatusDisplay {
       return { label: "OK", tone: "ok" };
     case "FAILED":
       return {
-        label: errorMessage ? `Falhou · ${errorMessage}` : "Falhou",
+        label: errorMessage ? `Falhou · ${errorLabel(errorMessage)}` : "Falhou",
         tone: "error",
       };
     case "RUNNING":

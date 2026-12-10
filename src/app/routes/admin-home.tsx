@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 
+import { errorLabel } from "@/features/erp-sync/components/error-label";
 import { syncRunsQueryOptions } from "@/features/erp-sync/queries/sync-runs-query";
 import { failedSync } from "@/features/erp-sync/types/sync-runs";
 import type { SyncRuns } from "@/features/erp-sync/types/sync-runs";
@@ -36,6 +37,9 @@ type Task = {
   circle: string;
 };
 
+// An untranslated message already ends with its period.
+const sentence = (text: string) => (text.endsWith(".") ? text : `${text}.`);
+
 function tasksOf(load: HistoryLoad | null, sync: SyncRuns): Task[] {
   const tasks: Task[] = [];
   const failure = failedSync(sync.syncRuns);
@@ -47,7 +51,7 @@ function tasksOf(load: HistoryLoad | null, sync: SyncRuns): Task[] {
       path: SYNC_PATH,
       title: "Sincronização com falha",
       text: failure.errorMessage
-        ? `${since} Última falha: ${failure.errorMessage}`
+        ? `${since} Última falha: ${sentence(errorLabel(failure.errorMessage))}`
         : since,
       linkName: "Ver sincronização",
       circle: "bg-status-error-soft text-status-error-ink",
