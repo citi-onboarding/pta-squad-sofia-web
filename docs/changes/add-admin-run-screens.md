@@ -63,7 +63,7 @@ Consumes `GET /api/v1/admin/history-load` and `GET /api/v1/admin/sync-runs`.
 
 ## Validations executed
 
-- `pnpm format:check`, `pnpm verify` (2566 tests), `pnpm build`: passed.
+- `pnpm format:check`, `pnpm verify` (2572 tests), `pnpm build`: passed.
 - `pnpm test:coverage`: 97.65% of lines.
 - Playwright `admin`, `login`, and `application` specs in
   `mcr.microsoft.com/playwright:v1.65.1-noble`: 51 passed.
