@@ -31,13 +31,17 @@ the administrator; any other failure shows a generic sentence, never the text of
 
 #### Scenario: Refused by the API
 
-- **WHEN** the API answers `400` or `409` to a create or an edit
-- **THEN** the message of the answer is shown and the form keeps what was typed, except the password
+- **WHEN** the API answers `400` to a create or an edit
+- **THEN** the sentences of the answer are shown and the form keeps what was typed, except the password
+- **WHEN** the API answers `409`
+- **THEN** a sentence in Portuguese says that an account with this email or ERP seller already exists, since the API sends no code and its text is in English
 
 #### Scenario: Deactivate and reactivate
 
-- **WHEN** the administrator deactivates an active account, and later reactivates it
-- **THEN** the list shows the status of each step
+- **WHEN** the administrator chooses to deactivate an active account
+- **THEN** a confirmation says that the sessions of the person end, and the API is called only after the administrator confirms; cancelling calls nothing
+- **WHEN** the administrator later reactivates the account
+- **THEN** it is reactivated at once, with no confirmation, and the list shows the status of each step
 
 #### Scenario: Other roles
 

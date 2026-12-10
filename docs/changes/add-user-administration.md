@@ -48,6 +48,8 @@ change of the same name.
 
 - An administrator lists, creates, edits, deactivates, and reactivates accounts,
   and sets a new temporary password; `400` and `409` messages of the API are shown.
+- Deactivating asks for a confirmation (it ends the person's sessions); reactivating does not.
+- A `409` on create or edit shows "Já existe uma conta com este e-mail ou vendedor do ERP." (the API's text is in English and has no code).
 - The administrator's own row has no deactivate and no temporary password, and the
   role field of their own edit is disabled.
 - "Auditoria" lists the events newest first, with old and new role or status and
