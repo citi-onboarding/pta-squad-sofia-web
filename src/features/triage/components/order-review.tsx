@@ -1,0 +1,345 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
+
+import type { ApiClient } from "@/shared/lib/api/create-client";
+import { formatCents } from "@/shared/lib/money";
+import { Alert } from "@/shared/ui/alert";
+import { Button } from "@/shared/ui/button";
+
+import {
+  confirmOrderProposal,
+  extractOrderAgain,
+  isNotFound,
+  readOrderFailure,
+} from "../api/order-proposal";
+import {
+  orderProposalQueryKey,
+  orderProposalQueryOptions,
+} from "../queries/order-proposal-queries";
+import type {
+  LineDecision,
+  OrderProposal,
+  ProposalLine,
+} from "../types/order-proposal";
+
+import { OutsidePortfolioNotice } from "./outside-portfolio-notice";
+
+// What the product search of `orders` answers: only the code and the
+// quantity; the API takes the price.
+export type ChosenProduct = { productCode: string; quantity: number };
+
+export type OrderReviewProps = {
+  client: ApiClient;
+  documentId: string;
+  // The page passes the product search; features do not import each other.
+  renderProductChooser: (
+    onChoose: (chosen: ChosenProduct) => Promise<unknown>,
+  ) => ReactNode;
+  onConfirmed: (orderId: string) => void;
+  orderHref: (orderId: string) => string;
+  pollMs?: number;
+};
+
+const READ_FAILED = "Não foi possível ler os itens do pedido.";
+
+const REVIEW_TEXT: Record<NonNullable<ProposalLine["review"]>, string> = {
+  NO_MATCH: "sem correspondência",
+  INACTIVE_PRODUCT: "produto inativo",
+  DIFFERENT_UNIT: "unidade diferente",
+  ROLL_NOT_CLOSED: "não fecha rolo de 100 m",
+  QUANTITY_INVALID: "quantidade não lida",
+};
+
+const LINE_ALERT_TEXT: Record<ProposalLine["alerts"][number], string> = {
+  INACTIVE_PRODUCT: "Produto inativo no ERP.",
+  PRICE_DIFFERS:
+    "O preço do PDF é diferente do ERP; o pedido usa o preço do ERP",
+};
+
+const PROPOSAL_ALERT_TEXT: Record<OrderProposal["alerts"][number], string> = {
+  CUSTOMER_NOT_ACTIVE:
+    "Cliente bloqueado ou inativo: o pedido não pode ser criado.",
+  ABOVE_AVAILABLE_CREDIT: "O total passa do crédito disponível do cliente.",
+  OVERDUE_RECEIVABLES: "O cliente tem títulos vencidos.",
+  TOO_MANY_ITEMS: "Mais de 50 itens: o pedido aceita até 50.",
+};
+
+// A line starts decided only when the code found nothing to check.
+type LineState = LineDecision | { action: "pending" };
+
+function initialState(line: ProposalLine): LineState {
+  return line.review === null && !line.sumToConfirm
+    ? { action: "keep" }
+    : { action: "pending" };
+}
+
+// Every text from the API goes in as React text, never as HTML.
+export function OrderReview(props: OrderReviewProps) {
+  const { client, documentId, pollMs } = props;
+  const queryClient = useQueryClient();
+  const proposal = useQuery(
+    orderProposalQueryOptions(client, documentId, pollMs),
+  );
+  const readAgain = useMutation({
+    mutationFn: () => extractOrderAgain(client, documentId),
+    onSuccess: (answer) =>
+      queryClient.setQueryData(orderProposalQueryKey(documentId), answer),
+  });
+
+  const data = proposal.data;
+  if (
+    (proposal.isError && isNotFound(proposal.error)) ||
+    data?.status === "FAILED"
+  ) {
+    return (
+      <Alert
+        tone="error"
+        title={READ_FAILED}
+        actions={
+          <Button
+            disabled={readAgain.isPending}
+            onClick={() => readAgain.mutate()}
+          >
+            Tentar de novo
+          </Button>
+        }
+      >
+        {readAgain.isError ? readOrderFailure(readAgain.error) : null}
+      </Alert>
+    );
+  }
+  if (proposal.isError) {
+    return (
+      <Alert
+        tone="error"
+        title={readOrderFailure(proposal.error)}
+        actions={
+          <Button onClick={() => void proposal.refetch()}>
+            Tentar de novo
+          </Button>
+        }
+      >
+        {null}
+      </Alert>
+    );
+  }
+  if (data === undefined || data.status === "EXTRACTING") {
+    return <p role="status">Lendo os itens do pedido…</p>;
+  }
+  if (data.status === "CONFIRMED") {
+    return (
+      <Alert tone="ok" title="Rascunho criado">
+        {data.orderId === null ? null : (
+          <Link to={props.orderHref(data.orderId)}>Abrir o pedido</Link>
+        )}
+      </Alert>
+    );
+  }
+  // A new answer (another reading) starts the decisions again.
+  return (
+    <ReadyProposal
+      key={JSON.stringify(data.lines)}
+      {...props}
+      proposal={data}
+    />
+  );
+}
+
+function ReadyProposal({
+  client,
+  documentId,
+  renderProductChooser,
+  onConfirmed,
+  proposal,
+}: OrderReviewProps & { proposal: OrderProposal }) {
+  const queryClient = useQueryClient();
+  const [states, setStates] = useState<LineState[]>(() =>
+    proposal.lines.map(initialState),
+  );
+  const sent = useRef(false);
+  const confirm = useMutation({
+    mutationFn: (lines: LineDecision[]) =>
+      confirmOrderProposal(client, documentId, lines),
+    onSuccess(answer) {
+      queryClient.setQueryData(orderProposalQueryKey(documentId), answer);
+      if (answer.orderId !== null) onConfirmed(answer.orderId);
+    },
+    onSettled() {
+      sent.current = false;
+    },
+  });
+
+  function decide(index: number, state: LineState) {
+    setStates((current) =>
+      current.map((old, at) => (at === index ? state : old)),
+    );
+  }
+
+  const pending = states.filter((state) => state.action === "pending").length;
+  // The product search gives no price: once a line is removed or given
+  // another product, only the draft knows the total.
+  const changed = states.some(
+    (state, index) =>
+      state.action === "remove" ||
+      (state.action === "set" && proposal.lines[index]?.review != null),
+  );
+  const kept = states.filter((state) => state.action !== "remove").length;
+  const customer = proposal.customer;
+  const outside = customer?.outsidePortfolio === true;
+  const locked =
+    pending > 0 ||
+    kept === 0 ||
+    customer === null ||
+    outside ||
+    proposal.alerts.includes("CUSTOMER_NOT_ACTIVE");
+
+  function create() {
+    if (locked || sent.current) return;
+    const decisions = states.filter(
+      (state): state is LineDecision => state.action !== "pending",
+    );
+    sent.current = true;
+    confirm.mutate(decisions);
+  }
+
+  return (
+    <section aria-label="Pedido proposto" className="flex flex-col gap-3">
+      {customer === null ? null : customer.outsidePortfolio ? (
+        <OutsidePortfolioNotice name={customer.name} />
+      ) : (
+        <p className="font-medium">
+          {customer.name} · {customer.code}
+        </p>
+      )}
+      {proposal.alerts.length > 0 && (
+        <ul aria-label="Alertas do pedido">
+          {proposal.alerts.map((alert) => (
+            <li key={alert}>{PROPOSAL_ALERT_TEXT[alert]}</li>
+          ))}
+        </ul>
+      )}
+      {proposal.observations.length > 0 && (
+        <Alert tone="info" title="Observação do documento, só para leitura">
+          {proposal.observations.map((observation, index) => (
+            <p key={index}>{observation.text}</p>
+          ))}
+        </Alert>
+      )}
+      <div className="flex items-center gap-sm">
+        <h2 className="font-medium">Itens lidos</h2>
+        {pending > 0 && <span>{`${pending} para revisar`}</span>}
+      </div>
+      <ul aria-label="Itens lidos" className="flex flex-col gap-sm">
+        {proposal.lines.map((line, index) => (
+          <ProposalLineItem
+            key={index}
+            line={line}
+            state={states[index] ?? { action: "pending" }}
+            onDecide={(state) => decide(index, state)}
+            renderProductChooser={renderProductChooser}
+          />
+        ))}
+      </ul>
+      {changed ? (
+        <p>O total é calculado com o preço do ERP ao criar o rascunho.</p>
+      ) : (
+        <p>
+          Total <span>{formatCents(proposal.totalCents)}</span>
+        </p>
+      )}
+      {confirm.isError && (
+        <Alert tone="error" title={readOrderFailure(confirm.error)}>
+          {null}
+        </Alert>
+      )}
+      <Button
+        variant="primary"
+        size="large"
+        disabled={locked || confirm.isPending}
+        onClick={create}
+      >
+        Criar rascunho e abrir o pedido
+      </Button>
+      {pending > 0 && (
+        <p className="text-sm text-muted">
+          {`Revise ${pending} ${pending === 1 ? "linha" : "linhas"} para liberar.`}
+        </p>
+      )}
+    </section>
+  );
+}
+
+function ProposalLineItem({
+  line,
+  state,
+  onDecide,
+  renderProductChooser,
+}: {
+  line: ProposalLine;
+  state: LineState;
+  onDecide: (state: LineState) => void;
+  renderProductChooser: OrderReviewProps["renderProductChooser"];
+}) {
+  const product = line.product;
+  const unit = product?.unit ?? line.unit ?? "";
+  const removed = state.action === "remove";
+  const wasPending = line.review !== null || line.sumToConfirm;
+  // A line given another product no longer shows the product read.
+  const chosen = state.action === "set" && line.review !== null;
+
+  return (
+    <li className="flex flex-col gap-xs">
+      <span className="text-sm text-muted">{`No documento: ${line.excerpts.join(" · ")}`}</span>
+      {product === null || chosen ? null : (
+        <span>
+          {product.description} · {product.code} ·{" "}
+          {`${line.quantity ?? "—"} ${unit}`} ·{" "}
+          {formatCents(product.priceCents)}
+        </span>
+      )}
+      {line.review !== null && <span>{REVIEW_TEXT[line.review]}</span>}
+      {line.alerts.map((alert) => (
+        <span key={alert}>{LINE_ALERT_TEXT[alert]}</span>
+      ))}
+      {removed ? (
+        <span>Removida</span>
+      ) : chosen ? (
+        <span>{`Escolhido: ${state.productCode} · ${state.quantity}`}</span>
+      ) : state.action !== "pending" && wasPending ? (
+        <span>Conferido</span>
+      ) : null}
+      <div className="flex flex-wrap gap-sm">
+        {state.action === "pending" &&
+          line.review === null &&
+          line.sumToConfirm &&
+          product !== null &&
+          line.quantity !== null && (
+            <Button
+              onClick={() =>
+                onDecide({
+                  action: "set",
+                  productCode: product.code,
+                  quantity: line.quantity ?? 0,
+                })
+              }
+            >
+              Conferir
+            </Button>
+          )}
+        {state.action === "pending" &&
+          line.review !== null &&
+          renderProductChooser((chosen) => {
+            onDecide({ action: "set", ...chosen });
+            return Promise.resolve();
+          })}
+        {!removed && (
+          <Button onClick={() => onDecide({ action: "remove" })}>
+            Remover
+          </Button>
+        )}
+      </div>
+    </li>
+  );
+}
