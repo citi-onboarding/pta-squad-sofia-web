@@ -1,23 +1,16 @@
 // The load stores its reasons and rules in English (S2-04). What is not here is
-// shown as received.
+// shown as received. The reasons are grouped by the API file that writes them,
+// in src/modules/historical-load.
 const REASONS = new Map([
+  // Clients file (rules/registry.ts)
+  ["Blank row", "Linha em branco"],
+  ["TOTAL row", "Linha de total"],
+  ["Invalid CNPJ", "CNPJ inválido"],
   [
     "Repeated code without a unique latest record",
     "Código repetido sem um cadastro mais recente",
   ],
-  ["Invalid title number", "Número de título inválido"],
-  ["Invalid installment", "Parcela inválida"],
-  ["Due date before issue date", "Vencimento anterior à emissão"],
-  ["Negative amount outside a reversal", "Valor negativo fora de um estorno"],
-  [
-    "Conflicting amounts without one closing value",
-    "Valores em conflito sem um que feche o pedido",
-  ],
-  ["Blank row", "Linha em branco"],
-  ["TOTAL row", "Linha de total"],
-  ["Invalid CNPJ", "CNPJ inválido"],
   ["Older record of a repeated code", "Cadastro antigo de um código repetido"],
-  ["Client missing from the ERP", "Cliente não existe no ERP"],
   [
     "Uncoded duplicate of a coded CNPJ",
     "Repetido sem código de um CNPJ com código",
@@ -27,11 +20,12 @@ const REASONS = new Map([
     "Prospect sem código do ERP e sem CNPJ",
   ],
   ["Missing ERP code", "Sem código do ERP"],
+  // Clients and orders
+  ["Client missing from the ERP", "Cliente não existe no ERP"],
+  // Orders file (rules/orders.ts)
   ["Unknown status", "Situação desconhecida"],
   ["Canceled order, out of sales", "Pedido cancelado, fora das vendas"],
   ["Invalid order number", "Número de pedido inválido"],
-  ["Invalid date", "Data inválida"],
-  ["Ambiguous amount", "Valor ambíguo"],
   ["Invalid quantity", "Quantidade inválida"],
   [
     "Quantity unit differs from the unit column",
@@ -65,6 +59,14 @@ const REASONS = new Map([
     "Quantity divided by 100 to close the order",
     "Quantidade dividida por 100 para fechar o pedido",
   ],
+  // Orders and titles
+  ["Invalid date", "Data inválida"],
+  ["Ambiguous amount", "Valor ambíguo"],
+  // Titles file (rules/titles.ts)
+  ["Invalid title number", "Número de título inválido"],
+  ["Invalid installment", "Parcela inválida"],
+  ["Due date before issue date", "Vencimento anterior à emissão"],
+  ["Negative amount outside a reversal", "Valor negativo fora de um estorno"],
   ["Title client not linked", "Cliente do título não identificado"],
   ["Title client not in the ERP", "Cliente do título não existe no ERP"],
   ["Client taken from the order", "Cliente tirado do pedido"],
@@ -82,6 +84,10 @@ const REASONS = new Map([
   [
     "Conflicting amount resolved by the order",
     "Valor em conflito, decidido pelo pedido",
+  ],
+  [
+    "Conflicting amounts without one closing value",
+    "Valores em conflito sem um que feche o pedido",
   ],
 ]);
 
