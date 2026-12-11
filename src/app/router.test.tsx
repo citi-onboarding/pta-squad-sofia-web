@@ -24,13 +24,17 @@ const REFUSED = "E-mail ou senha incorretos.";
 const TOO_MANY = "Muitas tentativas.";
 const UNAVAILABLE = "Não foi possível entrar agora.";
 const EXPIRED = "Sua sessão expirou";
-const HOME = "Portal de pedidos";
+// S3-12: every home is "Início"; finance opens on its own screen.
+const HOME = "Início";
 const NO_ACCESS = "Você não tem acesso a esta página";
 const NOT_AVAILABLE = "Esta página ainda não está disponível";
 const EXPIRY = "2026-12-01T12:15:00.000Z";
 const LATER = "2026-12-01T12:30:00.000Z";
-// S3-09: the administrator has a home of their own.
-const homeTitle = (role: string) => (role === "ADMIN" ? "Início" : HOME);
+const APPROVALS = "Aprovações";
+// S3-12 (US-001): after signing in, each profile goes to the home of its role.
+const homeTitle = (role: string) => (role === "FINANCE" ? APPROVALS : HOME);
+const homeAt = (role: string) => (role === "FINANCE" ? "/aprovacoes" : "/");
+const RISK_PATH = "/api/v1/risk/customers";
 const BLOCKED_SUMMARY_PATH = "/api/v1/orders/blocked-summary";
 type Role = (typeof EVERY_ROLE)[number];
 
@@ -82,6 +86,22 @@ function answerBlockedSummary(
   const calls = vi.fn<(request: Request) => void>();
   server.use(
     http.all(`${API_URL}${BLOCKED_SUMMARY_PATH}`, ({ request }) => {
+      calls(request);
+      return respond();
+    }),
+  );
+  return calls;
+}
+
+const EMPTY_RISK = { calculatedAt: null, items: [] };
+
+function answerRisk(
+  respond: () => Response | Promise<Response> = () =>
+    HttpResponse.json(EMPTY_RISK),
+) {
+  const calls = vi.fn<(request: Request) => void>();
+  server.use(
+    http.get(`${API_URL}${RISK_PATH}`, ({ request }) => {
       calls(request);
       return respond();
     }),
@@ -241,6 +261,14 @@ beforeEach(() => {
   window.matchMedia = vi.fn().mockReturnValue({ matches: true });
   window.sessionStorage.clear();
   answerBlockedSummary();
+  // S3-12: the seller home reads the portfolio at risk; finance opens on the
+  // approvals queue.
+  answerRisk();
+  server.use(
+    http.get(`${API_URL}/api/v1/approvals`, () =>
+      HttpResponse.json({ items: [] }),
+    ),
+  );
   // The administrator home asks for both reports (S3-09).
   server.use(
     http.get(`${API_URL}/api/v1/admin/history-load`, () =>
@@ -278,7 +306,7 @@ describe("sign-in page", () => {
           name: "DistriLux",
         }),
       ).toBeInTheDocument();
-      expect(at()).toBe("/");
+      expect(at()).toBe(homeAt(role));
       // The sign-in page does not stay behind the home in the history.
       expect(router.state.historyAction).toBe("REPLACE");
     },
@@ -531,7 +559,8 @@ describe("protected pages", () => {
       );
       expect(screen.getAllByRole("main", { hidden })).toHaveLength(1);
       expect(screen.getByRole("banner", { hidden })).toBeInTheDocument();
-      expect(at()).toBe(address);
+      // S3-12: the home of finance is the approvals queue.
+      expect(at()).toBe(path === "/" ? homeAt(role) : address);
     },
   );
 
@@ -763,26 +792,86 @@ describe("session end", () => {
 });
 
 describe("home and reserved pages", () => {
-  it.each<[Role, string, string]>([
-    ["SELLER", "Vendedor", "Consulte clientes e acompanhe os seus pedidos."],
-    [
-      "SALES_MANAGER",
-      "Gerente comercial",
-      "Consulte clientes e acompanhe pedidos, o painel e os contratos.",
-    ],
-    ["FINANCE", "Financeiro", "Consulte clientes e decida as aprovações."],
-  ])(
-    "the home of %s has its profile and sentence",
-    async (role, label, text) => {
+  // S3-12: "Início" replaces the provisional "Portal de pedidos" home.
+  it.each<[Role, string]>([
+    ["SELLER", "Vendedor"],
+    ["SALES_MANAGER", "Gerente comercial"],
+  ])("the home of %s is Início with its profile", async (role, label) => {
+    // The provisional home checked the API health; Início does not.
+    const healthCalls: string[] = [];
+    server.events.on("request:start", ({ request }) => {
+      if (request.url.includes("/health/")) healthCalls.push(request.url);
+    });
+    try {
       await openAs(role, "/");
 
       const home = within(screen.getByRole("main"));
-      expect(home.getByRole("heading", { name: HOME })).toBeInTheDocument();
+      expect(
+        await home.findByRole("heading", { level: 1, name: HOME }),
+      ).toBeInTheDocument();
       expect(home.getByText(label)).toBeInTheDocument();
-      expect(home.getByText(text)).toBeInTheDocument();
-      expect(await home.findByText("API online")).toBeInTheDocument();
+      expect(healthCalls).toEqual([]);
+    } finally {
+      server.events.removeAllListeners("request:start");
+    }
+  });
+
+  it("the home of SELLER shows the customers of the portfolio at high risk", async () => {
+    const calls = answerRisk(() =>
+      HttpResponse.json({
+        calculatedAt: "2026-12-10T06:00:00.000Z",
+        items: [
+          {
+            customerCode: "C0001",
+            customerName: "Construtora Maracatu Ltda",
+            sellerCode: "V07",
+            sellerName: "Vendedora Fictícia",
+            segment: "Construção",
+            band: "HIGH",
+            reason: "Sem comprar há 95 dias",
+            reasons: [{ code: "NO_PURCHASE", text: "Sem comprar há 95 dias" }],
+            lastPurchaseOn: "2026-09-07",
+            revenue12MonthsCents: 12_000_000,
+            highSince: "2026-12-01",
+            lastContactAt: null,
+            lastContactBy: null,
+            needsContact: true,
+          },
+        ],
+      }),
+    );
+    await openAs("SELLER", "/");
+
+    const home = within(screen.getByRole("main"));
+    expect(
+      await home.findByText("Construtora Maracatu Ltda"),
+    ).toBeInTheDocument();
+    expect(home.getAllByText("Sem comprar há 95 dias").length).toBeGreaterThan(
+      0,
+    );
+    await waitFor(() => expect(calls).toHaveBeenCalled());
+    expect(calls.mock.calls[0]?.[0].headers.get("Authorization")).toBe(
+      "Bearer access-token",
+    );
+  });
+
+  it.each<Role>(["SALES_MANAGER", "FINANCE", "ADMIN"])(
+    "the home of %s does not ask for the portfolio at risk",
+    async (role) => {
+      const calls = answerRisk();
+      await openAs(role, "/");
+
+      expect(await heading(homeTitle(role))).toBeInTheDocument();
+      expect(calls).not.toHaveBeenCalled();
     },
   );
+
+  it("the home of FINANCE is the approvals queue", async () => {
+    const { at } = await openAs("FINANCE", "/");
+
+    expect(await heading(APPROVALS)).toBeInTheDocument();
+    expect(at()).toBe("/aprovacoes");
+  });
 
   // S3-09: the administrator home and its two screens.
   const answerAdminReports = () => {
@@ -916,8 +1005,7 @@ describe("blocked orders summary", () => {
       const calls = answerBlockedSummary();
       await openAs(role, "/");
 
-      expect(await heading(HOME)).toBeInTheDocument();
-      expect(await screen.findByText("API online")).toBeInTheDocument();
+      expect(await heading(homeTitle(role))).toBeInTheDocument();
       expect(
         screen.queryByRole("heading", { name: title }),
       ).not.toBeInTheDocument();
@@ -1012,7 +1100,6 @@ describe("blocked orders summary", () => {
 
     expect(await screen.findByText(errorMessage)).toBeInTheDocument();
     expect(await heading(HOME)).toBeInTheDocument();
-    expect(await screen.findByText("API online")).toBeInTheDocument();
     expect(at()).toBe("/");
     expect(calls).toHaveBeenCalledTimes(1);
 
