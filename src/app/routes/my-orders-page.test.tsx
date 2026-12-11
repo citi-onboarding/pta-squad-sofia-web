@@ -538,14 +538,36 @@ describe("MyOrdersPage", () => {
         expect(
           within(await table()).getByRole("columnheader", { name: "Vendedor" }),
         ).toBeInTheDocument();
-        expect(
-          screen.getByRole("button", { name: "Todos os vendedores" }),
-        ).toHaveAttribute("aria-pressed", "true");
         expect(lastRequest()).toMatchObject({ scope: "all" });
         const [, other] = await bodyRows();
         expect(other).toHaveTextContent("Rui Barros");
       },
     );
+
+    it("the manager switches between every seller and their own", async () => {
+      open("/pedidos", everyone, MANAGER);
+
+      expect(
+        await screen.findByRole("button", { name: "Todos os vendedores" }),
+      ).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByRole("button", { name: "Os meus" })).toHaveAttribute(
+        "aria-pressed",
+        "false",
+      );
+    });
+
+    // Finance creates no order: "Os meus" would always be empty.
+    it("finance has no view switch, only every seller", async () => {
+      open("/pedidos", everyone, FINANCE);
+
+      await bodyRows();
+      expect(
+        screen.queryByRole("button", { name: "Os meus" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("combobox", { name: "Vendedor" }),
+      ).toBeInTheDocument();
+    });
 
     it("the seller sees no view, no seller filter, and no seller column", async () => {
       const { lastRequest } = open();
