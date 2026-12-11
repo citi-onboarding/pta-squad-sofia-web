@@ -8,7 +8,12 @@ import { Button } from "@/shared/ui/button";
 import { RiskBandBadge } from "@/shared/ui/risk-band-badge";
 import { Skeleton } from "@/shared/ui/skeleton";
 
-import { customersAtRiskQueryOptions } from "../queries/customer-risk-queries";
+import {
+  customersAtRiskQueryOptions,
+  topHighRisk,
+} from "../queries/customer-risk-queries";
+
+import { NoContactWarning } from "./no-contact-warning";
 
 type SellerRiskHomeProps = {
   client: ApiClient;
@@ -20,10 +25,7 @@ export function SellerRiskHome({ client }: SellerRiskHomeProps) {
   const titleId = useId();
   // RN-08: the API answers only the seller's portfolio; no filter here.
   const query = useQuery(customersAtRiskQueryOptions(client));
-  // The API already ranks HIGH first, by priority; keep that order.
-  const high = (query.data?.items ?? [])
-    .filter((item) => item.band === "HIGH")
-    .slice(0, MAX_SHOWN);
+  const high = topHighRisk(query.data?.items ?? [], MAX_SHOWN);
 
   return (
     <section
@@ -80,11 +82,7 @@ export function SellerRiskHome({ client }: SellerRiskHomeProps) {
                 <RiskBandBadge band={customer.band} />
               </div>
               <p className="text-body text-ink">{customer.reason}</p>
-              {customer.needsContact ? (
-                <p className="text-label text-status-error-ink">
-                  Risco alto sem contato há mais de 5 dias úteis
-                </p>
-              ) : null}
+              {customer.needsContact ? <NoContactWarning /> : null}
             </li>
           ))}
         </ul>
