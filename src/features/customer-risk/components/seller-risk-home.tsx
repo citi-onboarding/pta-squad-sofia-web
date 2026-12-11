@@ -5,7 +5,6 @@ import { Link } from "react-router-dom";
 import type { ApiClient } from "@/shared/lib/api/create-client";
 import { Alert } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
-import { RiskBandBadge } from "@/shared/ui/risk-band-badge";
 import { Skeleton } from "@/shared/ui/skeleton";
 
 import {
@@ -13,7 +12,7 @@ import {
   topHighRisk,
 } from "../queries/customer-risk-queries";
 
-import { NoContactWarning } from "./no-contact-warning";
+import { SellerRiskCard } from "./seller-risk-card";
 
 type SellerRiskHomeProps = {
   client: ApiClient;
@@ -68,21 +67,8 @@ export function SellerRiskHome({ client }: SellerRiskHomeProps) {
       ) : (
         <ul className="flex flex-col gap-md">
           {high.map((customer) => (
-            <li
-              key={customer.customerCode}
-              className="rounded-card flex min-w-0 flex-col gap-sm border border-rule bg-surface p-md"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-sm">
-                <Link
-                  to={`/clientes/${encodeURIComponent(customer.customerCode)}`}
-                  className="min-w-0 text-label text-primary underline underline-offset-4"
-                >
-                  {customer.customerName}
-                </Link>
-                <RiskBandBadge band={customer.band} />
-              </div>
-              <p className="text-body text-ink">{customer.reason}</p>
-              {customer.needsContact ? <NoContactWarning /> : null}
+            <li key={customer.customerCode} className="min-w-0">
+              <SellerRiskCard customer={customer} />
             </li>
           ))}
         </ul>
