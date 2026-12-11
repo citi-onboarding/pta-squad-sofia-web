@@ -61,6 +61,12 @@ export const AT_RISK: CustomerAtRisk[] = [
 
 export class SimulatedRisk {
   items: CustomerAtRisk[] = AT_RISK.map((item) => ({ ...item }));
+  // null: the weekly run was not calculated yet (S3-12).
+  calculatedAt: string | null = "2026-12-14T09:15:00.000Z";
+  // A status to answer the list with instead of the list (S3-12).
+  failure: number | null = null;
+  // How many times the portal asked for the list.
+  listed = 0;
   readonly contacts: string[] = [];
 
   constructor(private readonly page: Page) {}
@@ -68,20 +74,39 @@ export class SimulatedRisk {
   async start() {
     await this.page.route(
       (url) => url.port === "3001" && url.pathname === RISK_PATH,
-      (route) =>
-        route.fulfill({
-          status: 200,
-          json: strictList.parse({
-            calculatedAt: "2026-12-14T09:15:00.000Z",
-            items: this.items,
-          }),
-        }),
+      (route) => this.list(route),
     );
     await this.page.route(
       /:3001\/api\/v1\/risk\/customers\/[^/]+\/contacts$/,
       (route) => this.contact(route),
     );
     return this;
+  }
+
+  private list(route: Route) {
+    if (route.request().method() === "OPTIONS") {
+      return route.fulfill({ status: 204 });
+    }
+    this.listed += 1;
+    if (this.failure !== null) {
+      return route.fulfill({
+        status: this.failure,
+        contentType: "application/problem+json",
+        body: JSON.stringify({
+          type: "about:blank",
+          title: "Internal Server Error",
+          status: this.failure,
+          detail: "Fictitious problem.",
+        }),
+      });
+    }
+    return route.fulfill({
+      status: 200,
+      json: strictList.parse({
+        calculatedAt: this.calculatedAt,
+        items: this.items,
+      }),
+    });
   }
 
   private contact(route: Route) {

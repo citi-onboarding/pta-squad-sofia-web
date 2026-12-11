@@ -28,18 +28,19 @@ to date as the change evolves.
 
 ## Index
 
-| Change ID                                                       | Title                                              | Status      | Related ADRs |
-| --------------------------------------------------------------- | -------------------------------------------------- | ----------- | ------------ |
-| [add-order-review](add-order-review.md)                         | Order proposal review on /triagem (S3-05)          | in-progress | —            |
-| [add-user-administration](add-user-administration.md)           | User administration and audit (S3-10)              | in-progress | —            |
-| [add-weekly-dashboard](add-weekly-dashboard.md)                 | Weekly dashboard and overdue customers (S3-04)     | in-progress | —            |
-| [add-contract-review](add-contract-review.md)                   | Contract review from a PDF (S3-06)                 | in-progress | —            |
-| [add-triage-result](add-triage-result.md)                       | Triage result block                                | in-progress | —            |
-| [add-contract-notices](add-contract-notices.md)                 | Contract notices for the manager (S3-16)           | in-progress | —            |
-| [add-contracts-list](add-contracts-list.md)                     | Contracts list with notice deadlines (S3-03)       | in-progress | —            |
-| [add-document-upload](add-document-upload.md)                   | Document upload and preview for triage (S3-02a)    | in-progress | —            |
-| [add-sign-in-and-route-access](add-sign-in-and-route-access.md) | Sign-in, session, and access by role in the portal | in-progress | ADR-0008     |
-| [add-design-system-foundation](add-design-system-foundation.md) | Design system in the web                           | in-progress | ADR-0007     |
+| Change ID                                                       | Title                                                             | Status      | Related ADRs |
+| --------------------------------------------------------------- | ----------------------------------------------------------------- | ----------- | ------------ |
+| [add-role-home](add-role-home.md)                               | Home of each role and the seller's customers in high risk (S3-12) | in-progress | —            |
+| [add-contract-notices](add-contract-notices.md)                 | Contract notices for the manager (S3-16)                          | in-progress | —            |
+| [add-order-review](add-order-review.md)                         | Order proposal review on /triagem (S3-05)                         | in-progress | —            |
+| [add-user-administration](add-user-administration.md)           | User administration and audit (S3-10)                             | in-progress | —            |
+| [add-weekly-dashboard](add-weekly-dashboard.md)                 | Weekly dashboard and overdue customers (S3-04)                    | in-progress | —            |
+| [add-contract-review](add-contract-review.md)                   | Contract review from a PDF (S3-06)                                | in-progress | —            |
+| [add-triage-result](add-triage-result.md)                       | Triage result block                                               | in-progress | —            |
+| [add-contracts-list](add-contracts-list.md)                     | Contracts list with notice deadlines (S3-03)                      | in-progress | —            |
+| [add-document-upload](add-document-upload.md)                   | Document upload and preview for triage (S3-02a)                   | in-progress | —            |
+| [add-sign-in-and-route-access](add-sign-in-and-route-access.md) | Sign-in, session, and access by role in the portal                | in-progress | ADR-0008     |
+| [add-design-system-foundation](add-design-system-foundation.md) | Design system in the web                                          | in-progress | ADR-0007     |
 
 <!--
 Add one row per change doc.
