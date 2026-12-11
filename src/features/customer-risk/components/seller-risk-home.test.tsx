@@ -93,15 +93,17 @@ describe("SellerRiskHome", () => {
   it("lists only HIGH customers, at most 5, in the API's priority order", async () => {
     // The API already ranks: HIGH first, then who needs contact, then the
     // oldest in HIGH. The home keeps that order.
+    // Spec: 7 HIGH and 1 MEDIUM; the first 5 HIGH in the order sent.
     open(() =>
       list([
         customer(3, "HIGH", true),
         customer(1),
         customer(6),
+        customer(9, "MEDIUM"),
         customer(2),
         customer(5),
         customer(4),
-        customer(9, "MEDIUM"),
+        customer(7),
       ]),
     );
 
@@ -116,6 +118,7 @@ describe("SellerRiskHome", () => {
       "Cliente Inventado 5",
     ]);
     expect(section()).not.toHaveTextContent("Cliente Inventado 4");
+    expect(section()).not.toHaveTextContent("Cliente Inventado 7");
     expect(section()).not.toHaveTextContent("Cliente Inventado 9");
   });
 
@@ -125,6 +128,44 @@ describe("SellerRiskHome", () => {
     const [first, second] = await rows();
     expect(first).toHaveTextContent("Motivo principal 1.");
     expect(second).toHaveTextContent("Motivo principal 2.");
+  });
+
+  it("makes the whole card one link to the customer's profile", async () => {
+    open(() => list([customer(1), customer(2)]));
+
+    const [first, second] = await rows();
+    const links = within(first!).getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAttribute("href", "/clientes/C0001");
+    // The card's content is inside the link, not beside it.
+    expect(links[0]).toHaveTextContent("Cliente Inventado 1");
+    expect(links[0]).toHaveTextContent("Motivo principal 1.");
+    expect(links[0]).toHaveTextContent("Risco alto");
+    expect(within(second!).getByRole("link")).toHaveAttribute(
+      "href",
+      "/clientes/C0002",
+    );
+  });
+
+  it("shows the last purchase, the 12-month revenue and since when it is HIGH", async () => {
+    open(() => list([customer(1)]));
+
+    const [row] = await rows();
+    expect(row).toHaveTextContent("Última compra 14/10/2026");
+    expect(row).toHaveTextContent("12 meses R$ 10.000,00");
+    expect(row).toHaveTextContent("Em risco alto desde 30/11/2026");
+  });
+
+  it("handles a customer without purchase or HIGH start date", async () => {
+    open(() =>
+      list([{ ...customer(1), lastPurchaseOn: null, highSince: null }]),
+    );
+
+    const [row] = await rows();
+    expect(row).toHaveTextContent("Sem compra registrada");
+    expect(row).toHaveTextContent("12 meses R$ 10.000,00");
+    expect(row).not.toHaveTextContent("Última compra");
+    expect(row).not.toHaveTextContent("Em risco alto desde");
   });
 
   it("highlights the customer without contact for over 5 business days", async () => {
@@ -169,6 +210,22 @@ describe("SellerRiskHome", () => {
     await user.click(retry);
 
     expect(await rows()).toHaveLength(1);
+  });
+
+  it("shows the error when the API answers outside the contract", async () => {
+    open(() => list([{ ...customer(1), lastPurchaseOn: "14/10/2026" }]));
+
+    expect(
+      await within(section()).findByRole("button", { name: "Tentar de novo" }),
+    ).toBeInTheDocument();
+    expect(within(section()).queryByRole("list")).not.toBeInTheDocument();
+  });
+
+  it("has no page title of its own", async () => {
+    open();
+
+    await rows();
+    expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
   });
 
   it("never asks the API for a portfolio (RN-08)", async () => {
