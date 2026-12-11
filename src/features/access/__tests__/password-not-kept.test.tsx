@@ -31,7 +31,19 @@ configure({ asyncUtilTimeout: 5000 });
 vi.setConfig({ testTimeout: 20_000 });
 const PASSWORD = "Temporaria-2026";
 
-function setUp(element: (queryClient: QueryClient) => React.ReactElement) {
+// The dialog moves the focus to its first field after it opens. Typing before
+// that lands in the wrong field on a slow machine (CI), so wait for it.
+async function focusSettled() {
+  await waitFor(() => {
+    const active = document.activeElement;
+    expect(active?.tagName).toBe("INPUT");
+    expect(screen.getByRole("dialog")).toContainElement(active as HTMLElement);
+  });
+}
+
+async function setUp(
+  element: (queryClient: QueryClient) => React.ReactElement,
+) {
   const queryClient = new QueryClient();
   render(
     <QueryClientProvider client={queryClient}>
@@ -39,6 +51,7 @@ function setUp(element: (queryClient: QueryClient) => React.ReactElement) {
     </QueryClientProvider>,
   );
   const dialog = () => within(screen.getByRole("dialog"));
+  await focusSettled();
   return { queryClient, dialog, user: userEvent.setup() };
 }
 
@@ -58,7 +71,7 @@ describe("the password is not kept in the cache", () => {
       sellerUser,
     );
     const onOpenChange = vi.fn();
-    const { queryClient, dialog, user } = setUp(() => (
+    const { queryClient, dialog, user } = await setUp(() => (
       <TemporaryPasswordDialog
         client={client}
         user={sellerUser}
@@ -82,7 +95,7 @@ describe("the password is not kept in the cache", () => {
     simulate("get", "api/v1/admin/erp-sellers", { sellers: erpSellers });
     simulate("post", "api/v1/users", { ...adminUser, role: "FINANCE" }, 201);
     const onOpenChange = vi.fn();
-    const { queryClient, dialog, user } = setUp(() => (
+    const { queryClient, dialog, user } = await setUp(() => (
       <UserFormDialog
         client={client}
         user={null}
