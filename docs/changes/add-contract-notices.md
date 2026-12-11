@@ -34,7 +34,10 @@ Show the sales manager, as soon as she signs in, the contracts whose notice is d
 
 ## Validations executed
 
-Filled in at the end of the change; see the pull request body.
+- `pnpm typecheck`, `pnpm lint`: pass.
+- `pnpm spec:validate`: 21 passed.
+- Vitest (contracts feature, routes, router): pass.
+- Playwright `e2e/contract-notices.spec.ts`: 6 passed; build run by its web server.
 
 ## Related artifacts
 
