@@ -16,7 +16,8 @@ export type OrderFiltersProps = {
   // Called after the pause; undefined when the text is shorter than 2 letters.
   onCustomerChange: (customer: string | undefined) => void;
   onStatusChange: (status: string | undefined) => void;
-  // S3-15: the manager and finance choose the view; the seller never does.
+  // S3-15: the manager and finance see every seller; with onScopeChange they
+  // may also switch to their own. The seller never does.
   viewer?: OrderViewer;
   scope?: OrderScope;
   sellerId?: string;
@@ -59,7 +60,7 @@ export function OrderFilters({
 
   return (
     <div className="flex flex-col gap-md">
-      {seeAll ? (
+      {seeAll && allOrders.onScopeChange ? (
         <ScopeToggle
           scope={scope}
           onChange={(next) => allOrders.onScopeChange?.(next)}
