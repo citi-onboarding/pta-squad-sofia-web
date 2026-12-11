@@ -49,9 +49,12 @@ test("seller: sign-in, tokens, reload, wrong role, and sign-out", async ({
 }) => {
   await page.goto("/");
   await signIn(page, ACCOUNTS.SELLER);
-  await expect(heading(page, "Portal de pedidos")).toBeVisible();
+  await expect(heading(page, "Início")).toBeVisible();
   await expect(page.getByRole("main").getByText("Vendedor")).toBeVisible();
-  await expect(page.getByText("API online")).toBeVisible();
+  // S3-12: the seller's home shows the customers at risk instead of the API state.
+  await expect(
+    page.getByRole("region", { name: "Clientes em risco" }),
+  ).toBeVisible();
 
   const stored = await page.evaluate(() => ({
     keys: Object.keys(window.sessionStorage),
@@ -69,7 +72,7 @@ test("seller: sign-in, tokens, reload, wrong role, and sign-out", async ({
 
   // A reload renews the session, and the API replaces the refresh token.
   await page.reload();
-  await expect(heading(page, "Portal de pedidos")).toBeVisible();
+  await expect(heading(page, "Início")).toBeVisible();
   const renewed = await page.evaluate(
     () => window.sessionStorage.getItem("distrilux.session") ?? "",
   );
@@ -133,7 +136,7 @@ test("administrator: the home and its two screens", async ({ page }) => {
 test("a new tab asks to sign in", async ({ page, context }) => {
   await page.goto("/");
   await signIn(page, ACCOUNTS.SELLER);
-  await expect(heading(page, "Portal de pedidos")).toBeVisible();
+  await expect(heading(page, "Início")).toBeVisible();
 
   const other = await context.newPage();
   await other.goto("/");

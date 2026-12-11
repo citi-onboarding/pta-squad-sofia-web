@@ -8,6 +8,8 @@ import { RiskBandBadge } from "@/shared/ui/risk-band-badge";
 
 import type { CustomerAtRisk } from "../types/customer-risk";
 
+import { NoContactWarning } from "./no-contact-warning";
+
 type CustomerAtRiskCardProps = {
   customer: CustomerAtRisk;
   recording: boolean;
@@ -56,11 +58,7 @@ export function CustomerAtRiskCard({
         </span>
         <span>12 meses {formatCents(customer.revenue12MonthsCents)}</span>
       </p>
-      {customer.needsContact ? (
-        <p className="text-label text-status-error-ink">
-          Risco alto sem contato há mais de 5 dias úteis
-        </p>
-      ) : null}
+      {customer.needsContact ? <NoContactWarning /> : null}
       <div className="flex flex-wrap items-center gap-sm">
         {lastContact ? (
           <span className="text-caption text-muted">{lastContact}</span>
