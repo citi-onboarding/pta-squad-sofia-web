@@ -17,8 +17,8 @@
 
 ## 4. Refactor
 
-- [ ] 4.1 Remove duplication, keep all tests green
+- [x] 4.1 Remove duplication, keep all tests green
 
 ## 5. Consolidation
 
-- [ ] 5.1 `pnpm verify` (typecheck, lint, tests, `spec:validate`)
+- [x] 5.1 `pnpm verify` (typecheck, lint, tests, `spec:validate`)
