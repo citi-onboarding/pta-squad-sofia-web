@@ -11,8 +11,8 @@ See proposal.md - Why. The profile is a TanStack Query query keyed
 - On failure the query data is untouched, so the screen keeps the previous
   data. The `429` and `503` `detail` are written by the API for the person (in
   Portuguese) and shown as they come; any other failure shows a fixed fallback.
-- The button and the time take the place of the "Atualizado em" badge next to
-  the available credit.
+- The badge keeps the time of the last sync (decided in the S3-13 review, 2026-12-11); the
+  button sits next to it, and the refresh time is shown in a success message.
 
 ## Risks / Trade-offs
 

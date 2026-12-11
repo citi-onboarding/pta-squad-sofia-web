@@ -5,15 +5,15 @@
 
 ## 2. Red
 
-- [ ] 2.1 Developer writes the tests: button disabled while the call runs; new profile and new time on success; 429 and 503 messages with the previous data kept; fallback message; time from `dataAsOf`
-- [ ] 2.2 Run the tests and confirm they fail
+- [x] 2.1 Developer writes the tests: button next to the last sync badge; button disabled while the call runs; new profile and "Cliente atualizado em" on success; 429 and 503 messages with the previous data kept; fallback message; e2e with axe
+- [x] 2.2 Run the tests and confirm they fail
 
 ## 3. Green
 
-- [ ] 3.1 Profile schema with optional `refreshedAt` and `dataAsOf`
-- [ ] 3.2 Refresh API call and mutation
-- [ ] 3.3 Button and time in the profile
-- [ ] 3.4 Run the narrow tests until green
+- [x] 3.1 Profile schema with optional `refreshedAt` and `dataAsOf`
+- [x] 3.2 Refresh API call and mutation
+- [x] 3.3 Button and time in the profile
+- [x] 3.4 Run the narrow tests until green
 
 ## 4. Refactor
 

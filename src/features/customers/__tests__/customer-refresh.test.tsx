@@ -24,8 +24,14 @@ import {
 // unavailable".
 
 const REFRESH_URL = `${profileUrl("C0001")}/refresh`;
-// 13:00Z is 10:00 in Recife; 17:25Z is 14:25.
-const shownProfile = { ...maracatuProfile, dataAsOf: "2026-12-11T13:00:00Z" };
+// The last sync, 14:00Z, is 11:00 in Recife: the badge keeps it.
+const SYNC_BADGE = "Atualizado em 01/12/2026, 11:00";
+// 17:25Z is 14:25 in Recife.
+const shownProfile = {
+  ...maracatuProfile,
+  refreshedAt: null,
+  dataAsOf: "2026-12-11T13:00:00Z",
+};
 const refreshedProfile = {
   ...profileWith({ credit: { availableCreditCents: 2_320_000 } }),
   refreshedAt: "2026-12-11T17:25:00Z",
@@ -75,25 +81,23 @@ function refreshButton() {
 }
 
 describe("refresh the customer now", () => {
-  it("shows the time of the profile data next to the button", async () => {
+  it("shows the button next to the last sync badge", async () => {
     respondWith(shownProfile);
     const { credit } = await renderProfile();
 
-    expect(
-      within(credit).getByText("Atualizado em 11/12/2026, 10:00"),
-    ).toBeInTheDocument();
+    expect(await within(credit).findByText(SYNC_BADGE)).toBeInTheDocument();
     expect(
       within(credit).getByRole("button", { name: "Atualizar agora" }),
     ).toBeEnabled();
   });
 
-  it("falls back to the last sync when the API sends no data time", async () => {
+  it("accepts a profile from an API without the refresh times", async () => {
     respondWith(maracatuProfile);
     const { credit } = await renderProfile();
 
     expect(
-      await within(credit).findByText("Atualizado em 01/12/2026, 11:00"),
-    ).toBeInTheDocument();
+      within(credit).getByRole("button", { name: "Atualizar agora" }),
+    ).toBeEnabled();
   });
 
   it("disables the button while the refresh runs", async () => {
@@ -120,18 +124,22 @@ describe("refresh the customer now", () => {
     ).toBeEnabled();
   });
 
-  it("shows the new data and the new time", async () => {
+  it("shows the new data and the refresh time, and keeps the sync badge", async () => {
     respondWith(shownProfile);
     refreshAnswers(200, refreshedProfile);
     const { credit, user } = await renderProfile();
+    await within(credit).findByText(SYNC_BADGE);
 
     await user.click(refreshButton());
 
     expect(
-      await within(credit).findByText("Atualizado em 11/12/2026, 14:25"),
+      await within(credit).findByText(
+        "Cliente atualizado em 11/12/2026, 14:25",
+      ),
     ).toBeInTheDocument();
     expect(screen.getByText("R$ 23.200,00")).toBeInTheDocument();
     expect(screen.queryByText("R$ 22.000,00")).not.toBeInTheDocument();
+    expect(within(credit).getByText(SYNC_BADGE)).toBeInTheDocument();
   });
 });
 
@@ -155,9 +163,10 @@ describe("refresh refused or ERP unavailable", () => {
 
       expect(await screen.findByText(detail)).toBeInTheDocument();
       expect(screen.getByText("R$ 22.000,00")).toBeInTheDocument();
+      expect(within(credit).getByText(SYNC_BADGE)).toBeInTheDocument();
       expect(
-        within(credit).getByText("Atualizado em 11/12/2026, 10:00"),
-      ).toBeInTheDocument();
+        screen.queryByText(/^Cliente atualizado em/),
+      ).not.toBeInTheDocument();
       expect(refreshButton()).toBeEnabled();
     },
   );

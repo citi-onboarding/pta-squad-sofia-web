@@ -7,16 +7,14 @@ the API to read the customer from the ERP now. Deadline: 2026-12-11.
 
 ## What Changes
 
-- "Atualizar agora" button in the customer profile, next to the time of the
-  data shown ("Atualizado em DD/MM/AAAA HH:MM").
+- "Atualizar agora" button in the customer profile, next to the "Atualizado em"
+  badge of the last sync, which stays as it is (decided in the S3-13 review, 2026-12-11).
 - The button calls `POST /api/v1/customers/:code/refresh` (API change
   `add-customer-refresh`), is disabled while the call runs, and shows the new
-  profile and the new time on success.
+  profile and "Cliente atualizado em ..." with the refresh time on success.
 - On `429` and `503` the screen keeps the data it had and shows the API's
   message ("Este cliente foi atualizado há menos de 1 minuto." / "O ERP não
   respondeu. Os dados abaixo são de ...").
-- The "Atualizado em" time comes from the profile's `dataAsOf` when the API
-  sends it, and from the last sync otherwise.
 
 Out of scope: refreshing several customers at once; refreshing products; the
 mobile app.

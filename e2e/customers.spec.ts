@@ -145,7 +145,9 @@ test.describe("customers", () => {
     await page.getByRole("button", { name: "Atualizar agora" }).click();
 
     await expect(
-      page.getByRole("main").getByText("Atualizado em 11/12/2026, 14:25"),
+      page
+        .getByRole("main")
+        .getByText("Cliente atualizado em 11/12/2026, 14:25"),
     ).toBeVisible();
     await expect(page.getByText("R$ 23.200,00")).toBeVisible();
     expect(customers.refreshes).toBe(1);
