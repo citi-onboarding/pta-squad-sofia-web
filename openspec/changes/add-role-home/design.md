@@ -58,6 +58,16 @@ Each section already shows its own failure with "Tentar de novo"; a global
 `api-connectivity` requirement for the home is removed; the address and
 no-secrets rules stay.
 
+### Each customer is one link to the profile
+
+Requested by the user during the build of part 1: the whole card opens
+`/clientes/:code`, so the seller acts on the customer in one step. A single link
+per card, with nothing interactive inside it, keeps one tab stop per customer
+and avoids nested links; recording a contact stays on `/clientes-em-risco`. The
+card also carries the last purchase, the 12-month revenue, and the date of
+entry in high risk, so the seller can prioritize without opening it. Rejected:
+a "Abrir cliente" button inside the card (two targets for the same action).
+
 ### Fixed texts (contract between sessions)
 
 | Where                        | Text                                             |

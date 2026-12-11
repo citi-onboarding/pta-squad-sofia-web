@@ -124,6 +124,34 @@ test.describe("seller", () => {
     await expectNoViolations(page);
   });
 
+  test("shows the context of each customer and opens its profile by keyboard", async ({
+    page,
+  }) => {
+    await openHome(page, "SELLER", (risk) => {
+      risk.items = [
+        high(1, true),
+        { ...high(2, false), lastPurchaseOn: null, highSince: null },
+      ];
+    });
+
+    const customers = riskSection(page).getByRole("listitem");
+    const first = customers.nth(0);
+    await expect(first.getByText("Risco alto", { exact: true })).toBeVisible();
+    await expect(first).toContainText("Última compra 14/10/2026");
+    await expect(first).toContainText("12 meses R$ 120.000,00");
+    await expect(first).toContainText("Em risco alto desde 01/11/2026");
+    const second = customers.nth(1);
+    await expect(second).toContainText("Sem compra registrada");
+    await expect(second).not.toContainText("Em risco alto desde");
+
+    // One single link per customer, with nothing else to click inside it.
+    const link = first.getByRole("link");
+    await expect(link).toHaveCount(1);
+    await link.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/clientes\/H01$/);
+  });
+
   test("opens the full list from Ver todos", async ({ page }) => {
     await openHome(page, "SELLER");
 

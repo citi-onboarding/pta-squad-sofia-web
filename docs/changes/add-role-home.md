@@ -36,9 +36,12 @@ keeps the "Início" of S3-09 (US-001, RN-08).
 ## Resulting behavior
 
 - Seller: "Início" with the profile and "Clientes em risco": only `HIGH`, at
-  most 5, in the API's priority order, each with its main reason; a customer
-  without contact for more than 5 business days says "Risco alto sem contato há
-  mais de 5 dias úteis"; "Ver todos" opens `/clientes-em-risco`.
+  most 5, in the API's priority order, each with the "Risco alto" badge, its
+  main reason, the last purchase, the 12-month revenue, and since when it is in
+  high risk; each customer is one link to its profile; a customer without
+  contact for more than 5 business days says "Risco alto sem contato há mais de
+  5 dias úteis" and has a red stripe on the side; "Ver todos" opens
+  `/clientes-em-risco`.
 - Seller, other states: "O risco ainda não foi calculado.", "Nenhum cliente da
   sua carteira em risco alto.", and an error with "Tentar de novo".
 - Sales manager: "Início" with "Pedidos bloqueados por crédito"; no customers at
@@ -66,7 +69,8 @@ merge with the code of the two sibling sessions:
 - `pnpm spec:validate`: 21 passed, 0 failed (`add-role-home` valid).
 - `pnpm typecheck`: passed. `pnpm exec eslint e2e`: passed.
 - `pnpm exec playwright test e2e/role-home.spec.ts`: Red as expected, 8 failed
-  and 1 passed (the administrator's home already exists). Each failure is the
+  and 1 passed; the scenario added later (context of each customer and the link
+  to the profile) also fails for the missing section (the administrator's home already exists). Each failure is the
   missing new home: no "Início" heading for the seller and the manager, no
   "Clientes em risco" section, no "Ver todos", and finance stays on `/`.
 - `pnpm exec playwright test e2e/login.spec.ts e2e/blocked-orders.spec.ts`: the
