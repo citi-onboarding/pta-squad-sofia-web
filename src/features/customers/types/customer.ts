@@ -20,6 +20,12 @@ export const customerSearchSchema = z.object({
   items: z.array(customerSummarySchema),
 });
 
+// Without `q`: the first customers by name and how many the user can see.
+export const customerListSchema = z.object({
+  items: z.array(customerSummarySchema),
+  total: z.number().int().nonnegative(),
+});
+
 // Only the fields the profile shows; fields the API adds later are ignored.
 export const customerProfileSchema = z.object({
   customer: customerSummarySchema.extend({ segment: z.string() }),

@@ -4,6 +4,7 @@ import type { ApiClient } from "@/shared/lib/api/create-client";
 import { ApiError } from "@/shared/lib/api/errors";
 
 import { getCustomer } from "../api/get-customer";
+import { listCustomers } from "../api/list-customers";
 import { searchCustomers } from "../api/search-customers";
 
 export const MIN_SEARCH_LENGTH = 2;
@@ -14,6 +15,15 @@ export function customerSearchQueryOptions(client: ApiClient, text: string) {
     queryFn: ({ signal }) => searchCustomers(client, text, signal),
     enabled: text.trim().length >= MIN_SEARCH_LENGTH,
     // A failed search shows "Tentar de novo" at once instead of retrying silently.
+    retry: false,
+  });
+}
+
+export function customerListQueryOptions(client: ApiClient) {
+  return queryOptions({
+    queryKey: ["customers", "list"],
+    queryFn: ({ signal }) => listCustomers(client, signal),
+    // A failed list shows "Tentar de novo" at once instead of retrying silently.
     retry: false,
   });
 }
