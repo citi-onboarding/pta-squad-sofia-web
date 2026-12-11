@@ -5,10 +5,15 @@
 The seller's home SHALL have a section titled "Clientes em risco" with the
 customers of the latest weekly run that are in `HIGH` risk. It SHALL list only
 `HIGH` customers, never `MEDIUM`, at most 5, in the priority order the API
-sends (the highest risk first). Each customer SHALL show its name and its main
-reason. A customer that needs contact (in high risk without contact for more
+sends (the highest risk first). Each customer SHALL show its name, a "Risco alto"
+badge, its main reason, the last purchase ("Última compra DD/MM/AAAA", or "Sem
+compra registrada" when there is none), the revenue of the last 12 months ("12
+meses R$ X"), and, when known, since when it is in high risk ("Em risco alto
+desde DD/MM/AAAA"). Each customer SHALL be one single link to its profile at
+`/clientes/:code`, with no other link inside it and a visible focus. A customer that needs contact (in high risk without contact for more
 than 5 business days, RN-28) SHALL be highlighted with the sentence "Risco alto
-sem contato há mais de 5 dias úteis". The section SHALL offer a "Ver todos" link
+sem contato há mais de 5 dias úteis" and a red stripe on the side of its card.
+The section SHALL offer a "Ver todos" link
 to `/clientes-em-risco`. The API keeps the seller to their own portfolio; the
 section SHALL NOT show any customer the API did not send. The section SHALL be
 shown to the seller only.
@@ -22,6 +27,26 @@ shown to the seller only.
 
 - **WHEN** a listed customer needs contact
 - **THEN** that customer says "Risco alto sem contato há mais de 5 dias úteis" and the others do not
+
+#### Scenario: Customer context
+
+- **WHEN** a listed customer has a last purchase on 2026-10-14, R$ 120.000,00 in 12 months, and is in high risk since 2026-11-01
+- **THEN** it shows "Última compra 14/10/2026", "12 meses R$ 120.000,00", "Em risco alto desde 01/11/2026", and the badge "Risco alto"
+
+#### Scenario: Context without a purchase or a start date
+
+- **WHEN** a listed customer has no last purchase and no date of entry in high risk
+- **THEN** it shows "Sem compra registrada" and no "Em risco alto desde"
+
+#### Scenario: The card opens the profile
+
+- **WHEN** the seller chooses a listed customer, by pointer or by keyboard
+- **THEN** the profile `/clientes/:code` of that customer opens; the customer is one single link, with no link inside it, and its focus is visible
+
+#### Scenario: Badge above the name on the phone
+
+- **WHEN** the seller's home is open at 390 px wide
+- **THEN** each customer's "Risco alto" badge sits above its name
 
 #### Scenario: See all
 
