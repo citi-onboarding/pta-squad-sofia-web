@@ -11,8 +11,10 @@ seeing only their own (RN-08, decided by the API).
 - `/pedidos` for `SALES_MANAGER` and `FINANCE` opens on "Todos os vendedores":
   the list shows every seller's orders with a "Vendedor" column, a seller filter
   ("Todos os vendedores" or one seller), and a period filter (from and to, by
-  creation day). The filters live in the address (`?vendedor=&de=&ate=`, beside
-  the existing `?cliente=&status=&pagina=`).
+  creation day). The manager may switch to "Os meus"; finance, who creates no
+  order, has no such switch. The filters live in the address
+  (`?visao=meus&vendedor=&de=&ate=`, beside the existing
+  `?cliente=&status=&pagina=`).
 - The detail of another seller's order (`/pedidos/:id`) opens read only: it
   shows who sold it and offers no action that changes the order.
 - `FINANCE` gains `/pedidos` and `/pedidos/:id` and the menu item "Pedidos";

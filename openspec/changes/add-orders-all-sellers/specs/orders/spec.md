@@ -44,7 +44,8 @@ offer "Novo pedido" to finance.
 
 For `SALES_MANAGER` and `FINANCE`, `/pedidos` SHALL list the orders of every
 seller by default ("Todos os vendedores"), with the seller of each order in a
-"Vendedor" column. The scope is decided by the API from the role (RN-08); the
+"Vendedor" column. The sales manager MAY switch to their own orders ("Os
+meus"); finance MUST NOT be offered that switch. The scope is decided by the API from the role (RN-08); the
 portal MUST NOT show a seller filter or the "Vendedor" column to `SELLER`.
 
 #### Scenario: The manager opens on every seller
@@ -53,10 +54,19 @@ portal MUST NOT show a seller filter or the "Vendedor" column to `SELLER`.
 - **THEN** the list asks the API for every seller's orders, the seller filter
   reads "Todos os vendedores", and each row shows the seller's name
 
+#### Scenario: The manager switches to their own orders
+
+- **WHEN** the sales manager chooses "Os meus" instead of "Todos os
+  vendedores"
+- **THEN** the address carries `visao=meus`, the list asks the API for the
+  manager's own orders, and the "Vendedor" column, the seller filter, and the
+  period filter are not shown
+
 #### Scenario: Finance opens on every seller
 
 - **WHEN** a person with the `FINANCE` role opens `/pedidos`
-- **THEN** the list shows every seller's orders with the "Vendedor" column
+- **THEN** the list shows every seller's orders with the "Vendedor" column and
+  offers no "Os meus", because finance creates no order
 
 #### Scenario: The seller sees only their own orders
 

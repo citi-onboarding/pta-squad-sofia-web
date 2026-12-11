@@ -21,21 +21,26 @@ the seller to each order.
 
 ## Decisions
 
-- **No scope parameter in the address.** The manager and finance always ask
-  for `scope=all`, with `sellerId` when a seller is chosen; the seller sends no
-  scope and the API answers with their own orders. Alternative rejected: a
-  "Meus pedidos / Todos" switch in the address; for finance "mine" is always
-  empty, and the manager finds their own orders by choosing themselves in the
-  seller filter.
-- **Address names in Portuguese** (`vendedor`, `de`, `ate`), as the S2-09
+- **The view in the address only when it is not the default.** The manager
+  and finance open on `scope=all`; the manager's "Os meus" is `?visao=meus`
+  (`scope=mine`). Finance has no switch: "mine" would always be empty for a
+  role that creates no order. The seller sends no scope and the API answers
+  with their own orders. The seller and period filters apply only to the
+  all-sellers view, so "Os meus" drops them from the address. Alternative
+  rejected: no switch at all and the manager choosing themselves in the seller
+  filter; the feature task of the card chose two buttons ("Todos os
+  vendedores" / "Os meus", 2026-12-11).
+- **Address names in Portuguese** (`visao`, `vendedor`, `de`, `ate`), as the S2-09
   `cliente`, `status`, `pagina`. Invalid values (not a UUID, not a calendar
   day, or `de` after `ate`) are dropped before the request, as S2-09 does.
 - **Menu label per role.** The route keeps one entry; the menu item gets an
   optional label per role ("Pedidos" for the manager and finance). Alternative
   rejected: two routes for the same path, which would break the single map.
 - **Ownership from the session.** The page compares the order's seller with
-  the signed-in person's id to offer "Continuar" and the editor; finance never
-  reaches the editor because the route excludes it.
+  the signed-in person's id to offer "Continuar" and the editor; on the edit
+  address of another seller's order the page shows "Pedido de outro vendedor"
+  with a link to the detail. Finance never reaches the editor because the
+  route excludes it.
 - **Finance reaches the detail only.** `/pedidos/novo` and
   `/pedidos/:id/editar` stay `SELLER` and `SALES_MANAGER`.
 
