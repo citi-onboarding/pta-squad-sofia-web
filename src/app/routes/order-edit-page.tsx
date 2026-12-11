@@ -88,11 +88,16 @@ function OtherSellersOrder({ orderId }: { orderId: string }) {
   return (
     <main className="flex flex-col gap-lg px-page-x-mobile py-xl tablet:px-page-x tablet:py-3xl">
       <PageHeader title="Pedido de outro vendedor" />
-      <Alert tone="info" title="Somente leitura">
-        Só quem criou o pedido pode editá-lo.{" "}
-        <Link to={`/pedidos/${orderId}`} className={LINK}>
-          Ver o pedido
-        </Link>
+      <Alert
+        tone="info"
+        title="Somente leitura"
+        actions={
+          <Link to={`/pedidos/${orderId}`} className={LINK}>
+            Ver o pedido
+          </Link>
+        }
+      >
+        Só quem criou o pedido pode editá-lo.
       </Alert>
     </main>
   );
