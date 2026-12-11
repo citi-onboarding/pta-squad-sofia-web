@@ -17,12 +17,12 @@ the screen SHALL show the profile in the answer and its new time.
 #### Scenario: New data and new time
 
 - **WHEN** the API answers the refresh with a new available credit and `dataAsOf` 2026-12-11T17:25:00Z
-- **THEN** the screen shows the new available credit and "Atualizado em 11/12/2026 14:25"
+- **THEN** the screen shows the new available credit and "Atualizado em 11/12/2026, 14:25"
 
 #### Scenario: Time of the data on opening
 
 - **WHEN** the profile opens with `dataAsOf` 2026-12-11T13:00:00Z
-- **THEN** the screen shows "Atualizado em 11/12/2026 10:00"
+- **THEN** the screen shows "Atualizado em 11/12/2026, 10:00"
 
 ### Requirement: Refresh refused or ERP unavailable
 

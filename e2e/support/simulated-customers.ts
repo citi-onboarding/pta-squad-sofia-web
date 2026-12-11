@@ -78,8 +78,12 @@ const PROFILES: Record<string, unknown> = {
   C0002: SURUBIM_PROFILE,
 };
 
+// The time the simulated refresh answers: 17:25Z is 14:25 in Recife.
+export const REFRESHED_AT = "2026-12-11T17:25:00Z";
+
 export class SimulatedCustomers {
   readonly searches: string[] = [];
+  refreshes = 0;
 
   constructor(private readonly page: Page) {}
 
@@ -90,7 +94,25 @@ export class SimulatedCustomers {
     await this.page.route(/:3001\/api\/v1\/customers\/[^/?]+$/, (route) =>
       this.profile(route),
     );
+    await this.page.route(
+      /:3001\/api\/v1\/customers\/[^/?]+\/refresh$/,
+      (route) => this.refresh(route),
+    );
     return this;
+  }
+
+  // S3-13: Maracatu refreshed, with R$ 1.200,00 more available credit.
+  private refresh(route: Route) {
+    this.refreshes += 1;
+    return route.fulfill({
+      status: 200,
+      json: strictProfile.parse({
+        ...MARACATU_PROFILE,
+        credit: { ...MARACATU_PROFILE.credit, availableCreditCents: 2_320_000 },
+        refreshedAt: REFRESHED_AT,
+        dataAsOf: REFRESHED_AT,
+      }),
+    });
   }
 
   private search(route: Route) {
