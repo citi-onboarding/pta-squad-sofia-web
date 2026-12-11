@@ -69,8 +69,8 @@ describe("RoleHomePage contract notices", () => {
     async (role) => {
       const calls = open(role);
 
-      await screen.findByRole("heading", { level: 1 });
-      await new Promise((resolve) => setTimeout(resolve, 100));
+      // The home can render or redirect (S3-12); either way nothing shows.
+      await new Promise((resolve) => setTimeout(resolve, 300));
       expect(
         screen.queryByRole("region", { name: "Avisos de contrato" }),
       ).not.toBeInTheDocument();
