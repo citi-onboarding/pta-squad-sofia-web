@@ -7,7 +7,8 @@ import { DataTable } from "@/shared/ui/data-table";
 import type { DataTableColumn } from "@/shared/ui/data-table";
 import { StatusBadge } from "@/shared/ui/status-badge";
 
-import type { ListedOrder } from "../types/my-orders";
+import { canActOnOrder, canSeeAllOrders } from "../lib/order-access";
+import type { ListedOrder, OrderScope, OrderViewer } from "../types/my-orders";
 
 export type OrdersTableProps = {
   orders: ListedOrder[];
@@ -19,6 +20,9 @@ export type OrdersTableProps = {
   onOpen: (id: string) => void;
   onContinue: (id: string) => void;
   onPageChange: (page: number) => void;
+  // S3-15: who looks and which view; the seller column shows in "all".
+  viewer?: OrderViewer;
+  scope?: OrderScope;
 };
 
 function ContinueButton({
@@ -44,14 +48,29 @@ function ContinueButton({
 
 function columns(
   onContinue: (id: string) => void,
+  viewer: OrderViewer | undefined,
+  showSeller: boolean,
 ): DataTableColumn<ListedOrder>[] {
+  const continues = (order: ListedOrder) =>
+    order.status === "DRAFT" && canActOnOrder(viewer, order.seller);
+  const sellerColumn: DataTableColumn<ListedOrder>[] = showSeller
+    ? [
+        {
+          key: "seller",
+          header: "Vendedor",
+          secondary: true,
+          render: ({ seller }) => seller.name,
+        },
+      ]
+    : [];
+
   return [
     {
       key: "customer",
       header: "Cliente",
       // Below 1024 px the date, ERP number, and actions columns go away, so
       // they show here, as in the S2-05 tables (task owner, 2026-12-05).
-      render: ({ customer, createdAt, erpOrderNumber }) => (
+      render: ({ customer, createdAt, erpOrderNumber, seller }) => (
         <span className="flex flex-col">
           {/* Breaks between words, and inside a word only when it alone does
               not fit. Below 1024 px it adds nothing to the column's width, so
@@ -62,6 +81,7 @@ function columns(
           <span className="text-small font-normal text-muted">
             {customer.code}
             <span className="desktop-sm:hidden">
+              {showSeller ? ` · ${seller.name}` : ""}
               {` · ${formatRecifeDate(createdAt)}`}
               {erpOrderNumber === null
                 ? ""
@@ -70,13 +90,14 @@ function columns(
           </span>
         </span>
       ),
-      after: ({ id, status }) =>
-        status === "DRAFT" ? (
+      after: (order) =>
+        continues(order) ? (
           <span className="mt-sm flex desktop-sm:hidden">
-            <ContinueButton compact onClick={() => onContinue(id)} />
+            <ContinueButton compact onClick={() => onContinue(order.id)} />
           </span>
         ) : null,
     },
+    ...sellerColumn,
     {
       key: "createdAt",
       header: "Data",
@@ -104,9 +125,9 @@ function columns(
       key: "actions",
       header: "Ações",
       secondary: true,
-      render: ({ id, status }) =>
-        status === "DRAFT" ? (
-          <ContinueButton onClick={() => onContinue(id)} />
+      render: (order) =>
+        continues(order) ? (
+          <ContinueButton onClick={() => onContinue(order.id)} />
         ) : null,
     },
   ];
@@ -121,24 +142,35 @@ export function OrdersTable({
   onOpen,
   onContinue,
   onPageChange,
+  viewer,
+  scope = "all",
 }: OrdersTableProps) {
+  const showSeller = canSeeAllOrders(viewer) && scope === "all";
+
   return (
     <div className="flex flex-col gap-md">
       <DataTable
-        caption="Meus pedidos"
-        columns={columns(onContinue)}
+        caption={showSeller ? "Pedidos" : "Meus pedidos"}
+        columns={columns(onContinue, viewer, showSeller)}
         rows={orders}
         getRowKey={(order) => order.id}
         loading={loading}
         onRowClick={(order) => onOpen(order.id)}
         // "Ações" is hidden on a phone, so "Status" ends the row there.
         flushEndWhenNarrow
-        emptyState={{
-          title: "Você ainda não fez pedidos",
-          description:
-            "Os pedidos aparecem aqui assim que você salvar o primeiro rascunho.",
-          action: emptyAction,
-        }}
+        emptyState={
+          showSeller
+            ? {
+                title: "Nenhum pedido encontrado",
+                description: "Mude os filtros para ver outros pedidos.",
+              }
+            : {
+                title: "Você ainda não fez pedidos",
+                description:
+                  "Os pedidos aparecem aqui assim que você salvar o primeiro rascunho.",
+                action: emptyAction,
+              }
+        }
       />
       {!loading && orders.length > 0 ? (
         <nav

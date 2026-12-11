@@ -5,15 +5,38 @@ import type { OrderFilters } from "../types/my-orders";
 
 export const MY_ORDERS_PATH = "api/v1/orders";
 
-// The API answers only the signed-in person's orders; the portal adds no owner.
+// What the request carries. The seller and the period only narrow the "all"
+// view; the portal never adds an owner of its own (RN-08).
+export function listParams({
+  customer,
+  status,
+  page,
+  scope,
+  sellerId,
+  from,
+  to,
+}: OrderFilters) {
+  const all = scope === "all";
+
+  return {
+    customer,
+    status,
+    page,
+    scope,
+    sellerId: all ? sellerId : undefined,
+    from: all ? from : undefined,
+    to: all ? to : undefined,
+  };
+}
+
 export function listMyOrders(
   client: ApiClient,
-  { customer, status, page }: OrderFilters,
+  filters: OrderFilters,
   signal?: AbortSignal,
 ) {
   return client.request(MY_ORDERS_PATH, {
     schema: orderPageSchema,
-    params: { customer, status, page },
+    params: listParams(filters),
     signal,
   });
 }

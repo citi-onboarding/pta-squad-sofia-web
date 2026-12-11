@@ -13,7 +13,8 @@ import { findOrderStatus } from "@/shared/ui/order-status";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { StatusBadge } from "@/shared/ui/status-badge";
 
-import type { OrderDetail } from "../types/my-orders";
+import { canActOnOrder } from "../lib/order-access";
+import type { OrderDetail, OrderViewer } from "../types/my-orders";
 
 export type OrderDetailView =
   | { kind: "closed" }
@@ -26,6 +27,8 @@ type OrderDetailDrawerProps = {
   view: OrderDetailView;
   onClose: () => void;
   onRetry: () => void;
+  // S3-15: another seller's order, or any order for finance, is read only.
+  viewer?: OrderViewer;
 };
 
 // Receivable statuses come as ERP words; an unknown one is shown as it came.
@@ -43,6 +46,7 @@ export function OrderDetailDrawer({
   view,
   onClose,
   onRetry,
+  viewer,
 }: OrderDetailDrawerProps) {
   return (
     <Drawer.Root
@@ -59,7 +63,7 @@ export function OrderDetailDrawer({
         <Drawer.Backdrop className="fixed inset-0 z-30 bg-scrim" />
         <Drawer.Viewport className="fixed inset-0 z-30 flex justify-end">
           <Drawer.Popup className="flex h-full w-full flex-col gap-lg overflow-y-auto bg-surface px-md py-xl shadow-float tablet:w-144 tablet:px-xl">
-            <Content view={view} onRetry={onRetry} />
+            <Content view={view} viewer={viewer} onRetry={onRetry} />
           </Drawer.Popup>
         </Drawer.Viewport>
       </Drawer.Portal>
@@ -69,11 +73,17 @@ export function OrderDetailDrawer({
 
 function Content({
   view,
+  viewer,
   onRetry,
-}: Pick<OrderDetailDrawerProps, "view" | "onRetry">) {
+}: Pick<OrderDetailDrawerProps, "view" | "onRetry" | "viewer">) {
   switch (view.kind) {
     case "ready":
-      return <Detail order={view.order} />;
+      return (
+        <Detail
+          order={view.order}
+          readOnly={!canActOnOrder(viewer, view.order.seller)}
+        />
+      );
     case "not-found":
       return (
         <Panel title="Pedido não encontrado">
@@ -135,7 +145,13 @@ function Panel({
 // or send again.
 const OPENABLE = ["CREDIT_BLOCKED", "SEND_ERROR", "REFUSED"];
 
-function Detail({ order }: { order: OrderDetail }) {
+function Detail({
+  order,
+  readOnly,
+}: {
+  order: OrderDetail;
+  readOnly: boolean;
+}) {
   return (
     <Panel
       title={order.customer.legalName}
@@ -162,6 +178,10 @@ function Detail({ order }: { order: OrderDetail }) {
           <dt className="text-small text-muted">Nº do ERP</dt>
           <dd>{order.erpOrderNumber ?? "—"}</dd>
         </div>
+        <div className="col-span-2">
+          <dt className="text-small text-muted">Vendedor</dt>
+          <dd className="wrap-break-word">{order.seller.name}</dd>
+        </div>
       </dl>
       {order.erpTotalCents === null ||
       order.erpTotalDifferenceCents === null ? null : (
@@ -169,7 +189,12 @@ function Detail({ order }: { order: OrderDetail }) {
           {erpTotalText(order.erpTotalCents, order.erpTotalDifferenceCents)}
         </p>
       )}
-      {OPENABLE.includes(order.status) ? (
+      {readOnly ? (
+        <p className="text-small text-muted">
+          Somente leitura: só o vendedor do pedido pode alterá-lo.
+        </p>
+      ) : null}
+      {!readOnly && OPENABLE.includes(order.status) ? (
         <Link
           to={`/pedidos/${order.id}/editar`}
           className="self-start rounded-md px-sm py-xs text-label text-primary underline underline-offset-4"
