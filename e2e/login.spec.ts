@@ -283,7 +283,8 @@ test.describe("access by role", () => {
   // are ready: Clientes for the three roles that use them, "Novo pedido",
   // "Meus pedidos", "Clientes em risco", and "Triagem" for sellers and sales
   // managers, "Painel", "Clientes em atraso", and "Contratos" for sales
-  // managers only, "Aprovações" for finance, "Carga do histórico" and "Sincronização com o ERP"
+  // managers only, "Aprovações" for finance, "Pedidos" (every seller, S3-15)
+  // for sales managers and finance, "Carga do histórico" and "Sincronização com o ERP"
   // for ADMIN.
   const MENU_OF_TODAY: Record<Role, string[]> = {
     SELLER: [
@@ -297,7 +298,7 @@ test.describe("access by role", () => {
     SALES_MANAGER: [
       "Novo pedido",
       "Clientes",
-      "Meus pedidos",
+      "Pedidos",
       "Painel",
       "Clientes em atraso",
       "Clientes em risco",
@@ -305,7 +306,7 @@ test.describe("access by role", () => {
       "Triagem",
       "Trocar senha",
     ],
-    FINANCE: ["Clientes", "Aprovações", "Trocar senha"],
+    FINANCE: ["Clientes", "Pedidos", "Aprovações", "Trocar senha"],
     // S3-09 and S3-10: Início, Usuários, the two S3-09 screens, Auditoria.
     ADMIN: [
       "Início",

@@ -20,6 +20,15 @@ export const PEOPLE = {
   ADMIN: { name: "Lucas Prado", email: "lucas@example.com" },
 } satisfies Record<Role, { name: string; email: string }>;
 
+// Each person has an id of their own, so the owner of an order is one person
+// (S3-15). The administrator keeps the id the access screens know.
+export const USER_IDS = {
+  SELLER: "00000000-0000-4000-8000-000000000011",
+  SALES_MANAGER: "00000000-0000-4000-8000-000000000012",
+  FINANCE: "00000000-0000-4000-8000-000000000013",
+  ADMIN: "00000000-0000-4000-8000-000000000001",
+} satisfies Record<Role, string>;
+
 // The portal's own schemas, made strict: a field the API does not send, or a
 // missing one, fails the test instead of passing unnoticed.
 const strictIssuedSession = z.strictObject({
@@ -176,7 +185,7 @@ export class SimulatedApi {
           now + 7 * 24 * 60 * MINUTE,
         ).toISOString(),
         user: {
-          id: "00000000-0000-4000-8000-000000000001",
+          id: USER_IDS[this.role],
           ...PEOPLE[this.role],
           role: this.role,
           mustChangePassword: this.mustChangePassword,
@@ -188,7 +197,7 @@ export class SimulatedApi {
   private currentUser() {
     if (!this.role) return null;
     return strictIssuedSession.shape.user.parse({
-      id: "00000000-0000-4000-8000-000000000001",
+      id: USER_IDS[this.role],
       ...PEOPLE[this.role],
       role: this.role,
       mustChangePassword: this.mustChangePassword,
