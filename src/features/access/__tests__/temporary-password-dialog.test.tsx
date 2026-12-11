@@ -15,7 +15,17 @@ configure({ asyncUtilTimeout: 5000 });
 vi.setConfig({ testTimeout: 20_000 });
 
 // Spec: access — "Temporary password".
-function setUp() {
+// The dialog moves the focus to its first field after it opens. Typing before
+// that lands in the wrong field on a slow machine (CI), so wait for it.
+async function focusSettled() {
+  await waitFor(() => {
+    const active = document.activeElement;
+    expect(active?.tagName).toBe("INPUT");
+    expect(screen.getByRole("dialog")).toContainElement(active as HTMLElement);
+  });
+}
+
+async function setUp() {
   const onOpenChange = vi.fn();
   const user = renderWithProviders(
     <TemporaryPasswordDialog
@@ -26,6 +36,7 @@ function setUp() {
     />,
   );
   const dialog = () => within(screen.getByRole("dialog"));
+  await focusSettled();
   return { user, dialog, onOpenChange };
 }
 
@@ -36,7 +47,7 @@ describe("TemporaryPasswordDialog", () => {
       `api/v1/users/${sellerUser.id}/temporary-password`,
       sellerUser,
     );
-    const { user, dialog, onOpenChange } = setUp();
+    const { user, dialog, onOpenChange } = await setUp();
 
     expect(
       screen.getByRole("dialog", { name: /Vendedora Fictícia/ }),
@@ -66,7 +77,7 @@ describe("TemporaryPasswordDialog", () => {
         },
       ),
     );
-    const { user, dialog } = setUp();
+    const { user, dialog } = await setUp();
 
     await user.type(dialog().getByLabelText("Senha temporária"), "curta");
     await user.type(
@@ -92,7 +103,7 @@ describe("TemporaryPasswordDialog", () => {
       },
       409,
     );
-    const { user, dialog } = setUp();
+    const { user, dialog } = await setUp();
 
     await user.type(
       dialog().getByLabelText("Senha temporária"),
@@ -128,7 +139,7 @@ describe("TemporaryPasswordDialog — typed twice", () => {
         },
       ),
     );
-    const { user, dialog } = setUp();
+    const { user, dialog } = await setUp();
 
     await user.type(
       dialog().getByLabelText("Senha temporária"),
