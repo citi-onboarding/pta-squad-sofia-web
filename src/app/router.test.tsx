@@ -241,6 +241,12 @@ beforeEach(() => {
   window.matchMedia = vi.fn().mockReturnValue({ matches: true });
   window.sessionStorage.clear();
   answerBlockedSummary();
+  // The manager's home also lists contract notices (S3-16).
+  server.use(
+    http.get(`${API_URL}/api/v1/contracts/notices`, () =>
+      HttpResponse.json({ items: [] }),
+    ),
+  );
   // The administrator home asks for both reports (S3-09).
   server.use(
     http.get(`${API_URL}/api/v1/admin/history-load`, () =>
