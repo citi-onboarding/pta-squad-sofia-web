@@ -126,13 +126,11 @@ describe("CustomerList", () => {
     answer([maracatuSummary]);
     const { onSelect } = setup();
 
-    await userEvent
-      .setup()
-      .click(
-        await screen.findByRole("button", {
-          name: /Construtora Maracatu Ltda/,
-        }),
-      );
+    await userEvent.setup().click(
+      await screen.findByRole("button", {
+        name: /Construtora Maracatu Ltda/,
+      }),
+    );
 
     expect(onSelect).toHaveBeenCalledWith("C0001");
   });
