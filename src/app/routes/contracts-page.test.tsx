@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { createApiClient } from "@/shared/lib/api/create-client";
 import { createQueryClient } from "@/shared/lib/query/create-query-client";
@@ -23,6 +23,15 @@ import { ContractsPage } from "./contracts-page";
 // answers the HTTP calls; the page, its query and its components are real.
 const DESCRIPTION =
   "Ordenados pela data limite de aviso. Data limite = fim da vigência − aviso prévio.";
+
+// The notices block asks for its own list; most tests here do not care.
+beforeEach(() => {
+  server.use(
+    http.get(`${API_URL}/api/v1/contracts/notices`, () =>
+      HttpResponse.json(contractList([])),
+    ),
+  );
+});
 
 function answer(resolver: Parameters<typeof http.get>[1]) {
   server.use(http.get(CONTRACTS_URL, resolver));
@@ -159,5 +168,26 @@ describe("ContractsPage", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
     await waitFor(() => expect(wide).toHaveFocus());
+  });
+});
+
+// Spec: contracts — "Contract notices for the manager": the block sits above
+// the list.
+describe("ContractsPage notices", () => {
+  it("shows the contract notices above the list", async () => {
+    answer(() => HttpResponse.json(contractList(sixContracts)));
+    server.use(
+      http.get(`${API_URL}/api/v1/contracts/notices`, () =>
+        HttpResponse.json(contractList([sixContracts[0]])),
+      ),
+    );
+    open();
+
+    const region = await screen.findByRole("region", {
+      name: "Avisos de contrato",
+    });
+    expect(
+      within(region).getByText("Prazo de aviso vencido"),
+    ).toBeInTheDocument();
   });
 });
