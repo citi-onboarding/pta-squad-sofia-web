@@ -421,9 +421,13 @@ test.describe("sign out", () => {
     page,
   }) => {
     const api = await open(page, "FINANCE");
-    // A page of the portal before the one where the person signs out.
-    await page.getByRole("link", { name: "Aprovações" }).first().click();
-    await expect(page).toHaveURL(/\/aprovacoes$/);
+    // A page of the portal before the one where the person signs out. Finance
+    // already lands on /aprovacoes (S3-12), so it goes to another page.
+    await page
+      .getByRole("link", { name: "Clientes", exact: true })
+      .first()
+      .click();
+    await expect(page).toHaveURL(/\/clientes$/);
 
     await page.getByRole("button", { name: "Sair" }).click();
 
