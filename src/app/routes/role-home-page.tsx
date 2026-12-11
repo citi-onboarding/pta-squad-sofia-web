@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { ApiStatus } from "@/features/api-connectivity/components/api-status";
 import type { UserRole } from "@/features/auth/types/session";
+import { ContractNotices } from "@/features/contracts/components/contract-notices";
 import { BlockedOrdersCard } from "@/features/blocked-orders/components/blocked-orders-card";
 import { blockedSummaryQueryOptions } from "@/features/blocked-orders/queries/blocked-summary-query";
 
@@ -55,6 +56,7 @@ export function RoleHomePage({ apiClient }: RoleHomePageProps) {
         description={DESCRIPTIONS[role]}
       />
       <ApiStatus client={apiClient} />
+      {role === "SALES_MANAGER" && <ContractNotices client={apiClient} />}
       {role === "SALES_MANAGER" && (
         <SalesManagerBlockedOrders apiClient={apiClient} />
       )}

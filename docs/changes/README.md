@@ -35,6 +35,7 @@ to date as the change evolves.
 | [add-weekly-dashboard](add-weekly-dashboard.md)                 | Weekly dashboard and overdue customers (S3-04)     | in-progress | —            |
 | [add-contract-review](add-contract-review.md)                   | Contract review from a PDF (S3-06)                 | in-progress | —            |
 | [add-triage-result](add-triage-result.md)                       | Triage result block                                | in-progress | —            |
+| [add-contract-notices](add-contract-notices.md)                 | Contract notices for the manager (S3-16)           | in-progress | —            |
 | [add-contracts-list](add-contracts-list.md)                     | Contracts list with notice deadlines (S3-03)       | in-progress | —            |
 | [add-document-upload](add-document-upload.md)                   | Document upload and preview for triage (S3-02a)    | in-progress | —            |
 | [add-sign-in-and-route-access](add-sign-in-and-route-access.md) | Sign-in, session, and access by role in the portal | in-progress | ADR-0008     |

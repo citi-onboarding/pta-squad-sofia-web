@@ -187,7 +187,7 @@ describe("ContractsPage notices", () => {
       name: "Avisos de contrato",
     });
     expect(
-      within(region).getByText("Prazo de aviso vencido"),
+      await within(region).findByText("Prazo de aviso vencido"),
     ).toBeInTheDocument();
   });
 });
