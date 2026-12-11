@@ -7,11 +7,16 @@ import { simulateDashboard } from "./support/simulated-dashboard";
 
 // S3-04: the weekly dashboard and the overdue customers, against the
 // simulated API, as the sales manager.
-async function openAs(page: Page, path: string, title: string) {
+async function openAs(
+  page: Page,
+  path: string,
+  title: string,
+  person: keyof typeof PEOPLE = "SALES_MANAGER",
+) {
   await simulateApi(page);
   const dashboard = await simulateDashboard(page);
   await page.goto(path);
-  await page.getByLabel("E-mail").fill(PEOPLE.SALES_MANAGER.email);
+  await page.getByLabel("E-mail").fill(PEOPLE[person].email);
   await page.getByLabel("Senha", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(
@@ -97,3 +102,36 @@ for (const path of ["/painel", "/painel/atraso"]) {
     await expectNoViolations(page);
   });
 }
+
+// S3-17: finance reads the same dashboard, read-only, from its menu.
+test("finance opens the dashboard and the overdue customers from its menu, with no accessibility violations", async ({
+  page,
+}) => {
+  await openAs(page, "/painel", "Painel", "FINANCE");
+  await expect(page.getByTestId("week-sales")).toContainText("1.500,00");
+  await expectNoViolations(page);
+
+  await page
+    .getByRole("navigation")
+    .getByRole("link", { name: "Clientes em atraso" })
+    .first()
+    .click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Clientes em atraso" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("table", { name: "Clientes em atraso" }),
+  ).toContainText("Construções Sobral Ltda");
+  await expectNoViolations(page);
+});
+
+test("the seller gets no access to /painel", async ({ page }) => {
+  await simulateApi(page);
+  await page.goto("/painel");
+  await page.getByLabel("E-mail").fill(PEOPLE.SELLER.email);
+  await page.getByLabel("Senha", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Você não tem acesso a esta página" }),
+  ).toBeVisible();
+});

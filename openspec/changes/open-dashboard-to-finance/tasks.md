@@ -5,13 +5,13 @@
 
 ## 2. Red
 
-- [ ] 2.1 The developer updates the tests: `route-access.test.ts` (roles of
+- [x] 2.1 The developer updates the tests: `route-access.test.ts` (roles of
       both routes, finance menu and account items, seller and admin without
       them), `router.test.tsx` (finance opens both screens with the API data,
       the manager keeps them, seller and admin get "Você não tem acesso a esta
       página"), `app-layout.test.tsx` (finance sidebar and account menu), and
       `e2e/dashboard.spec.ts` (finance opens both screens, with axe).
-- [ ] 2.2 Run the tests and confirm the finance ones fail.
+- [x] 2.2 Run the tests and confirm the finance ones fail.
 
 ## 3. Green
 

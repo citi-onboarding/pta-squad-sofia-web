@@ -29,8 +29,8 @@ const EXPECTED: [string, string[]][] = [
   ["/pedidos/:id", ["SELLER", "SALES_MANAGER"]],
   ["/pedidos/:id/editar", ["SELLER", "SALES_MANAGER"]],
   ["/aprovacoes", ["FINANCE"]],
-  ["/painel", ["SALES_MANAGER"]],
-  ["/painel/atraso", ["SALES_MANAGER"]],
+  ["/painel", ["SALES_MANAGER", "FINANCE"]],
+  ["/painel/atraso", ["SALES_MANAGER", "FINANCE"]],
   ["/contratos", ["SALES_MANAGER"]],
   ["/clientes-em-risco", ["SELLER", "SALES_MANAGER"]],
   ["/contratos/conferir/:documentId", ["SALES_MANAGER"]],
@@ -95,6 +95,8 @@ describe("menu", () => {
       [
         { path: "/clientes", label: "Clientes" },
         { path: "/aprovacoes", label: "Aprovações" },
+        { path: "/painel", label: "Painel" },
+        { path: "/painel/atraso", label: "Clientes em atraso" },
       ],
     ],
     [
@@ -160,6 +162,8 @@ describe("menu", () => {
       [
         { path: "/clientes", label: "Clientes" },
         { path: "/aprovacoes", label: "Aprovações" },
+        { path: "/painel", label: "Painel" },
+        { path: "/painel/atraso", label: "Clientes em atraso" },
       ],
       null,
     ],
@@ -249,7 +253,6 @@ describe("tab bar and account menu", () => {
     const risk = { path: "/clientes-em-risco", label: "Clientes em risco" };
     expect(moreFor("SELLER")).toEqual([risk]);
     expect(moreFor("SALES_MANAGER")).toContainEqual(risk);
-    expect(moreFor("FINANCE")).toEqual([]);
   });
 
   // S3-04: the manager's five tabs are already full.
@@ -258,6 +261,47 @@ describe("tab bar and account menu", () => {
       { path: "/painel", label: "Painel" },
       { path: "/painel/atraso", label: "Clientes em atraso" },
       { path: "/clientes-em-risco", label: "Clientes em risco" },
+    ]);
+  });
+});
+
+// S3-17: the dashboard and the overdue customers, for the sales manager and
+// finance (PRD 4.2 and 10.1); RN-08 only bounds the seller's portfolio.
+describe("dashboard", () => {
+  it.each(["/painel", "/painel/atraso"])(
+    "opens %s to the sales manager and finance only, and it is ready",
+    (path) => {
+      const route = routeAccess.find((candidate) => candidate.path === path);
+
+      expect([...(route?.roles ?? [])].sort()).toEqual(
+        ["FINANCE", "SALES_MANAGER"].sort(),
+      );
+      expect(route?.ready).toBe(true);
+    },
+  );
+
+  it.each([
+    ["SELLER", false],
+    ["SALES_MANAGER", true],
+    ["FINANCE", true],
+    ["ADMIN", false],
+  ] as const)(
+    "offers Painel and Clientes em atraso in the menu of %s: %s",
+    (role, offered) => {
+      const labels = menuFor(role).map(({ label }) => label);
+      expect(labels.includes("Painel")).toBe(offered);
+      expect(labels.includes("Clientes em atraso")).toBe(offered);
+    },
+  );
+
+  it("puts both in the finance account menu, keeping two tabs", () => {
+    expect(moreFor("FINANCE")).toEqual([
+      { path: "/painel", label: "Painel" },
+      { path: "/painel/atraso", label: "Clientes em atraso" },
+    ]);
+    expect(tabsFor("FINANCE")).toEqual([
+      { path: "/clientes", label: "Clientes" },
+      { path: "/aprovacoes", label: "Aprovações" },
     ]);
   });
 });
