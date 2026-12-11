@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { ApprovalNotice } from "@/features/finance-approval/components/approval-notice";
 import { CancelOrderButton } from "@/features/finance-approval/components/cancel-order-button";
@@ -12,7 +12,12 @@ import {
 } from "@/features/orders/queries/orders-queries";
 
 import type { ApiClient } from "@/shared/lib/api/create-client";
+import { Alert } from "@/shared/ui/alert";
+import { PageHeader } from "@/shared/ui/page-header";
 import { useToast } from "@/shared/ui/use-toast";
+
+import { useSessionUser } from "../session-user";
+import { LINK } from "./link-style";
 
 type OrderEditPageProps = { apiClient: ApiClient };
 
@@ -77,10 +82,33 @@ function SendArea({
   );
 }
 
+// S3-15: the manager opens every seller's order, but only its seller edits it.
+// Finance never reaches this page (route map).
+function OtherSellersOrder({ orderId }: { orderId: string }) {
+  return (
+    <main className="flex flex-col gap-lg px-page-x-mobile py-xl tablet:px-page-x tablet:py-3xl">
+      <PageHeader title="Pedido de outro vendedor" />
+      <Alert tone="info" title="Somente leitura">
+        Só quem criou o pedido pode editá-lo.{" "}
+        <Link to={`/pedidos/${orderId}`} className={LINK}>
+          Ver o pedido
+        </Link>
+      </Alert>
+    </main>
+  );
+}
+
 export function OrderEditPage({ apiClient }: OrderEditPageProps) {
   const { id = "" } = useParams();
   const navigate = useNavigate();
   const toast = useToast();
+  const user = useSessionUser();
+  const order = useQuery(orderQueryOptions(apiClient, id));
+  const seller = order.data?.seller;
+
+  if (seller !== undefined && seller.id !== user.id) {
+    return <OtherSellersOrder orderId={id} />;
+  }
 
   return (
     <main className="flex flex-col gap-lg px-page-x-mobile py-xl tablet:px-page-x tablet:py-3xl">

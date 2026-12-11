@@ -180,7 +180,12 @@ export function MyOrdersPage({ apiClient }: MyOrdersPageProps) {
         to={filters.to}
         sellers={sellers.data}
         sellersFailed={sellers.isError}
-        onScopeChange={(scope) => changeFilters({ scope })}
+        // Finance creates no order: "Os meus" would always be empty.
+        onScopeChange={
+          user.role === "SALES_MANAGER"
+            ? (scope) => changeFilters({ scope })
+            : undefined
+        }
         onSellerChange={(sellerId) => changeFilters({ sellerId })}
         onFromChange={(from) => changeFilters({ from })}
         onToChange={(to) => changeFilters({ to })}
