@@ -44,8 +44,7 @@ const WHOLE_PAGE = /^[1-9]\d{0,5}$/;
 // The address is the state of the screen: ?cliente=&status=&pagina= (task
 // owner, 2026-12-04), and for the manager and finance ?visao=meus&vendedor=
 // &de=&ate= (S3-15). What the API would refuse is ignored instead.
-const SELLER_ID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SELLER_ID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
 
 function calendarDay(text: string | null) {
   if (text === null || !/^\d{4}-\d{2}-\d{2}$/.test(text)) return undefined;
