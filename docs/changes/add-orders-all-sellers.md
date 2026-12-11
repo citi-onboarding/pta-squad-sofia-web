@@ -62,7 +62,28 @@ their own (US-010, PRD 4.2, RN-08).
 
 ## Validations executed
 
-To be filled with the gates of the final branch.
+Run locally on 2026-12-11, on the branch with both web parts merged. By the
+task owner's decision, the full suites run in GitHub CI, not locally, because
+several sessions shared the machine.
+
+- `pnpm typecheck`: passed.
+- `pnpm lint`: passed.
+- `pnpm spec:validate` (`openspec validate --all --strict`): 21 passed, 0
+  failed.
+- `pnpm skills:check`: passed.
+- `vitest run src/app src/features/my-orders src/features/orders
+src/shared/styles/tokens.test.ts src/features/feature-boundaries.test.ts`:
+  46 files, 2095 tests passed.
+- `pnpm build`: passed.
+- `playwright test my-orders.spec.ts login.spec.ts contracts.spec.ts`
+  (chromium, a config copy on ports 4283/4284): 92 passed.
+- `pnpm format:check`: every file of the branch passes Prettier as committed
+  (LF); the local run fails only on CRLF line endings of this Windows checkout
+  (`core.autocrlf=true`), in 601 files, including files the branch does not
+  touch.
+- Not run locally, left to CI: the whole `pnpm verify` and `pnpm test:coverage`
+  (an earlier whole run showed only a design-token finding, since fixed, and
+  two router timeouts under coverage load), and the whole `pnpm test:e2e`.
 
 ## Related artifacts
 

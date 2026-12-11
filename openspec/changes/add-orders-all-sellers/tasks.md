@@ -33,6 +33,6 @@
       finance on "Todos os vendedores" with the column and both filters;
       another seller's detail without actions; finance with "Pedidos"; admin
       without access; axe; 390 px without sideways scrolling
-- [ ] 5.2 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`,
+- [x] 5.2 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`,
       `pnpm build`, and `pnpm test:e2e`
 - [x] 5.3 Write `docs/changes/add-orders-all-sellers.md` and its index line
