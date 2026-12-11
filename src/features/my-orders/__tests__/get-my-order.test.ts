@@ -8,7 +8,13 @@ import { server } from "@/shared/testing/msw/server";
 import { getMyOrder } from "../api/get-my-order";
 import { myOrderQueryOptions } from "../queries/my-orders-queries";
 
-import { API_URL, ORDERS_URL, SENT_ID, sentDetail } from "./my-orders-fixtures";
+import {
+  API_URL,
+  ORDERS_URL,
+  PATRICIA_ID,
+  SENT_ID,
+  sentDetail,
+} from "./my-orders-fixtures";
 
 // Spec: my-orders — "Order detail panel".
 const client = createApiClient({ baseUrl: API_URL });
@@ -25,7 +31,20 @@ describe("getMyOrder", () => {
       erpTotalDifferenceCents: 1_000,
       history: sentDetail.history,
       receivables: sentDetail.receivables,
+      seller: { id: PATRICIA_ID, name: "Patrícia Lima" },
     });
+  });
+
+  it("refuses an order without its owner (S3-15)", async () => {
+    const ownerless: Partial<typeof sentDetail> = { ...sentDetail };
+    delete ownerless.seller;
+    server.use(
+      http.get(`${ORDERS_URL}/${SENT_ID}`, () => HttpResponse.json(ownerless)),
+    );
+
+    await expect(getMyOrder(client, SENT_ID)).rejects.toBeInstanceOf(
+      ApiContractError,
+    );
   });
 
   it("keeps the 404 of another person's order", async () => {

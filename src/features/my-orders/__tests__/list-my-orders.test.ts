@@ -11,7 +11,9 @@ import { listMyOrders } from "../api/list-my-orders";
 import {
   API_URL,
   ORDERS_URL,
+  RUI_ID,
   draftForSurubim,
+  draftOfRui,
   orderPage,
   sentToMaracatu,
 } from "./my-orders-fixtures";
@@ -53,6 +55,75 @@ describe("listMyOrders", () => {
       status: "DRAFT",
       page: "2",
     });
+  });
+
+  // S3-15: the manager's and finance's view of every seller.
+  it("sends the view, the seller, and the period of the all-sellers view", async () => {
+    const seen = capture(orderPage([]));
+
+    await listMyOrders(client, {
+      scope: "all",
+      sellerId: RUI_ID,
+      from: "2026-12-01",
+      to: "2026-12-10",
+      status: "DRAFT",
+      page: 1,
+    });
+
+    expect(Object.fromEntries(seen.url?.searchParams ?? [])).toEqual({
+      scope: "all",
+      sellerId: RUI_ID,
+      from: "2026-12-01",
+      to: "2026-12-10",
+      status: "DRAFT",
+      page: "1",
+    });
+  });
+
+  it("asks for scope=mine in the own view, without the seller or the period", async () => {
+    const seen = capture(orderPage([]));
+
+    await listMyOrders(client, {
+      scope: "mine",
+      sellerId: RUI_ID,
+      from: "2026-12-01",
+      to: "2026-12-10",
+      page: 1,
+    });
+
+    expect(Object.fromEntries(seen.url?.searchParams ?? [])).toEqual({
+      scope: "mine",
+      page: "1",
+    });
+  });
+
+  it("adds no owner of its own: with no filter the all view sends only the view", async () => {
+    const seen = capture(orderPage([]));
+
+    await listMyOrders(client, { scope: "all", page: 1 });
+
+    expect(Object.fromEntries(seen.url?.searchParams ?? [])).toEqual({
+      scope: "all",
+      page: "1",
+    });
+  });
+
+  it("returns the owner of each order", async () => {
+    capture(orderPage([draftOfRui]));
+
+    await expect(listMyOrders(client, { page: 1 })).resolves.toMatchObject({
+      items: [{ seller: { id: RUI_ID, name: "Rui Barros" } }],
+    });
+  });
+
+  it("refuses an order without its owner", async () => {
+    const ownerless: Partial<typeof draftOfRui> = { ...draftOfRui };
+    delete ownerless.seller;
+    capture(orderPage([ownerless]));
+
+    await expect(listMyOrders(client, { page: 1 })).rejects.toBeInstanceOf(
+      ApiContractError,
+    );
   });
 
   it("refuses an answer outside the contract", async () => {
