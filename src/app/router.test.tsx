@@ -459,8 +459,9 @@ describe("protected pages", () => {
         "/clientes/:code": "Construtora Maracatu Ltda",
         "/pedidos/novo": "Para qual cliente?",
         "/pedidos/:id/editar": "Novo pedido",
-        "/pedidos": "Meus pedidos",
-        "/pedidos/:id": "Meus pedidos",
+        // S3-15: the manager and finance see every seller's orders.
+        "/pedidos": role === "SELLER" ? "Meus pedidos" : "Pedidos",
+        "/pedidos/:id": role === "SELLER" ? "Meus pedidos" : "Pedidos",
         "/triagem": "Triagem de documentos",
         "/clientes-em-risco": "Clientes em risco",
         "/aprovacoes": "Aprovações",
@@ -477,6 +478,9 @@ describe("protected pages", () => {
         ),
         http.get(`${API_URL}/api/v1/customers/C0001`, () =>
           HttpResponse.json(CUSTOMER_PROFILE),
+        ),
+        http.get(`${API_URL}/api/v1/orders/sellers`, () =>
+          HttpResponse.json({ sellers: [] }),
         ),
         http.get(`${API_URL}/api/v1/orders/42`, () =>
           HttpResponse.json(ORDER_DRAFT),
