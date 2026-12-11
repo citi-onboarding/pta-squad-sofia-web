@@ -792,7 +792,7 @@ describe("session end", () => {
 });
 
 describe("home and reserved pages", () => {
-  // S3-12: "Início" replaces the provisional "Portal de pedidos" home.
+  // S3-12: "Início" replaces the provisional home of each role.
   it.each<[Role, string]>([
     ["SELLER", "Vendedor"],
     ["SALES_MANAGER", "Gerente comercial"],
