@@ -15,8 +15,8 @@
 
 ## 3. Green
 
-- [ ] 3.1 Add `FINANCE` to `/painel` and `/painel/atraso` in `route-access.ts`.
-- [ ] 3.2 Run the tests and confirm they pass.
+- [x] 3.1 Add `FINANCE` to `/painel` and `/painel/atraso` in `route-access.ts`.
+- [x] 3.2 Run the tests and confirm they pass.
 
 ## 4. Refactor
 
