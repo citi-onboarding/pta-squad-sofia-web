@@ -28,9 +28,8 @@ test("does not request or renew again during 20 idle minutes", async ({
   await page.getByLabel("Senha", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(
-    page.getByRole("heading", { name: "Portal de pedidos" }),
+    page.getByRole("heading", { level: 1, name: "Início" }),
   ).toBeVisible();
-  await expect(page.getByText("API online")).toBeVisible();
 
   const summaryRequests = () => api.of(BLOCKED_SUMMARY_PATH);
   await expect
@@ -67,7 +66,9 @@ test("paginates the seller breakdown by keyboard", async ({ page }) => {
   await page.getByLabel("E-mail").fill(PEOPLE.SALES_MANAGER.email);
   await page.getByLabel("Senha", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByText("API online")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Início" }),
+  ).toBeVisible();
 
   const card = page.getByRole("region", {
     name: "Pedidos bloqueados por crédito",
