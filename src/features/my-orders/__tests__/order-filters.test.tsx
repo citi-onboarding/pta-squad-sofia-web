@@ -135,4 +135,20 @@ describe("OrderFilters", () => {
     ).toBeInTheDocument();
     expect(screen.getByLabelText("De")).toBeEnabled();
   });
+
+  it("Visão: without onScopeChange the page keeps every seller and offers no toggle", () => {
+    render(
+      <OrderFilters
+        viewer={asManager}
+        sellers={[patricia, rui]}
+        onCustomerChange={vi.fn()}
+        onStatusChange={vi.fn()}
+        onSellerChange={vi.fn()}
+      />,
+    );
+
+    expect(viewGroup()).toBeNull();
+    expect(screen.getByLabelText("Vendedor")).toBeInTheDocument();
+    expect(screen.getByLabelText("De")).toBeInTheDocument();
+  });
 });
