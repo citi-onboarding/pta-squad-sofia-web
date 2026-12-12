@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useLocation } from "react-router-dom";
 
+import { ContractNotices } from "@/features/contracts/components/contract-notices";
 import { AmendmentsDetail } from "@/features/contracts/components/amendments-detail";
 import { ContractsTable } from "@/features/contracts/components/contracts-table";
 import { ReviewQueue } from "@/features/contracts/components/review-queue";
@@ -43,6 +44,7 @@ export function ContractsPage({ apiClient }: ContractsPageProps) {
           {null}
         </Alert>
       ) : null}
+      <ContractNotices client={apiClient} />
       <ReviewQueue
         items={queue.data}
         failed={queue.isError}

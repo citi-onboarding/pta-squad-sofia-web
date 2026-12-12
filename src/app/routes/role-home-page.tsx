@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Navigate } from "react-router-dom";
 
+import { ContractNotices } from "@/features/contracts/components/contract-notices";
 import { BlockedOrdersCard } from "@/features/blocked-orders/components/blocked-orders-card";
 import { blockedSummaryQueryOptions } from "@/features/blocked-orders/queries/blocked-summary-query";
 import { SellerRiskHome } from "@/features/customer-risk/components/seller-risk-home";
@@ -49,6 +50,7 @@ export function RoleHomePage({ apiClient }: RoleHomePageProps) {
   return (
     <main className="flex flex-col gap-lg px-page-x-mobile py-xl tablet:px-page-x tablet:py-3xl">
       <PageHeader variant="entry" eyebrow={ROLE_LABELS[role]} title="Início" />
+      {role === "SALES_MANAGER" && <ContractNotices client={apiClient} />}
       {role === "SELLER" ? (
         <SellerRiskHome client={apiClient} />
       ) : (

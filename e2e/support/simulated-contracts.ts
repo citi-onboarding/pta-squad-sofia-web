@@ -39,6 +39,10 @@ export class SimulatedContracts {
   answer: Answer = "list";
   // Every request that reached the endpoint, with the role signed in.
   readonly calls: string[] = [];
+  // S3-16 (US-022): the contracts with a pending notice, only for the manager.
+  notices: SimulatedContract[] = [];
+  readonly noticeCalls: string[] = [];
+  readonly handled: string[] = [];
   private held: (() => void)[] = [];
 
   constructor(
@@ -49,6 +53,13 @@ export class SimulatedContracts {
   async start() {
     await this.page.route(/:3001\/api\/v1\/contracts(\?|$)/, (route) =>
       this.route(route),
+    );
+    await this.page.route(/:3001\/api\/v1\/contracts\/notices(\?|$)/, (route) =>
+      this.noticesRoute(route),
+    );
+    await this.page.route(
+      /:3001\/api\/v1\/contracts\/[^/]+\/notice-handled$/,
+      (route) => this.handledRoute(route),
     );
     return this;
   }
@@ -74,6 +85,36 @@ export class SimulatedContracts {
       status: 200,
       json: strictList.parse({ items: this.items }),
     });
+  }
+
+  private async noticesRoute(route: Route) {
+    if (route.request().method() === "OPTIONS") {
+      return route.fulfill({ status: 204 });
+    }
+    const role = this.role();
+    this.noticeCalls.push(role ?? "none");
+    if (role !== "SALES_MANAGER") {
+      return this.problem(route, role === null ? 401 : 403);
+    }
+    return route.fulfill({
+      status: 200,
+      json: strictList.parse({ items: this.notices }),
+    });
+  }
+
+  private async handledRoute(route: Route) {
+    if (route.request().method() === "OPTIONS") {
+      return route.fulfill({ status: 204 });
+    }
+    const role = this.role();
+    if (role !== "SALES_MANAGER") {
+      return this.problem(route, role === null ? 401 : 403);
+    }
+    const id = route.request().url().split("/").slice(-2)[0];
+    this.handled.push(id);
+    const pending = this.notices.some((contract) => contract.id === id);
+    this.notices = this.notices.filter((contract) => contract.id !== id);
+    return pending ? route.fulfill({ status: 204 }) : this.problem(route, 409);
   }
 
   private problem(route: Route, status: number) {

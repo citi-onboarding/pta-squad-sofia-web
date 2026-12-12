@@ -268,6 +268,10 @@ beforeEach(() => {
     http.get(`${API_URL}/api/v1/approvals`, () =>
       HttpResponse.json({ items: [] }),
     ),
+    // The manager's home also lists contract notices (S3-16).
+    http.get(`${API_URL}/api/v1/contracts/notices`, () =>
+      HttpResponse.json({ items: [] }),
+    ),
   );
   // The administrator home asks for both reports (S3-09).
   server.use(
