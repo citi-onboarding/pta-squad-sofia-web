@@ -5,18 +5,30 @@ import { describe, expect, it, vi } from "vitest";
 
 import { OrderDetailDrawer } from "../components/order-detail-drawer";
 import type { OrderDetailView } from "../components/order-detail-drawer";
-import type { OrderDetail } from "../types/my-orders";
+import type { OrderDetail, OrderViewer } from "../types/my-orders";
 
-import { draftDetail, sentDetail } from "./my-orders-fixtures";
+import {
+  asFinance,
+  asManager,
+  asPatricia,
+  draftDetail,
+  rui,
+  sentDetail,
+} from "./my-orders-fixtures";
 
 // Spec: my-orders — "Order detail panel".
-function show(view: OrderDetailView) {
+function show(view: OrderDetailView, viewer?: OrderViewer) {
   const onClose = vi.fn();
   const onRetry = vi.fn();
   render(
     <MemoryRouter>
       <button type="button">Fora do painel</button>
-      <OrderDetailDrawer view={view} onClose={onClose} onRetry={onRetry} />
+      <OrderDetailDrawer
+        view={view}
+        viewer={viewer}
+        onClose={onClose}
+        onRetry={onRetry}
+      />
     </MemoryRouter>,
   );
   return { onClose, onRetry, user: userEvent.setup() };
@@ -272,6 +284,57 @@ describe("OrderDetailDrawer", () => {
     "CANCELLED",
   ])("Abrir pedido: is not offered when the order is %s", async (status) => {
     show(ready({ ...sentDetail, status }));
+
+    const dialog = await panel("Construtora Maracatu Ltda");
+    expect(
+      within(dialog).queryByRole("link", { name: "Abrir pedido" }),
+    ).toBeNull();
+  });
+
+  // S3-15: the manager and finance read any order; only its owner acts on it.
+  it("Vendedor: shows who owns the order", async () => {
+    show(ready(sentDetail), asManager);
+
+    const dialog = await panel("Construtora Maracatu Ltda");
+    expect(dialog).toHaveTextContent("Vendedor");
+    expect(dialog).toHaveTextContent("Patrícia Lima");
+  });
+
+  it("Abrir pedido: the owner still has it", async () => {
+    show(ready({ ...sentDetail, status: "SEND_ERROR" }), asPatricia);
+
+    const dialog = await panel("Construtora Maracatu Ltda");
+    expect(
+      within(dialog).getByRole("link", { name: "Abrir pedido" }),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    ["the manager, on another seller's order", asManager],
+    ["finance", asFinance],
+    ["a seller, on another seller's order", { ...asPatricia, userId: rui.id }],
+  ])("Somente leitura: %s gets no action", async (_who, viewer) => {
+    show(ready({ ...sentDetail, status: "SEND_ERROR" }), viewer);
+
+    const dialog = await panel("Construtora Maracatu Ltda");
+    expect(
+      within(dialog).queryByRole("link", { name: "Abrir pedido" }),
+    ).toBeNull();
+    expect(
+      within(dialog).queryByRole("button", { name: /editar|enviar|cancelar/i }),
+    ).toBeNull();
+    expect(dialog).toHaveTextContent("Somente leitura");
+  });
+
+  it("Somente leitura: finance gets no action even on a manager's own order", async () => {
+    show(
+      ready({
+        ...sentDetail,
+        status: "SEND_ERROR",
+        seller: { id: asFinance.userId, name: "Ana Souza" },
+      }),
+      asFinance,
+    );
 
     const dialog = await panel("Construtora Maracatu Ltda");
     expect(

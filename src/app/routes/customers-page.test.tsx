@@ -127,6 +127,77 @@ describe("CustomersPage", () => {
     ).not.toHaveTextContent("na sua carteira");
   });
 
+  // Spec: "Customer list on opening" and "List and search together".
+  describe("customer list", () => {
+    function answerList() {
+      server.use(
+        http.get(`${API_URL}/api/v1/customers`, ({ request }) => {
+          const q = new URL(request.url).searchParams.get("q");
+          return q === null
+            ? HttpResponse.json({ items: [MARACATU], total: 1 })
+            : HttpResponse.json({ items: [MARACATU] });
+        }),
+      );
+    }
+
+    it("opens already listing the customers", async () => {
+      answerList();
+      open("SELLER");
+
+      expect(
+        await screen.findByText("Sua carteira tem 1 cliente."),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /Construtora Maracatu Ltda/ }),
+      ).toBeInTheDocument();
+    });
+
+    it("opens the profile of the chosen row", async () => {
+      answerList();
+      const router = open("SELLER");
+
+      await userEvent.setup().click(
+        await screen.findByRole("button", {
+          name: /Construtora Maracatu Ltda/,
+        }),
+      );
+
+      expect(await screen.findByText("Ficha")).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe("/clientes/C0001");
+    });
+
+    it("hides the list while a search is typed and brings it back when cleared", async () => {
+      answerList();
+      open("SELLER");
+      const user = userEvent.setup();
+      await screen.findByText("Sua carteira tem 1 cliente.");
+      const field = screen.getByRole("combobox", { name: "Buscar cliente" });
+
+      await user.type(field, "mara");
+      await screen.findByRole("option", { name: /Construtora Maracatu Ltda/ });
+      expect(
+        screen.queryByText("Sua carteira tem 1 cliente."),
+      ).not.toBeInTheDocument();
+
+      await user.clear(field);
+      expect(
+        await screen.findByText("Sua carteira tem 1 cliente."),
+      ).toBeInTheDocument();
+    });
+
+    it("starts with the search result, not the list, when a search is remembered", async () => {
+      answerList();
+      const memory = createSearchMemory();
+      memory.set("customers", "mara");
+      open("SELLER", memory);
+
+      await screen.findByRole("option", { name: /Construtora Maracatu Ltda/ });
+      expect(
+        screen.queryByText("Sua carteira tem 1 cliente."),
+      ).not.toBeInTheDocument();
+    });
+  });
+
   // Spec: "Search kept while the session lasts".
   describe("search kept while the session lasts", () => {
     function answerMaracatu() {

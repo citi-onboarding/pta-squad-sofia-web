@@ -18,6 +18,7 @@ import { CreditSummary } from "./credit-summary";
 import { CustomerRisk } from "./customer-risk";
 import { CustomerStatus } from "./customer-status";
 import { OverdueReceivables } from "./overdue-receivables";
+import { RefreshCustomer } from "./refresh-customer";
 import { SpreadsheetReceivables } from "./spreadsheet-receivables";
 import { sourceNotePlace, spreadsheetSourceNote } from "./spreadsheet-source";
 
@@ -92,8 +93,15 @@ export function CustomerProfile({
 }: CustomerProfileProps) {
   const profile = useQuery(customerQueryOptions(client, code));
   const lastSyncAt = useLastSync(client);
-  const badge =
-    lastSyncAt === undefined ? null : <LastSyncBadge lastSyncAt={lastSyncAt} />;
+  // The last sync badge stays as it is; "Atualizar agora" sits next to it (S3-13).
+  const badge = (
+    <div className="flex flex-wrap items-center gap-md">
+      {lastSyncAt === undefined ? null : (
+        <LastSyncBadge lastSyncAt={lastSyncAt} />
+      )}
+      <RefreshCustomer client={client} code={code} />
+    </div>
+  );
 
   if (profile.isError) {
     if (profile.error instanceof ApiError && profile.error.status === 404) {

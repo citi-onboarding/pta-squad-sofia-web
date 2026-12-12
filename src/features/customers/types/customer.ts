@@ -20,6 +20,12 @@ export const customerSearchSchema = z.object({
   items: z.array(customerSummarySchema),
 });
 
+// Without `q`: the first customers by name and how many the user can see.
+export const customerListSchema = z.object({
+  items: z.array(customerSummarySchema),
+  total: z.number().int().nonnegative(),
+});
+
 // Only the fields the profile shows; fields the API adds later are ignored.
 export const customerProfileSchema = z.object({
   customer: customerSummarySchema.extend({ segment: z.string() }),
@@ -64,6 +70,10 @@ export const customerProfileSchema = z.object({
     })
     .nullable()
     .optional(),
+  // S3-13: the last on-demand read of this customer from the ERP, and the
+  // time of the data in the profile; absent from an older API.
+  refreshedAt: z.iso.datetime({ offset: true }).nullable().optional(),
+  dataAsOf: z.iso.datetime({ offset: true }).optional(),
 });
 
 export type CustomerSummary = z.infer<typeof customerSummarySchema>;

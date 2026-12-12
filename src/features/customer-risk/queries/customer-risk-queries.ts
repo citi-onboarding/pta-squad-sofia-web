@@ -28,3 +28,11 @@ export function filterCustomersAtRisk(
       (!needsContact || item.needsContact),
   );
 }
+
+// The API already ranks by priority (HIGH first); this keeps that order.
+export function topHighRisk(
+  items: readonly CustomerAtRisk[],
+  limit: number,
+): CustomerAtRisk[] {
+  return items.filter((item) => item.band === "HIGH").slice(0, limit);
+}

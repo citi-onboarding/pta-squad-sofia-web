@@ -4,6 +4,19 @@ export const ORDERS_URL = `${API_URL}/api/v1/orders`;
 
 export const SENT_ID = "0b6c3a52-7f0e-4d8a-9c1e-5a2b3c4d5e61";
 export const DRAFT_ID = "1c7d4b63-8a1f-4e9b-8d2f-6b3c4d5e6f72";
+export const OTHER_ID = "2d8e5c74-9b2a-4fa0-8e3a-7c4d5e6f7a83";
+
+// S3-15: every order carries its owner. Fictional people.
+export const PATRICIA_ID = "3e9f6d85-0c3b-4ab1-9f4b-8d5e6f7a8b94";
+export const RUI_ID = "4fa07e96-1d4c-4bc2-8a5c-9e6f7a8b9ca5";
+export const patricia = { id: PATRICIA_ID, name: "Patrícia Lima" };
+export const rui = { id: RUI_ID, name: "Rui Barros" };
+export const MANAGER_ID = "5ab18fa7-2e5d-4cd3-9b6d-af7a8b9cadb6";
+export const FINANCE_ID = "6bc29ab8-3f6e-4de4-8c7e-b08b9cadbec7";
+
+export const asPatricia = { userId: PATRICIA_ID, role: "SELLER" };
+export const asManager = { userId: MANAGER_ID, role: "SALES_MANAGER" };
+export const asFinance = { userId: FINANCE_ID, role: "FINANCE" };
 
 export const sentToMaracatu = {
   id: SENT_ID,
@@ -13,6 +26,7 @@ export const sentToMaracatu = {
   totalCents: 1_800_000,
   status: "SENT_TO_ERP",
   erpOrderNumber: 70_412,
+  seller: patricia,
 };
 
 export const draftForSurubim = {
@@ -22,6 +36,18 @@ export const draftForSurubim = {
   totalCents: 430_000,
   status: "DRAFT",
   erpOrderNumber: null,
+  seller: patricia,
+};
+
+// A draft of another seller, seen by the manager.
+export const draftOfRui = {
+  id: OTHER_ID,
+  customer: { code: "C0003", legalName: "Armazém Caruaru Ltda" },
+  createdAt: "2026-12-02T13:00:00.000Z",
+  totalCents: 120_000,
+  status: "DRAFT",
+  erpOrderNumber: null,
+  seller: rui,
 };
 
 export function orderPage(
@@ -36,6 +62,7 @@ export const sentDetail = {
   id: SENT_ID,
   status: "INVOICED",
   contentVersion: 3,
+  seller: patricia,
   customer: {
     code: "C0001",
     legalName: "Construtora Maracatu Ltda",
@@ -117,6 +144,7 @@ export const draftDetail = {
   id: DRAFT_ID,
   status: "DRAFT",
   contentVersion: 1,
+  seller: patricia,
   customer: {
     code: "C0002",
     legalName: "Comercial Surubim Ltda",

@@ -40,7 +40,7 @@ test.describe("sign in", () => {
   test("takes the seller to the seller's home", async ({ page }) => {
     await open(page, "SELLER");
 
-    await expect(heading(page, "Portal de pedidos")).toBeVisible();
+    await expect(heading(page, "Início")).toBeVisible();
     await expect(page.getByRole("main").getByText("Vendedor")).toBeVisible();
     await expect(page).toHaveURL(/\/$/);
   });
@@ -61,7 +61,7 @@ test.describe("sign in", () => {
     await page.goto(`${baseURL}//example.com`);
     await signIn(page, "SELLER");
 
-    await expect(heading(page, "Portal de pedidos")).toBeVisible();
+    await expect(heading(page, "Início")).toBeVisible();
     expect(new URL(page.url()).origin).toBe(baseURL);
   });
 
@@ -131,7 +131,9 @@ test.describe("sign in", () => {
     await page.keyboard.type(PASSWORD);
     await page.keyboard.press("Enter");
 
-    await expect(heading(page, "Portal de pedidos")).toBeVisible();
+    // S3-12: finance opens on its approval queue.
+    await expect(heading(page, "Aprovações")).toBeVisible();
+    await expect(page).toHaveURL(/\/aprovacoes$/);
   });
 
   test("has no automatically detectable violations", async ({ page }) => {
@@ -171,10 +173,14 @@ test.describe("session", () => {
   test("sends the access token on the calls of the pages", async ({ page }) => {
     const api = await open(page, "SELLER");
 
-    await expect(page.getByText("API online")).toBeVisible();
-    expect(api.of("/health/live").at(-1)?.authorization).toBe(
-      "Bearer access-1",
-    );
+    // S3-12: the seller's home asks for the customers at risk; the simulated
+    // API has no answer for them here, so the call is recorded as unexpected.
+    const risk = () => api.of("/api/v1/risk/customers");
+    await expect.poll(() => risk().length).toBeGreaterThan(0);
+    await expect
+      .poll(() => api.of("/api/v1/erp-sync/status").length)
+      .toBeGreaterThan(0);
+    expect(risk().at(-1)?.authorization).toBe("Bearer access-1");
     expect(api.of("/api/v1/erp-sync/status").at(-1)?.authorization).toBe(
       "Bearer access-1",
     );
@@ -183,7 +189,9 @@ test.describe("session", () => {
   test("never renews by a timer", async ({ page }) => {
     await page.clock.install();
     const api = await open(page, "SELLER");
-    await expect(page.getByText("API online")).toBeVisible();
+    await expect
+      .poll(() => api.of("/api/v1/erp-sync/status").length)
+      .toBeGreaterThan(0);
 
     await page.clock.runFor("20:00");
 
@@ -237,7 +245,7 @@ test.describe("session", () => {
     api.refresh = "session";
     await page.getByRole("button", { name: "Tentar de novo" }).click();
 
-    await expect(heading(page, "Portal de pedidos")).toBeVisible();
+    await expect(heading(page, "Início")).toBeVisible();
   });
 
   test("asks a new tab to sign in", async ({ page, context }) => {
@@ -264,7 +272,7 @@ test.describe("access by role", () => {
       await page
         .getByRole("link", { name: "Voltar para a tela inicial" })
         .click();
-      await expect(heading(page, "Portal de pedidos")).toBeVisible();
+      await expect(heading(page, "Início")).toBeVisible();
     });
   }
 
@@ -283,7 +291,8 @@ test.describe("access by role", () => {
   // are ready: Clientes for the three roles that use them, "Novo pedido",
   // "Meus pedidos", "Clientes em risco", and "Triagem" for sellers and sales
   // managers, "Painel", "Clientes em atraso", and "Contratos" for sales
-  // managers only, "Aprovações" for finance, "Carga do histórico" and "Sincronização com o ERP"
+  // managers only, "Aprovações" for finance, "Pedidos" (every seller, S3-15)
+  // for sales managers and finance, "Carga do histórico" and "Sincronização com o ERP"
   // for ADMIN.
   const MENU_OF_TODAY: Record<Role, string[]> = {
     SELLER: [
@@ -297,7 +306,7 @@ test.describe("access by role", () => {
     SALES_MANAGER: [
       "Novo pedido",
       "Clientes",
-      "Meus pedidos",
+      "Pedidos",
       "Painel",
       "Clientes em atraso",
       "Clientes em risco",
@@ -305,7 +314,15 @@ test.describe("access by role", () => {
       "Triagem",
       "Trocar senha",
     ],
-    FINANCE: ["Clientes", "Aprovações", "Trocar senha"],
+    // S3-15 and S3-17: finance reads every order, the dashboard and the overdue customers.
+    FINANCE: [
+      "Clientes",
+      "Pedidos",
+      "Aprovações",
+      "Painel",
+      "Clientes em atraso",
+      "Trocar senha",
+    ],
     // S3-09 and S3-10: Início, Usuários, the two S3-09 screens, Auditoria.
     ADMIN: [
       "Início",
@@ -413,9 +430,13 @@ test.describe("sign out", () => {
     page,
   }) => {
     const api = await open(page, "FINANCE");
-    // A page of the portal before the one where the person signs out.
-    await page.getByRole("link", { name: "Aprovações" }).first().click();
-    await expect(page).toHaveURL(/\/aprovacoes$/);
+    // A page of the portal before the one where the person signs out. Finance
+    // already lands on /aprovacoes (S3-12), so it goes to another page.
+    await page
+      .getByRole("link", { name: "Clientes", exact: true })
+      .first()
+      .click();
+    await expect(page).toHaveURL(/\/clientes$/);
 
     await page.getByRole("button", { name: "Sair" }).click();
 

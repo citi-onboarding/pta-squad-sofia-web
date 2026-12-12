@@ -5,6 +5,7 @@ import type { Page } from "@playwright/test";
 import { simulateCustomers } from "./support/simulated-customers";
 import { PASSWORD, PEOPLE, simulateApi } from "./support/simulated-api";
 import {
+  CARLOS,
   DRAFT_ID,
   FERNANDA_ID,
   SENT_ID,
@@ -170,9 +171,11 @@ async function expectPageFree(page: Page) {
   expect(blocked).toEqual([]);
 }
 
-const title = (page: Page) =>
-  page.getByRole("heading", { level: 1, name: "Meus pedidos" });
-const list = (page: Page) => page.getByRole("table", { name: "Meus pedidos" });
+const title = (page: Page, name = "Meus pedidos") =>
+  page.getByRole("heading", { level: 1, name, exact: true });
+// "Pedidos" for the manager and finance on every seller (S3-15).
+const list = (page: Page) =>
+  page.getByRole("table", { name: /^(Meus pedidos|Pedidos)$/ });
 const rows = (page: Page) => list(page).locator("tbody tr");
 const rowOf = (page: Page, text: string) =>
   rows(page).filter({ hasText: text });
@@ -298,42 +301,23 @@ test.describe("my orders", () => {
     await expect(notFound).not.toContainText("Frevo");
   });
 
-  test("Só os meus: after Patrícia signs out, Fernanda never sees her orders", async ({
+  test("Só os meus: after Fernanda signs out, Patrícia never sees the other sellers' orders", async ({
     page,
   }) => {
-    await openAs(page, "SELLER", "/pedidos");
-    await expect(rows(page)).toHaveCount(4);
+    await openAs(page, "SALES_MANAGER", "/pedidos");
+    await expect(rowOf(page, CARLOS.name)).toBeVisible();
 
     // Within the same page, so only the sign-out may clear what was kept.
     await page.getByRole("button", { name: "Sair" }).first().click();
-    await signIn(page, "SALES_MANAGER");
+    await signIn(page, "SELLER");
     await page
       .getByRole("navigation", { name: "Menu" })
       .getByRole("link", { name: "Meus pedidos" })
       .click();
 
     await expect(title(page)).toBeVisible();
-    await expect(rowOf(page, "Elétrica Frevo")).toBeVisible();
-    await expect(rows(page)).toHaveCount(1);
-    await expect(list(page)).not.toContainText("Maracatu");
-  });
-
-  test("Financeiro: the screen is not available, and not in the menu", async ({
-    page,
-  }) => {
-    await openAs(page, "FINANCE", "/pedidos");
-
-    await expect(
-      page.getByRole("heading", {
-        level: 1,
-        name: "Você não tem acesso a esta página",
-      }),
-    ).toBeVisible();
-    await expect(
-      page
-        .getByRole("navigation", { name: "Menu" })
-        .getByRole("link", { name: "Meus pedidos" }),
-    ).toHaveCount(0);
+    await expect(rows(page)).toHaveCount(4);
+    await expect(list(page)).not.toContainText("Frevo");
   });
 
   test("Vazio: with no order, the card's message and the way to a customer", async ({
@@ -632,4 +616,178 @@ test.describe("my orders", () => {
     ).toBeVisible();
     await expectNoViolations(page);
   });
+});
+
+// S3-15 (spec: orders): the manager and finance see every seller's orders,
+// read only; the seller keeps only theirs; the administrator has no access.
+test.describe("orders of every seller", () => {
+  const menu = (page: Page) => page.getByRole("navigation", { name: "Menu" });
+  const NO_ACCESS = "Você não tem acesso a esta página";
+
+  test("Vendedor: only their orders, with no view, seller filter, or seller column", async ({
+    page,
+  }) => {
+    const myOrders = await openAs(page, "SELLER", "/pedidos");
+
+    await expect(title(page)).toBeVisible();
+    await expect(rows(page)).toHaveCount(4);
+    await expect(list(page)).not.toContainText(CARLOS.name);
+    await expect(page.getByRole("group", { name: "Visão" })).toHaveCount(0);
+    await expect(page.getByLabel("Vendedor", { exact: true })).toHaveCount(0);
+    await expect(
+      list(page).getByRole("columnheader", { name: "Vendedor" }),
+    ).toHaveCount(0);
+    expect(myOrders.lists.at(-1)?.has("scope")).toBe(false);
+    expect(myOrders.sellerLists).toBe(0);
+  });
+
+  test("Gerente: every seller by default, filtered by seller and period in the address", async ({
+    page,
+  }) => {
+    const myOrders = await openAs(page, "SALES_MANAGER", "/pedidos");
+
+    await expect(title(page, "Pedidos")).toBeVisible();
+    await expect(
+      menu(page).getByRole("link", { name: "Pedidos" }),
+    ).toBeVisible();
+    await expect(rows(page)).toHaveCount(6);
+    await expect(
+      list(page).getByRole("columnheader", { name: "Vendedor" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Todos os vendedores" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(myOrders.lists.at(-1)?.get("scope")).toBe("all");
+
+    await page
+      .getByLabel("Vendedor", { exact: true })
+      .selectOption({ label: CARLOS.name });
+    await expect(page).toHaveURL(
+      new RegExp(`/pedidos\\?vendedor=${CARLOS.id}$`),
+    );
+    await expect(rows(page)).toHaveCount(1);
+    await expect(rows(page)).toContainText("70300");
+
+    await page
+      .getByLabel("Vendedor", { exact: true })
+      .selectOption({ label: "Todos os vendedores" });
+    await page.getByLabel("De", { exact: true }).fill("2026-12-01");
+    await page.getByLabel("Até", { exact: true }).fill("2026-12-02");
+    await expect(page).toHaveURL(/\/pedidos\?de=2026-12-01&ate=2026-12-02$/);
+    await expect(rows(page)).toHaveCount(3);
+    expect(myOrders.lists.at(-1)?.get("from")).toBe("2026-12-01");
+    expect(myOrders.lists.at(-1)?.get("to")).toBe("2026-12-02");
+
+    await page.reload();
+    await expect(page.getByLabel("De", { exact: true })).toHaveValue(
+      "2026-12-01",
+    );
+    await expect(rows(page)).toHaveCount(3);
+
+    await page.getByRole("button", { name: "Os meus" }).click();
+    await expect(page).toHaveURL(/\/pedidos\?visao=meus$/);
+    await expect(rows(page)).toHaveCount(1);
+    await expect(rows(page)).toContainText("Elétrica Frevo");
+    await expect(
+      list(page).getByRole("columnheader", { name: "Vendedor" }),
+    ).toHaveCount(0);
+  });
+
+  test("Gerente: another seller's order opens read only, and its edit address points back", async ({
+    page,
+  }) => {
+    await openAs(page, "SALES_MANAGER", "/pedidos");
+
+    await expect(
+      rowOf(page, "Comercial Surubim").getByRole("button", {
+        name: "Continuar",
+      }),
+    ).toHaveCount(0);
+    await rowOf(page, "Comercial Surubim")
+      .getByRole("button", { name: /Comercial Surubim/ })
+      .click();
+    const detail = panel(page, "Comercial Surubim Ltda");
+    await expect(detail).toContainText(PEOPLE.SELLER.name);
+    await expect(detail).toContainText("Somente leitura");
+    await expect(
+      detail.getByRole("link", { name: "Abrir pedido" }),
+    ).toHaveCount(0);
+
+    await page.goto(`/pedidos/${DRAFT_ID}/editar`);
+    await expect(title(page, "Pedido de outro vendedor")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Cancelar rascunho" }),
+    ).toHaveCount(0);
+    await page.getByRole("link", { name: "Ver o pedido" }).click();
+    await expect(page).toHaveURL(new RegExp(`/pedidos/${DRAFT_ID}$`));
+    await expect(panel(page, "Comercial Surubim Ltda")).toBeVisible();
+  });
+
+  test("Financeiro: Pedidos in the menu, every seller read only, and no new or edited order", async ({
+    page,
+  }) => {
+    await openAs(page, "FINANCE", "/pedidos");
+
+    await expect(title(page, "Pedidos")).toBeVisible();
+    await expect(menu(page).getByRole("link")).toHaveText([
+      "Clientes",
+      "Pedidos",
+      "Aprovações",
+    ]);
+    await expect(page.getByRole("link", { name: "Novo pedido" })).toHaveCount(
+      0,
+    );
+    await expect(rows(page)).toHaveCount(6);
+    await expect(page.getByRole("button", { name: "Os meus" })).toHaveCount(0);
+    await expect(
+      list(page).getByRole("button", { name: "Continuar" }),
+    ).toHaveCount(0);
+
+    await rowOf(page, "70412")
+      .getByRole("button", { name: /Construtora Maracatu/ })
+      .click();
+    const detail = panel(page, "Construtora Maracatu Ltda");
+    await expect(detail).toContainText(PEOPLE.SELLER.name);
+    await expect(detail).toContainText("Somente leitura");
+
+    for (const path of ["/pedidos/novo", `/pedidos/${SENT_ID}/editar`]) {
+      await page.goto(path);
+      await expect(title(page, NO_ACCESS)).toBeVisible();
+    }
+  });
+
+  test("Administrador: no orders screen and no orders item", async ({
+    page,
+  }) => {
+    await openAs(page, "ADMIN", "/pedidos");
+
+    await expect(title(page, NO_ACCESS)).toBeVisible();
+    await expect(
+      menu(page).getByRole("link", { name: /pedidos/i }),
+    ).toHaveCount(0);
+    await page.goto(`/pedidos/${SENT_ID}`);
+    await expect(title(page, NO_ACCESS)).toBeVisible();
+  });
+
+  for (const role of ["SALES_MANAGER", "FINANCE"] as const) {
+    test(`${role} at 390 px: axe finds nothing and nothing scrolls sideways, with the panel closed and open`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(PHONE);
+      await openAs(page, role, "/pedidos");
+      await expect(rows(page)).toHaveCount(6);
+      await expect(page.getByLabel("Vendedor", { exact: true })).toBeEnabled();
+      await expectNothingScrollsSideways(page);
+      await expectNoViolations(page);
+
+      await rowOf(page, "70300")
+        .getByRole("button", { name: /Elétrica Frevo/ })
+        .click();
+      await expect(panel(page, "Elétrica Frevo Ltda")).toContainText(
+        CARLOS.name,
+      );
+      await expectNothingScrollsSideways(page);
+      await expectNoViolations(page);
+    });
+  }
 });

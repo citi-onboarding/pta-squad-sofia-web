@@ -64,6 +64,55 @@ const profileTitle = (page: Page) =>
   page.getByRole("heading", { level: 1, name: "Construtora Maracatu Ltda" });
 
 test.describe("customers", () => {
+  test("opens listing the customers, with no violations and no sideways scroll at 390 px", async ({
+    page,
+  }) => {
+    const customers = await openAs(page, "SELLER", "/clientes");
+
+    await expect(page.getByText("Sua carteira tem 2 clientes.")).toBeVisible();
+    const rows = page.getByRole("main").getByRole("listitem");
+    await expect(rows).toHaveCount(2);
+    await expect(rows.first()).toContainText("Construtora Maracatu Ltda");
+    await expect(rows.first()).toContainText("C0001 · Recife/PE");
+    await expect(rows.first().getByText("Ativo")).toHaveCount(0);
+    await expect(rows.nth(1).getByText("Bloqueado")).toBeVisible();
+    await expect(page.getByText(/disponível/i)).toHaveCount(0);
+    await expectNoViolations(page);
+    expect(customers.searches).toEqual([]);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expectNoHorizontalScroll(page);
+    await expectNoViolations(page);
+
+    await page
+      .getByRole("button", { name: /Construtora Maracatu Ltda/ })
+      .click();
+    await expect(profileTitle(page)).toBeVisible();
+    await expect(page).toHaveURL(/\/clientes\/C0001$/);
+  });
+
+  test("the search replaces the list while typed, and clearing brings it back", async ({
+    page,
+  }) => {
+    await openAs(page, "SELLER", "/clientes");
+    await expect(page.getByText("Sua carteira tem 2 clientes.")).toBeVisible();
+
+    await searchField(page).fill("mara");
+    await expect(maracatuOption(page)).toBeVisible();
+    await expect(page.getByText("Sua carteira tem 2 clientes.")).toBeHidden();
+
+    await searchField(page).fill("");
+    await expect(page.getByText("Sua carteira tem 2 clientes.")).toBeVisible();
+  });
+
+  test("a manager sees the subtitle of every portfolio", async ({ page }) => {
+    await openAs(page, "SALES_MANAGER", "/clientes");
+
+    await expect(
+      page.getByText("Todos os clientes, de todas as carteiras (2)."),
+    ).toBeVisible();
+  });
+
   test("search and profile have no automatically detectable accessibility violations", async ({
     page,
   }) => {
@@ -134,6 +183,24 @@ test.describe("customers", () => {
     await expect(
       page.getByRole("main").getByText("Atualizado em 01/12/2026, 07:50"),
     ).toBeVisible();
+  });
+
+  test("refreshes the customer now, with the new time, accessible", async ({
+    page,
+  }) => {
+    const customers = await openAs(page, "SELLER", "/clientes/C0001");
+    await expect(profileTitle(page)).toBeVisible();
+
+    await page.getByRole("button", { name: "Atualizar agora" }).click();
+
+    await expect(
+      page
+        .getByRole("main")
+        .getByText("Cliente atualizado em 11/12/2026, 14:25"),
+    ).toBeVisible();
+    await expect(page.getByText("R$ 23.200,00")).toBeVisible();
+    expect(customers.refreshes).toBe(1);
+    await expectNoViolations(page);
   });
 
   test("answers the search in less than 2 seconds, with one call per pause", async ({

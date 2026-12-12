@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,9 +9,15 @@ import { createQueryClient } from "@/shared/lib/query/create-query-client";
 
 import {
   draftDetail,
+  draftOfRui,
+  OTHER_ID,
+  patricia,
+  rui,
   sentDetail,
 } from "@/features/my-orders/__tests__/my-orders-fixtures";
+import type { SessionUser } from "@/features/auth/types/session";
 
+import { SessionUserContext } from "../session-user";
 import { MyOrdersPage } from "./my-orders-page";
 
 // Spec: my-orders — "Listing one's own orders" and "Filtering and paging one's
@@ -30,6 +36,7 @@ const SENT = {
   totalCents: 1_800_000,
   status: "SENT_TO_ERP",
   erpOrderNumber: 70_412,
+  seller: patricia,
 };
 const DRAFT = {
   id: DRAFT_ID,
@@ -38,6 +45,27 @@ const DRAFT = {
   totalCents: 430_000,
   status: "DRAFT",
   erpOrderNumber: null,
+  seller: patricia,
+};
+
+// S3-15: who is signed in. Fictional people.
+const SELLER: SessionUser = {
+  id: patricia.id,
+  name: patricia.name,
+  email: "patricia@distrilux.test",
+  role: "SELLER",
+};
+const MANAGER: SessionUser = {
+  id: "5ab18fa7-2e5d-4cd3-9b6d-af7a8b9cadb6",
+  name: "Gerente Comercial",
+  email: "gerente@distrilux.test",
+  role: "SALES_MANAGER",
+};
+const FINANCE: SessionUser = {
+  id: "6bc29ab8-3f6e-4de4-8c7e-b08b9cadbec7",
+  name: "Financeiro",
+  email: "financeiro@distrilux.test",
+  role: "FINANCE",
 };
 
 const DETAILS: Record<string, unknown> = {
@@ -55,6 +83,7 @@ function page(items: unknown[], { page = 1, total = items.length } = {}) {
 function open(
   address = "/pedidos",
   answer: ListAnswer = () => page([SENT, DRAFT]),
+  signedIn: SessionUser = SELLER,
 ) {
   const requests: URLSearchParams[] = [];
   let respond = answer;
@@ -62,6 +91,9 @@ function open(
     const url = new URL(input instanceof Request ? input.url : String(input));
     if (url.pathname === "/api/v1/erp-sync/status") {
       return Response.json({ lastSuccessfulSyncAt: SYNCED_AT });
+    }
+    if (url.pathname === "/api/v1/orders/sellers") {
+      return Response.json({ sellers: [patricia, rui] });
     }
     if (url.pathname === "/api/v1/orders") {
       requests.push(url.searchParams);
@@ -90,9 +122,11 @@ function open(
     advanceTimers: (ms) => vi.advanceTimersByTime(ms),
   });
   render(
-    <QueryClientProvider client={createQueryClient()}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
+    <SessionUserContext.Provider value={signedIn}>
+      <QueryClientProvider client={createQueryClient()}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </SessionUserContext.Provider>,
   );
 
   return {
@@ -109,7 +143,7 @@ function open(
   };
 }
 
-const table = () => screen.findByRole("table", { name: "Meus pedidos" });
+const table = () => screen.findByRole("table", { name: /pedidos/i });
 const bodyRows = async () =>
   within(await table())
     .getAllByRole("row")
@@ -482,6 +516,184 @@ describe("MyOrdersPage", () => {
       open(`/pedidos/${CARLOS_ORDER}`);
 
       expect(await dialog("Pedido não encontrado")).toBeInTheDocument();
+    });
+  });
+
+  // S3-15 (spec: orders — "All-sellers view for the manager and finance",
+  // "Seller and period filters", "Another seller's order is read only").
+  describe("all sellers", () => {
+    const everyone = () => page([SENT, draftOfRui]);
+
+    it.each([
+      ["the manager", MANAGER],
+      ["finance", FINANCE],
+    ])(
+      "%s opens on every seller, with the seller of each order",
+      async (_, user) => {
+        const { lastRequest } = open("/pedidos", everyone, user);
+
+        expect(
+          await screen.findByRole("heading", { level: 1, name: "Pedidos" }),
+        ).toBeInTheDocument();
+        expect(
+          within(await table()).getByRole("columnheader", { name: "Vendedor" }),
+        ).toBeInTheDocument();
+        expect(lastRequest()).toMatchObject({ scope: "all" });
+        const [, other] = await bodyRows();
+        expect(other).toHaveTextContent("Rui Barros");
+      },
+    );
+
+    it("the manager switches between every seller and their own", async () => {
+      open("/pedidos", everyone, MANAGER);
+
+      expect(
+        await screen.findByRole("button", { name: "Todos os vendedores" }),
+      ).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByRole("button", { name: "Os meus" })).toHaveAttribute(
+        "aria-pressed",
+        "false",
+      );
+    });
+
+    // Finance creates no order: "Os meus" would always be empty.
+    it("finance has no view switch, only every seller", async () => {
+      open("/pedidos", everyone, FINANCE);
+
+      await bodyRows();
+      expect(
+        screen.queryByRole("button", { name: "Os meus" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("combobox", { name: "Vendedor" }),
+      ).toBeInTheDocument();
+    });
+
+    it("the seller sees no view, no seller filter, and no seller column", async () => {
+      const { lastRequest } = open();
+
+      await bodyRows();
+      expect(
+        screen.queryByRole("group", { name: "Visão" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("combobox", { name: "Vendedor" }),
+      ).not.toBeInTheDocument();
+      expect(
+        within(await table()).queryByRole("columnheader", { name: "Vendedor" }),
+      ).not.toBeInTheDocument();
+      expect(lastRequest()).not.toHaveProperty("scope");
+    });
+
+    it("keeps the chosen seller in the address and asks from page 1", async () => {
+      const { user, at, lastRequest } = open(
+        "/pedidos?pagina=2",
+        everyone,
+        MANAGER,
+      );
+      const seller = await screen.findByRole("combobox", { name: "Vendedor" });
+      await vi.waitFor(() =>
+        expect(
+          within(seller).getByRole("option", { name: "Rui Barros" }),
+        ).toBeInTheDocument(),
+      );
+
+      await user.selectOptions(seller, rui.id);
+
+      await vi.waitFor(() => expect(at()).toBe(`/pedidos?vendedor=${rui.id}`));
+      await vi.waitFor(() =>
+        expect(lastRequest()).toMatchObject({
+          scope: "all",
+          sellerId: rui.id,
+          page: "1",
+        }),
+      );
+    });
+
+    it("keeps the period in the address", async () => {
+      const { at, lastRequest } = open(
+        "/pedidos?de=2026-12-01&ate=2026-12-02",
+        everyone,
+        MANAGER,
+      );
+
+      expect(await screen.findByLabelText("De")).toHaveValue("2026-12-01");
+      expect(screen.getByLabelText("Até")).toHaveValue("2026-12-02");
+      await vi.waitFor(() =>
+        expect(lastRequest()).toMatchObject({
+          scope: "all",
+          from: "2026-12-01",
+          to: "2026-12-02",
+        }),
+      );
+      expect(at()).toBe("/pedidos?de=2026-12-01&ate=2026-12-02");
+    });
+
+    it("ignores a seller or a day the API would refuse", async () => {
+      const { lastRequest } = open(
+        "/pedidos?vendedor=abc&de=2026-13-40&ate=ontem",
+        everyone,
+        MANAGER,
+      );
+
+      await bodyRows();
+      const sent = lastRequest();
+      expect(sent).not.toHaveProperty("sellerId");
+      expect(sent).not.toHaveProperty("from");
+      expect(sent).not.toHaveProperty("to");
+    });
+
+    it("changes the period from page 1", async () => {
+      const { at } = open("/pedidos?pagina=3", everyone, MANAGER);
+      const from = await screen.findByLabelText("De");
+
+      fireEvent.change(from, { target: { value: "2026-12-01" } });
+
+      await vi.waitFor(() => expect(at()).toBe("/pedidos?de=2026-12-01"));
+    });
+
+    it("Os meus: the manager's own orders, without the seller column", async () => {
+      const { user, at, lastRequest } = open("/pedidos", everyone, MANAGER);
+
+      await user.click(await screen.findByRole("button", { name: "Os meus" }));
+
+      await vi.waitFor(() => expect(at()).toBe("/pedidos?visao=meus"));
+      await vi.waitFor(() =>
+        expect(lastRequest()).toMatchObject({ scope: "mine" }),
+      );
+      expect(
+        within(await table()).queryByRole("columnheader", { name: "Vendedor" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("offers no Continuar on another seller's draft", async () => {
+      open("/pedidos", everyone, MANAGER);
+      const [, other] = await bodyRows();
+
+      expect(other).toHaveTextContent("Rascunho");
+      expect(
+        within(other!).queryAllByRole("button", { name: "Continuar" }),
+      ).toHaveLength(0);
+    });
+
+    it("opens another seller's order read only, with its seller", async () => {
+      open(`/pedidos/${SENT_ID}`, everyone, FINANCE);
+
+      const panel = await screen.findByRole("dialog", {
+        name: "Construtora Maracatu Ltda",
+      });
+      expect(panel).toHaveTextContent(patricia.name);
+      expect(
+        within(panel).queryByRole("link", { name: /editar|continuar/i }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("leaves the detail address of an unknown order as not found", async () => {
+      open(`/pedidos/${OTHER_ID}`, everyone, MANAGER);
+
+      expect(
+        await screen.findByRole("dialog", { name: "Pedido não encontrado" }),
+      ).toBeInTheDocument();
     });
   });
 });

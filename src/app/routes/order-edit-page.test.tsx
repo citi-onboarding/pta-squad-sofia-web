@@ -10,10 +10,21 @@ import { createQueryClient } from "@/shared/lib/query/create-query-client";
 import { server } from "@/shared/testing/msw/server";
 import { ToastProvider } from "@/shared/ui/toast";
 
+import type { SessionUser } from "@/features/auth/types/session";
+
+import { SessionUserContext } from "../session-user";
 import { OrderEditPage } from "./order-edit-page";
 
 // Spec: orders — "Send area and screen rules" and "Cancelling a draft".
 const API_URL = "http://localhost:3001";
+// Fictional people: the seller who created the order and the manager.
+const SELLER_ID = "3e9f6d85-0c3b-4ab1-9f4b-8d5e6f7a8b94";
+const seller: SessionUser = {
+  id: SELLER_ID,
+  name: "Patrícia Lima",
+  email: "patricia@distrilux.test",
+  role: "SELLER",
+};
 const ORDER_ID = "6f1c2b9e-0d4a-4c7e-9f3b-2a8d5e7c1b40";
 
 const DRAFT = {
@@ -30,11 +41,22 @@ const DRAFT = {
   availableCents: 2_200_000,
 };
 
-function open(id = ORDER_ID) {
+const MANAGER: SessionUser = {
+  id: "5ab18fa7-2e5d-4cd3-9b6d-af7a8b9cadb6",
+  name: "Gerente Comercial",
+  email: "gerente@distrilux.test",
+  role: "SALES_MANAGER",
+};
+
+function open(
+  id = ORDER_ID,
+  signedIn: SessionUser = seller,
+  order: object = DRAFT,
+) {
   server.use(
     http.get(`${API_URL}/api/v1/orders/:id`, ({ params }) =>
       params.id === ORDER_ID
-        ? HttpResponse.json(DRAFT)
+        ? HttpResponse.json(order)
         : HttpResponse.json(
             { status: 404, code: "order_not_found" },
             { status: 404 },
@@ -48,6 +70,7 @@ function open(id = ORDER_ID) {
     [
       { path: "/clientes", element: <p>Busca</p> },
       { path: "/clientes/:code", element: <p>Ficha do cliente</p> },
+      { path: "/pedidos/:id", element: <p>Detalhe do pedido</p> },
       {
         path: "/pedidos/:id/editar",
         element: (
@@ -58,11 +81,13 @@ function open(id = ORDER_ID) {
     { initialEntries: ["/clientes", `/pedidos/${id}/editar`], initialIndex: 1 },
   );
   render(
-    <QueryClientProvider client={createQueryClient()}>
-      <ToastProvider>
-        <RouterProvider router={router} />
-      </ToastProvider>
-    </QueryClientProvider>,
+    <SessionUserContext.Provider value={signedIn}>
+      <QueryClientProvider client={createQueryClient()}>
+        <ToastProvider>
+          <RouterProvider router={router} />
+        </ToastProvider>
+      </QueryClientProvider>
+    </SessionUserContext.Provider>,
   );
   return router;
 }
@@ -112,5 +137,47 @@ describe("OrderEditPage", () => {
     // The cancelled draft does not stay in the history.
     await router.navigate(-1);
     expect(await screen.findByText("Busca")).toBeInTheDocument();
+  });
+
+  // S3-15 (spec: orders — "Another seller's order is read only").
+  describe("another seller's order", () => {
+    const OWNED = {
+      ...DRAFT,
+      seller: { id: SELLER_ID, name: "Patrícia Lima" },
+    };
+
+    it("does not offer the editor to the manager, and points to the detail", async () => {
+      const router = open(ORDER_ID, MANAGER, OWNED);
+      const user = userEvent.setup();
+
+      expect(
+        await screen.findByRole("heading", {
+          level: 1,
+          name: "Pedido de outro vendedor",
+        }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Cancelar rascunho" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Enviar ao ERP" }),
+      ).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole("link", { name: "Ver o pedido" }));
+
+      expect(await screen.findByText("Detalhe do pedido")).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe(`/pedidos/${ORDER_ID}`);
+    });
+
+    it("offers the editor to the seller who created it", async () => {
+      open(ORDER_ID, seller, OWNED);
+
+      expect(
+        await screen.findByRole("button", { name: "Cancelar rascunho" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("heading", { name: "Pedido de outro vendedor" }),
+      ).not.toBeInTheDocument();
+    });
   });
 });

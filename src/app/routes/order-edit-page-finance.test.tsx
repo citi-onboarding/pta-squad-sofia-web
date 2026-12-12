@@ -10,10 +10,21 @@ import { createQueryClient } from "@/shared/lib/query/create-query-client";
 import { server } from "@/shared/testing/msw/server";
 import { ToastProvider } from "@/shared/ui/toast";
 
+import type { SessionUser } from "@/features/auth/types/session";
+
+import { SessionUserContext } from "../session-user";
 import { OrderEditPage } from "./order-edit-page";
 
 // Spec: finance-approval — "Actions and notice on the order page".
 const API_URL = "http://localhost:3001";
+// Fictional people: the seller who created the order and the manager.
+const SELLER_ID = "3e9f6d85-0c3b-4ab1-9f4b-8d5e6f7a8b94";
+const seller: SessionUser = {
+  id: SELLER_ID,
+  name: "Patrícia Lima",
+  email: "patricia@distrilux.test",
+  role: "SELLER",
+};
 const ORDER_ID = "6f1c2b9e-0d4a-4c7e-9f3b-2a8d5e7c1b40";
 const JUSTIFICATION = "Cliente pagou o título 4471 hoje, comprovante enviado";
 const REASON = "Cliente desistiu da compra";
@@ -84,11 +95,13 @@ function open(...served: Served[]) {
     { initialEntries: [`/pedidos/${ORDER_ID}/editar`] },
   );
   render(
-    <QueryClientProvider client={createQueryClient()}>
-      <ToastProvider>
-        <RouterProvider router={router} />
-      </ToastProvider>
-    </QueryClientProvider>,
+    <SessionUserContext.Provider value={seller}>
+      <QueryClientProvider client={createQueryClient()}>
+        <ToastProvider>
+          <RouterProvider router={router} />
+        </ToastProvider>
+      </QueryClientProvider>
+    </SessionUserContext.Provider>,
   );
   return { router, bodies, user: userEvent.setup() };
 }
