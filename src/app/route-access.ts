@@ -14,6 +14,8 @@ export const EVERY_ROLE: readonly UserRole[] = [
 
 const CUSTOMERS: readonly UserRole[] = ["SELLER", "SALES_MANAGER", "FINANCE"];
 const ORDERS: readonly UserRole[] = ["SELLER", "SALES_MANAGER"];
+// S3-15: finance reads every order, but creates and edits none.
+const ORDER_READERS: readonly UserRole[] = [...ORDERS, "FINANCE"];
 
 export type RouteAccess = {
   path: string;
@@ -26,13 +28,15 @@ export type RouteAccess = {
   // with one-line labels (S3-02a); the account menu offers it instead.
   // "account" is offered in the account area, not in the menu (S3-10).
   // tabLabel is a shorter label for the tab. menu.roles offers the item to
-  // some of the roles that may open the route.
+  // some of the roles that may open the route. labelOf names the item for
+  // some roles instead of label (S3-15).
   menu?: {
     label: string;
     as: "item" | "new-order" | "account";
     tab?: false;
     tabLabel?: string;
     roles?: readonly UserRole[];
+    labelOf?: Partial<Record<UserRole, string>>;
   };
 };
 
@@ -62,13 +66,18 @@ export const routeAccess: readonly RouteAccess[] = [
     ready: true,
     menu: { label: "Novo pedido", as: "new-order" },
   },
+  // S3-15: the manager and finance see every seller's orders there.
   {
     path: "/pedidos",
-    roles: ORDERS,
+    roles: ORDER_READERS,
     ready: true,
-    menu: { label: "Meus pedidos", as: "item" },
+    menu: {
+      label: "Meus pedidos",
+      as: "item",
+      labelOf: { SALES_MANAGER: "Pedidos", FINANCE: "Pedidos" },
+    },
   },
-  { path: "/pedidos/:id", roles: ORDERS, ready: true },
+  { path: "/pedidos/:id", roles: ORDER_READERS, ready: true },
   { path: "/pedidos/:id/editar", roles: ORDERS, ready: true },
   {
     path: "/aprovacoes",
@@ -164,7 +173,13 @@ function offered(
     roles.includes(role) &&
     (menu.roles?.includes(role) ?? true) &&
     (inTabs === undefined || (menu.tab !== false) === inTabs)
-      ? [{ path, label: (inTabs && menu.tabLabel) || menu.label }]
+      ? [
+          {
+            path,
+            label:
+              (inTabs && menu.tabLabel) || menu.labelOf?.[role] || menu.label,
+          },
+        ]
       : [],
   );
 }

@@ -25,8 +25,8 @@ const EXPECTED: [string, string[]][] = [
   ["/clientes", ["SELLER", "SALES_MANAGER", "FINANCE"]],
   ["/clientes/:code", ["SELLER", "SALES_MANAGER", "FINANCE"]],
   ["/pedidos/novo", ["SELLER", "SALES_MANAGER"]],
-  ["/pedidos", ["SELLER", "SALES_MANAGER"]],
-  ["/pedidos/:id", ["SELLER", "SALES_MANAGER"]],
+  ["/pedidos", ["SELLER", "SALES_MANAGER", "FINANCE"]],
+  ["/pedidos/:id", ["SELLER", "SALES_MANAGER", "FINANCE"]],
   ["/pedidos/:id/editar", ["SELLER", "SALES_MANAGER"]],
   ["/aprovacoes", ["FINANCE"]],
   ["/painel", ["SALES_MANAGER"]],
@@ -82,7 +82,7 @@ describe("menu", () => {
       "SALES_MANAGER",
       [
         { path: "/clientes", label: "Clientes" },
-        { path: "/pedidos", label: "Meus pedidos" },
+        { path: "/pedidos", label: "Pedidos" },
         { path: "/painel", label: "Painel" },
         { path: "/painel/atraso", label: "Clientes em atraso" },
         { path: "/clientes-em-risco", label: "Clientes em risco" },
@@ -94,6 +94,7 @@ describe("menu", () => {
       "FINANCE",
       [
         { path: "/clientes", label: "Clientes" },
+        { path: "/pedidos", label: "Pedidos" },
         { path: "/aprovacoes", label: "Aprovações" },
       ],
     ],
@@ -145,7 +146,7 @@ describe("menu", () => {
   // S3-04: the weekly dashboard and the overdue customers, manager only.
   const MANAGER_ITEMS = [
     { path: "/clientes", label: "Clientes" },
-    { path: "/pedidos", label: "Meus pedidos" },
+    { path: "/pedidos", label: "Pedidos" },
     { path: "/painel", label: "Painel" },
     { path: "/painel/atraso", label: "Clientes em atraso" },
     { path: "/clientes-em-risco", label: "Clientes em risco" },
@@ -159,6 +160,7 @@ describe("menu", () => {
       "FINANCE",
       [
         { path: "/clientes", label: "Clientes" },
+        { path: "/pedidos", label: "Pedidos" },
         { path: "/aprovacoes", label: "Aprovações" },
       ],
       null,
@@ -379,4 +381,49 @@ describe("administrator screens", () => {
       expect(menuFor(role).map(({ path }) => path)).not.toContain("/");
     },
   );
+});
+
+// S3-15: the manager and finance see every seller's orders on /pedidos; finance
+// reads them only (spec: orders — "Orders routes and menu by role").
+describe("orders by role", () => {
+  const rolesOf = (path: string) =>
+    [...(routeAccess.find((route) => route.path === path)?.roles ?? [])].sort();
+
+  it("opens the list and the detail to finance, read only", () => {
+    expect(rolesOf("/pedidos")).toContain("FINANCE");
+    expect(rolesOf("/pedidos/:id")).toContain("FINANCE");
+    expect(rolesOf("/pedidos/novo")).not.toContain("FINANCE");
+    expect(rolesOf("/pedidos/:id/editar")).not.toContain("FINANCE");
+  });
+
+  it.each(["/pedidos", "/pedidos/:id", "/pedidos/novo", "/pedidos/:id/editar"])(
+    "keeps the administrator out of %s",
+    (path) => {
+      expect(rolesOf(path)).not.toContain("ADMIN");
+    },
+  );
+
+  it.each([
+    ["SELLER", "Meus pedidos"],
+    ["SALES_MANAGER", "Pedidos"],
+    ["FINANCE", "Pedidos"],
+  ] as const)("calls the orders item of %s %s", (role, label) => {
+    expect(menuFor(role).find((item) => item.path === "/pedidos")).toEqual({
+      path: "/pedidos",
+      label,
+    });
+  });
+
+  it("offers no orders item to the administrator", () => {
+    expect(menuFor("ADMIN").map(({ path }) => path)).not.toContain("/pedidos");
+  });
+
+  it("offers finance Pedidos between Clientes and Aprovações, as a tab", () => {
+    expect(tabsFor("FINANCE").map(({ label }) => label)).toEqual([
+      "Clientes",
+      "Pedidos",
+      "Aprovações",
+    ]);
+    expect(newOrderFor("FINANCE")).toBeNull();
+  });
 });
