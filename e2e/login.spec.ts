@@ -305,7 +305,14 @@ test.describe("access by role", () => {
       "Triagem",
       "Trocar senha",
     ],
-    FINANCE: ["Clientes", "Aprovações", "Trocar senha"],
+    // S3-17: finance reads the dashboard and the overdue customers too.
+    FINANCE: [
+      "Clientes",
+      "Aprovações",
+      "Painel",
+      "Clientes em atraso",
+      "Trocar senha",
+    ],
     // S3-09 and S3-10: Início, Usuários, the two S3-09 screens, Auditoria.
     ADMIN: [
       "Início",

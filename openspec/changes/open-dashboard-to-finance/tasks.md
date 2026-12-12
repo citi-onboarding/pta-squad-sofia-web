@@ -20,7 +20,7 @@
 
 ## 4. Refactor
 
-- [ ] 4.1 Review names and comments, keeping every test green.
+- [x] 4.1 Review names and comments, keeping every test green.
 
 ## 5. Consolidation
 
