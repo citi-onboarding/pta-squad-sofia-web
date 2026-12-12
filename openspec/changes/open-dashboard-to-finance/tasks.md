@@ -24,7 +24,7 @@
 
 ## 5. Consolidation
 
-- [ ] 5.1 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`,
+- [x] 5.1 Run `pnpm format:check`, `pnpm verify`, `pnpm test:coverage`,
       `pnpm build`, and `pnpm test:e2e`.
-- [ ] 5.2 Run `pnpm spec:validate` and write
+- [x] 5.2 Run `pnpm spec:validate` and write
       `docs/changes/open-dashboard-to-finance.md`.
