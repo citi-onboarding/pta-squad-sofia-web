@@ -729,11 +729,14 @@ test.describe("orders of every seller", () => {
     await openAs(page, "FINANCE", "/pedidos");
 
     await expect(title(page, "Pedidos")).toBeVisible();
-    await expect(menu(page).getByRole("link")).toHaveText([
-      "Clientes",
-      "Pedidos",
-      "Aprovações",
-    ]);
+    // Other tasks (S3-17) add finance items to the same menu: check that
+    // Pedidos sits between Clientes and Aprovações, not the whole list.
+    await expect(
+      menu(page).getByRole("link", { name: "Pedidos", exact: true }),
+    ).toBeVisible();
+    const items = await menu(page).getByRole("link").allTextContents();
+    expect(items.indexOf("Pedidos")).toBeGreaterThan(items.indexOf("Clientes"));
+    expect(items.indexOf("Pedidos")).toBeLessThan(items.indexOf("Aprovações"));
     await expect(page.getByRole("link", { name: "Novo pedido" })).toHaveCount(
       0,
     );
