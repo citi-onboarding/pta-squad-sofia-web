@@ -733,6 +733,8 @@ test.describe("orders of every seller", () => {
       "Clientes",
       "Pedidos",
       "Aprovações",
+      "Painel",
+      "Clientes em atraso",
     ]);
     await expect(page.getByRole("link", { name: "Novo pedido" })).toHaveCount(
       0,
