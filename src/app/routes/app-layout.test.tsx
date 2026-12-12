@@ -119,7 +119,10 @@ describe("menu", () => {
         CHANGE_PASSWORD,
       ],
     ],
-    ["FINANCE", [CUSTOMERS, ALL_ORDERS, APPROVALS, CHANGE_PASSWORD]],
+    [
+      "FINANCE",
+      [CUSTOMERS, ALL_ORDERS, APPROVALS, DASHBOARD, OVERDUE, CHANGE_PASSWORD],
+    ],
     [
       "ADMIN",
       [HOME_ITEM, USERS, HISTORY_LOAD, ERP_SYNC, AUDIT, CHANGE_PASSWORD],
@@ -169,7 +172,7 @@ describe("menu", () => {
     ],
     [
       "FINANCE",
-      [CUSTOMERS, ALL_ORDERS, APPROVALS, CHANGE_PASSWORD],
+      [CUSTOMERS, ALL_ORDERS, APPROVALS, DASHBOARD, OVERDUE, CHANGE_PASSWORD],
       [CUSTOMERS, ALL_ORDERS, APPROVALS],
     ],
   ])(
@@ -409,7 +412,7 @@ describe("top strip", () => {
   it.each<[Role, string[][]]>([
     ["SELLER", [RISK, CHANGE_PASSWORD]],
     ["SALES_MANAGER", [DASHBOARD, OVERDUE, RISK, CHANGE_PASSWORD]],
-    ["FINANCE", [CHANGE_PASSWORD]],
+    ["FINANCE", [DASHBOARD, OVERDUE, CHANGE_PASSWORD]],
     ["ADMIN", [CHANGE_PASSWORD]],
   ])(
     "offers %s in the account the menu items outside the tab bar",

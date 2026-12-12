@@ -5,13 +5,17 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createQueryClient } from "@/shared/lib/query/create-query-client";
 import { server } from "@/shared/testing/msw/server";
 import { ToastProvider } from "@/shared/ui/toast";
 
 import { palmaresProposal as PALMARES_PROPOSAL } from "@/features/contracts/__tests__/proposal-fixtures";
+import {
+  currentWeek as DASHBOARD_CURRENT_WEEK,
+  overdueList as OVERDUE_LIST,
+} from "@/features/dashboard/__tests__/dashboard-fixtures";
 
 import { createPortalSession } from "./portal-session";
 import { EVERY_ROLE, routeAccess } from "./route-access";
@@ -624,6 +628,79 @@ describe("protected pages", () => {
     expect(await heading("Design system")).toBeInTheDocument();
     expect(await heading("Cores")).toBeInTheDocument();
     expect(screen.queryByRole("banner")).not.toBeInTheDocument();
+  });
+});
+
+// S3-17: finance reads the dashboard with the manager's numbers (PRD 4.2 and
+// 10.1); the seller and the administrator stay out.
+describe("dashboard access", () => {
+  const DASHBOARD_PATHS = [
+    "/api/v1/dashboard/week",
+    "/api/v1/dashboard/overdue-customers",
+  ];
+
+  function answerDashboard() {
+    const calls: string[] = [];
+    server.events.on("request:start", ({ request }) => {
+      const { pathname } = new URL(request.url);
+      if (DASHBOARD_PATHS.includes(pathname)) calls.push(pathname);
+    });
+    server.use(
+      http.get(`${API_URL}/api/v1/dashboard/week`, () =>
+        HttpResponse.json(DASHBOARD_CURRENT_WEEK),
+      ),
+      http.get(`${API_URL}/api/v1/dashboard/overdue-customers`, () =>
+        HttpResponse.json(OVERDUE_LIST),
+      ),
+    );
+    return calls;
+  }
+
+  afterEach(() => {
+    server.events.removeAllListeners("request:start");
+  });
+
+  it.each<Role>(["SALES_MANAGER", "FINANCE"])(
+    "%s opens /painel with the week the API returns",
+    async (role) => {
+      answerDashboard();
+      const { at } = await openAs(role, "/painel");
+
+      expect(await heading("Painel")).toBeInTheDocument();
+      expect(await screen.findByTestId("week-sales")).toHaveTextContent(
+        "1.500,00",
+      );
+      expect(screen.queryByText(NO_ACCESS)).not.toBeInTheDocument();
+      expect(at()).toBe("/painel");
+    },
+  );
+
+  it.each<Role>(["SALES_MANAGER", "FINANCE"])(
+    "%s opens /painel/atraso with the customers the API returns",
+    async (role) => {
+      answerDashboard();
+      const { at } = await openAs(role, "/painel/atraso");
+
+      expect(await heading("Clientes em atraso")).toBeInTheDocument();
+      expect(
+        await screen.findByText("Construções Sobral Ltda"),
+      ).toBeInTheDocument();
+      expect(screen.getByText("Construtora Maracatu Ltda")).toBeInTheDocument();
+      expect(at()).toBe("/painel/atraso");
+    },
+  );
+
+  it.each(
+    (["SELLER", "ADMIN"] as const).flatMap((role) =>
+      ["/painel", "/painel/atraso"].map((path) => [role, path] as const),
+    ),
+  )("%s on %s gets no access and no dashboard call", async (role, path) => {
+    const calls = answerDashboard();
+    const { at } = await openAs(role, path);
+
+    expect(await heading(NO_ACCESS)).toBeInTheDocument();
+    expect(calls).toEqual([]);
+    expect(at()).toBe(path);
   });
 });
 

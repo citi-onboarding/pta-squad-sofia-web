@@ -16,6 +16,7 @@ const CUSTOMERS: readonly UserRole[] = ["SELLER", "SALES_MANAGER", "FINANCE"];
 const ORDERS: readonly UserRole[] = ["SELLER", "SALES_MANAGER"];
 // S3-15: finance reads every order, but creates and edits none.
 const ORDER_READERS: readonly UserRole[] = [...ORDERS, "FINANCE"];
+const DASHBOARD: readonly UserRole[] = ["SALES_MANAGER", "FINANCE"];
 
 export type RouteAccess = {
   path: string;
@@ -85,17 +86,18 @@ export const routeAccess: readonly RouteAccess[] = [
     ready: true,
     menu: { label: "Aprovações", as: "item" },
   },
-  // S3-04: sales and titles of every customer, the manager only (RN-08).
-  // The manager's five tabs are full, so both go to the account menu.
+  // S3-04: sales and titles of every customer. S3-17: finance reads them too
+  // (PRD 4.2 and 10.1); RN-08 only bounds the seller's portfolio. The
+  // manager's five tabs are full, so both go to the account menu.
   {
     path: "/painel",
-    roles: ["SALES_MANAGER"],
+    roles: DASHBOARD,
     ready: true,
     menu: { label: "Painel", as: "item", tab: false },
   },
   {
     path: "/painel/atraso",
-    roles: ["SALES_MANAGER"],
+    roles: DASHBOARD,
     ready: true,
     menu: { label: "Clientes em atraso", as: "item", tab: false },
   },
