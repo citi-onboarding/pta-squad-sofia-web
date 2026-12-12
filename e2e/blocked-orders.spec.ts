@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import {
   BLOCKED_SUMMARY_PATH,
@@ -7,6 +8,19 @@ import {
   PEOPLE,
   simulateApi,
 } from "./support/simulated-api";
+
+// S3-16: the manager's home may hold the contract notices before the card, so
+// Tab walks to the control instead of assuming it is the next stop.
+async function tabTo(page: Page, target: Locator) {
+  for (let step = 0; step < 6; step += 1) {
+    if (
+      await target.evaluate((element) => element === document.activeElement)
+    ) {
+      return;
+    }
+    await page.keyboard.press("Tab");
+  }
+}
 
 test("does not request or renew again during 20 idle minutes", async ({
   page,
@@ -93,7 +107,7 @@ test("paginates the seller breakdown by keyboard", async ({ page }) => {
 
   const signOut = page.getByRole("button", { name: "Sair", exact: true });
   await signOut.focus();
-  await page.keyboard.press("Tab");
+  await tabTo(page, nextPage);
   await expect(nextPage).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(sellers).toHaveText(["Vendedor 51"]);
@@ -102,7 +116,7 @@ test("paginates the seller breakdown by keyboard", async ({ page }) => {
   expect((await accessibility.analyze()).violations).toEqual([]);
 
   await signOut.focus();
-  await page.keyboard.press("Tab");
+  await tabTo(page, previousPage);
   await expect(previousPage).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(sellers).toHaveText(sellerNames.slice(0, 50));
