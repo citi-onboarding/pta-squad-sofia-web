@@ -74,6 +74,33 @@ describe("createOrder", () => {
 });
 
 describe("getOrder", () => {
+  // S3-15: the owner, so the editor can show another seller's order read only.
+  it("reads the owner of the order", async () => {
+    const seller = {
+      id: "4fa07e96-1d4c-4bc2-8a5c-9e6f7a8b9ca5",
+      name: "Rui Barros",
+    };
+    server.use(
+      http.get(orderUrl(), () =>
+        HttpResponse.json({ ...draftWithCabo, seller }),
+      ),
+    );
+
+    await expect(getOrder(client, ORDER_ID)).resolves.toMatchObject({ seller });
+  });
+
+  it("refuses an owner outside the contract", async () => {
+    server.use(
+      http.get(orderUrl(), () =>
+        HttpResponse.json({ ...draftWithCabo, seller: { id: "x" } }),
+      ),
+    );
+
+    await expect(getOrder(client, ORDER_ID)).rejects.toBeInstanceOf(
+      ApiContractError,
+    );
+  });
+
   it("requests the order by id and returns it", async () => {
     server.use(http.get(orderUrl(), () => HttpResponse.json(draftWithCabo)));
 

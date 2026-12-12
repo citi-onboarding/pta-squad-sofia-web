@@ -303,7 +303,7 @@ test.describe("access", () => {
     const menu = page.getByRole("navigation", { name: "Menu" });
     await expect(menu.getByRole("link")).toHaveText([
       "Clientes",
-      "Meus pedidos",
+      "Pedidos",
       "Painel",
       "Clientes em atraso",
       "Clientes em risco",

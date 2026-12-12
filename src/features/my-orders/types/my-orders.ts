@@ -4,6 +4,13 @@ import { z } from "zod";
 // screens show; fields other tasks add are ignored.
 const cents = z.number().int();
 
+// S3-15: the owner of an order.
+export const sellerSchema = z.object({ id: z.uuid(), name: z.string() });
+
+export const orderSellersSchema = z.object({ sellers: z.array(sellerSchema) });
+
+export type Seller = z.infer<typeof sellerSchema>;
+
 export const listedOrderSchema = z.object({
   id: z.uuid(),
   customer: z.object({ code: z.string(), legalName: z.string() }),
@@ -12,6 +19,7 @@ export const listedOrderSchema = z.object({
   totalCents: cents,
   status: z.string(),
   erpOrderNumber: z.number().int().nullable(),
+  seller: sellerSchema,
 });
 
 export const orderPageSchema = z.object({
@@ -24,12 +32,24 @@ export const orderPageSchema = z.object({
 export type ListedOrder = z.infer<typeof listedOrderSchema>;
 export type OrderPage = z.infer<typeof orderPageSchema>;
 
+// "all": every seller (manager and finance); "mine": one's own. Absent, the
+// API decides by the role (RN-08): the portal never filters a portfolio itself.
+export type OrderScope = "all" | "mine";
+
 // What the list asks for; an absent filter lists every customer or status.
+// The seller and the period (YYYY-MM-DD) count only in the "all" view.
 export type OrderFilters = {
   customer?: string;
   status?: string;
   page: number;
+  scope?: OrderScope;
+  sellerId?: string;
+  from?: string;
+  to?: string;
 };
+
+// Who looks at the screen: the app layer gives it from the session.
+export type OrderViewer = { userId: string; role: string };
 
 // The detail of one order (GET /api/v1/orders/:id): the S2-06 fields this
 // panel shows plus what the ERP did (S2-09). Not strict: S2-07 and S2-08 may
@@ -37,6 +57,7 @@ export type OrderFilters = {
 export const orderDetailSchema = z.object({
   id: z.uuid(),
   status: z.string(),
+  seller: sellerSchema,
   customer: z.object({ code: z.string(), legalName: z.string() }),
   items: z.array(
     z.object({

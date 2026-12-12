@@ -7,22 +7,27 @@ import {
 } from "../../src/features/my-orders/types/my-orders";
 import { orderSchema } from "../../src/features/orders/types/order";
 
-import { PEOPLE } from "./simulated-api";
+import { PEOPLE, USER_IDS } from "./simulated-api";
 
-// The S2-09 list and detail of one's own orders. Each person sees only their
-// own orders, as the API's owner rule; another person's order is a 404. The
-// portal's own schemas, made strict where they cover the whole answer, check
-// each answer. Register it after the S2-06 simulation, which answers the rest.
+// The S2-09 list and detail of the orders, scoped by role as the S3-15 API: a
+// seller sees only their own (another person's order is a 404); the manager
+// and finance see every seller's, filtered by seller and period; the
+// administrator gets 403. The portal's own schemas, made strict where they
+// cover the whole answer, check each answer. Register it after the S2-06
+// simulation, which answers the rest.
 type Role = keyof typeof PEOPLE;
 type Detail = z.infer<typeof orderDetailSchema> &
   Pick<z.infer<typeof orderSchema>, "contentVersion" | "availableCents"> & {
     customer: { status: string };
   };
 
+const strictSeller = z.strictObject(listedOrderSchema.shape.seller.shape);
 const strictListed = z.strictObject({
   ...listedOrderSchema.shape,
   customer: z.strictObject(listedOrderSchema.shape.customer.shape),
+  seller: strictSeller,
 });
+const strictSellers = z.strictObject({ sellers: z.array(strictSeller) });
 const strictPage = z.strictObject({
   items: z.array(strictListed),
   page: z.number().int(),
@@ -70,6 +75,17 @@ export const INVOICED_ID = "2d8e5c74-9b2a-4f0c-8e3a-7c4d5e6f7a83";
 export const DRAFT_ID = "1c7d4b63-8a1f-4e9b-8d2f-6b3c4d5e6f72";
 export const FERNANDA_ID = "3e9f6d85-ac3b-4a1d-9f4b-8d5e6f7a8b94";
 export const SEND_ERROR_ID = "4fa07e96-bd4c-4b2e-8a5c-9e6f7a8b9ca5";
+// S3-15: an order of Carlos, a seller who never signs in here (fictional).
+export const CARLOS_ORDER_ID = "5ab18fa7-ce5d-4c3f-9b6d-af7a8b9cadb6";
+export const CARLOS = {
+  id: "00000000-0000-4000-8000-000000000021",
+  name: "Carlos Mota",
+};
+export const PATRICIA = { id: USER_IDS.SELLER, name: PEOPLE.SELLER.name };
+export const FERNANDA = {
+  id: USER_IDS.SALES_MANAGER,
+  name: PEOPLE.SALES_MANAGER.name,
+};
 
 const blank = {
   contentVersion: 1,
@@ -80,12 +96,16 @@ const blank = {
   receivables: [],
 };
 
-function ordersOf(): Record<Role, Detail[]> {
+type Owners = Role | "CARLOS";
+
+function ordersOf(): Record<Owners, Detail[]> {
   const patricia = PEOPLE.SELLER.name;
+  const fromPatricia = { seller: PATRICIA };
   return {
     SELLER: [
       {
         ...blank,
+        ...fromPatricia,
         id: DRAFT_ID,
         status: "DRAFT",
         customer: SURUBIM,
@@ -96,6 +116,7 @@ function ordersOf(): Record<Role, Detail[]> {
       },
       {
         ...blank,
+        ...fromPatricia,
         id: SENT_ID,
         status: "SENT_TO_ERP",
         contentVersion: 2,
@@ -124,6 +145,7 @@ function ordersOf(): Record<Role, Detail[]> {
       },
       {
         ...blank,
+        ...fromPatricia,
         id: INVOICED_ID,
         status: "INVOICED",
         contentVersion: 2,
@@ -156,6 +178,7 @@ function ordersOf(): Record<Role, Detail[]> {
       },
       {
         ...blank,
+        ...fromPatricia,
         id: SEND_ERROR_ID,
         status: "SEND_ERROR",
         contentVersion: 2,
@@ -169,6 +192,7 @@ function ordersOf(): Record<Role, Detail[]> {
     SALES_MANAGER: [
       {
         ...blank,
+        seller: FERNANDA,
         id: FERNANDA_ID,
         status: "DRAFT",
         customer: FREVO,
@@ -182,8 +206,32 @@ function ordersOf(): Record<Role, Detail[]> {
     ],
     FINANCE: [],
     ADMIN: [],
+    CARLOS: [
+      {
+        ...blank,
+        seller: CARLOS,
+        id: CARLOS_ORDER_ID,
+        status: "SENT_TO_ERP",
+        contentVersion: 2,
+        customer: FREVO,
+        items: [CABO],
+        totalCents: 1_400_000,
+        createdAt: "2026-11-20T15:00:00.000Z",
+        erpOrderNumber: 70_300,
+        history: [created("2026-11-20T15:00:00.000Z", CARLOS.name)],
+      },
+    ],
   };
 }
+
+// The day in Recife (UTC−3, no daylight saving) of an absolute instant.
+function recifeDay(at: string) {
+  return new Date(Date.parse(at) - 3 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10);
+}
+
+const SEE_ALL: Role[] = ["SALES_MANAGER", "FINANCE"];
 
 function fold(text: string) {
   return text
@@ -195,6 +243,7 @@ function fold(text: string) {
 export class SimulatedMyOrders {
   readonly orders = ordersOf();
   readonly lists: URLSearchParams[] = [];
+  sellerLists = 0;
   private signedIn: Role | null = null;
 
   constructor(private readonly page: Page) {}
@@ -219,20 +268,44 @@ export class SimulatedMyOrders {
     return this.signedIn ? this.orders[this.signedIn] : [];
   }
 
+  private every() {
+    return Object.values(this.orders).flat();
+  }
+
+  private seesAll() {
+    return this.signedIn !== null && SEE_ALL.includes(this.signedIn);
+  }
+
   private route(route: Route) {
     const request = route.request();
     if (request.method() !== "GET") return route.fallback();
+    if (this.signedIn === "ADMIN") return forbidden(route);
     const url = new URL(request.url());
     const id = url.pathname.split("/")[4];
 
     if (id === undefined) return this.list(route, url.searchParams);
+    if (id === "sellers") return this.sellers(route);
 
-    const order = this.mine().find((candidate) => candidate.id === id);
-    // Not one of this person's orders here: the S2-06 simulation answers it
+    const order = (this.seesAll() ? this.every() : this.mine()).find(
+      (candidate) => candidate.id === id,
+    );
+    // Not an order this person may read here: the S2-06 simulation answers it
     // (a draft the editor created there, or a 404 for anything else).
     if (order === undefined) return route.fallback();
     orderDetailSchema.parse(order);
     return route.fulfill({ json: order });
+  }
+
+  private sellers(route: Route) {
+    if (!this.seesAll()) return forbidden(route);
+    this.sellerLists += 1;
+    return route.fulfill({
+      json: strictSellers.parse({
+        sellers: [CARLOS, FERNANDA, PATRICIA].sort((a, b) =>
+          a.name.localeCompare(b.name),
+        ),
+      }),
+    });
   }
 
   private list(route: Route, params: URLSearchParams) {
@@ -240,14 +313,24 @@ export class SimulatedMyOrders {
     const customer = fold(params.get("customer") ?? "");
     const statuses = params.getAll("status");
     const page = Number(params.get("page") ?? "1");
-    const found = this.mine().filter(
-      (order) =>
-        (customer === "" ||
-          fold(`${order.customer.code} ${order.customer.legalName}`).includes(
-            customer,
-          )) &&
-        (statuses.length === 0 || statuses.includes(order.status)),
-    );
+    // The scope is the API's: a seller gets only their own, whatever it asks.
+    const all = this.seesAll() && params.get("scope") !== "mine";
+    const sellerId = all ? params.get("sellerId") : null;
+    const from = all ? params.get("from") : null;
+    const to = all ? params.get("to") : null;
+    const found = (all ? this.every() : this.mine())
+      .filter(
+        (order) =>
+          (customer === "" ||
+            fold(`${order.customer.code} ${order.customer.legalName}`).includes(
+              customer,
+            )) &&
+          (statuses.length === 0 || statuses.includes(order.status)) &&
+          (sellerId === null || order.seller.id === sellerId) &&
+          (from === null || recifeDay(order.createdAt) >= from) &&
+          (to === null || recifeDay(order.createdAt) <= to),
+      )
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     const items = found
       .slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
       .map((order) => ({
@@ -260,6 +343,7 @@ export class SimulatedMyOrders {
         totalCents: order.totalCents,
         status: order.status,
         erpOrderNumber: order.erpOrderNumber,
+        seller: order.seller,
       }));
 
     return route.fulfill({
@@ -271,6 +355,18 @@ export class SimulatedMyOrders {
       }),
     });
   }
+}
+
+function forbidden(route: Route) {
+  return route.fulfill({
+    status: 403,
+    json: {
+      type: "about:blank",
+      title: "Forbidden",
+      status: 403,
+      detail: "Sem acesso.",
+    },
+  });
 }
 
 export async function simulateMyOrders(page: Page) {

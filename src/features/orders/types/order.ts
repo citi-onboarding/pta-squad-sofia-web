@@ -18,6 +18,9 @@ export const orderSchema = z.object({
   id: z.uuid(),
   status: z.string(),
   contentVersion: z.number().int().positive(),
+  // S3-15: the owner, for a read-only editor. Optional while older answers
+  // (and simulated ones) still lack it.
+  seller: z.object({ id: z.uuid(), name: z.string() }).optional(),
   customer: z.object({
     code: z.string(),
     legalName: z.string(),

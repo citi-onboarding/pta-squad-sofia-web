@@ -79,6 +79,8 @@ function links(area: ReturnType<typeof within>) {
 
 const CUSTOMERS = ["/clientes", "Clientes"];
 const ORDERS = ["/pedidos", "Meus pedidos"];
+// S3-15: the manager and finance see every seller's orders.
+const ALL_ORDERS = ["/pedidos", "Pedidos"];
 const NEW_ORDER = ["/pedidos/novo", "Novo pedido"];
 const APPROVALS = ["/aprovacoes", "Aprovações"];
 const RISK = ["/clientes-em-risco", "Clientes em risco"];
@@ -108,7 +110,7 @@ describe("menu", () => {
       [
         NEW_ORDER,
         CUSTOMERS,
-        ORDERS,
+        ALL_ORDERS,
         DASHBOARD,
         OVERDUE,
         RISK,
@@ -117,7 +119,10 @@ describe("menu", () => {
         CHANGE_PASSWORD,
       ],
     ],
-    ["FINANCE", [CUSTOMERS, APPROVALS, DASHBOARD, OVERDUE, CHANGE_PASSWORD]],
+    [
+      "FINANCE",
+      [CUSTOMERS, ALL_ORDERS, APPROVALS, DASHBOARD, OVERDUE, CHANGE_PASSWORD],
+    ],
     [
       "ADMIN",
       [HOME_ITEM, USERS, HISTORY_LOAD, ERP_SYNC, AUDIT, CHANGE_PASSWORD],
@@ -131,8 +136,8 @@ describe("menu", () => {
   it.each<[Role, string[][]]>([
     // At most four tabs: "Clientes em risco" is in the account menu.
     ["SELLER", [CUSTOMERS, ORDERS, NEW_ORDER, TRIAGE]],
-    ["SALES_MANAGER", [CUSTOMERS, ORDERS, NEW_ORDER, CONTRACTS, TRIAGE]],
-    ["FINANCE", [CUSTOMERS, APPROVALS]],
+    ["SALES_MANAGER", [CUSTOMERS, ALL_ORDERS, NEW_ORDER, CONTRACTS, TRIAGE]],
+    ["FINANCE", [CUSTOMERS, ALL_ORDERS, APPROVALS]],
     ["ADMIN", ADMIN_TABS],
   ])("in the tab bar has only the items of %s", (role, items) => {
     setUp({ role });
@@ -155,7 +160,7 @@ describe("menu", () => {
       [
         NEW_ORDER,
         CUSTOMERS,
-        ORDERS,
+        ALL_ORDERS,
         DASHBOARD,
         OVERDUE,
         RISK,
@@ -163,12 +168,12 @@ describe("menu", () => {
         TRIAGE,
         CHANGE_PASSWORD,
       ],
-      [CUSTOMERS, ORDERS, NEW_ORDER, CONTRACTS, TRIAGE],
+      [CUSTOMERS, ALL_ORDERS, NEW_ORDER, CONTRACTS, TRIAGE],
     ],
     [
       "FINANCE",
-      [CUSTOMERS, APPROVALS, DASHBOARD, OVERDUE, CHANGE_PASSWORD],
-      [CUSTOMERS, APPROVALS],
+      [CUSTOMERS, ALL_ORDERS, APPROVALS, DASHBOARD, OVERDUE, CHANGE_PASSWORD],
+      [CUSTOMERS, ALL_ORDERS, APPROVALS],
     ],
   ])(
     "offers %s only the ready screens in the map of today",
@@ -283,7 +288,7 @@ describe("menu", () => {
 
   it.each<[string, Role, typeof allReady]>([
     ["four tabs", "SELLER", allReady],
-    ["two tabs", "FINANCE", allReady],
+    ["three tabs", "FINANCE", allReady],
   ])("with %s keeps equal tabs that may wrap", (_, role, routes) => {
     setUp({ role, routes });
 
