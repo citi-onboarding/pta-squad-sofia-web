@@ -185,6 +185,24 @@ test.describe("customers", () => {
     ).toBeVisible();
   });
 
+  test("refreshes the customer now, with the new time, accessible", async ({
+    page,
+  }) => {
+    const customers = await openAs(page, "SELLER", "/clientes/C0001");
+    await expect(profileTitle(page)).toBeVisible();
+
+    await page.getByRole("button", { name: "Atualizar agora" }).click();
+
+    await expect(
+      page
+        .getByRole("main")
+        .getByText("Cliente atualizado em 11/12/2026, 14:25"),
+    ).toBeVisible();
+    await expect(page.getByText("R$ 23.200,00")).toBeVisible();
+    expect(customers.refreshes).toBe(1);
+    await expectNoViolations(page);
+  });
+
   test("answers the search in less than 2 seconds, with one call per pause", async ({
     page,
   }) => {

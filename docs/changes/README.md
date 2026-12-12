@@ -32,6 +32,7 @@ to date as the change evolves.
 | --------------------------------------------------------------- | ----------------------------------------------------------------- | ----------- | ------------ |
 | [add-role-home](add-role-home.md)                               | Home of each role and the seller's customers in high risk (S3-12) | in-progress | —            |
 | [add-customer-list](add-customer-list.md)                       | Customer list on /clientes                                        | in-progress | —            |
+| [add-customer-refresh](add-customer-refresh.md)                 | "Atualizar agora" in the customer profile (S3-13)                 | in-progress | —            |
 | [add-order-review](add-order-review.md)                         | Order proposal review on /triagem (S3-05)                         | in-progress | —            |
 | [add-user-administration](add-user-administration.md)           | User administration and audit (S3-10)                             | in-progress | —            |
 | [add-weekly-dashboard](add-weekly-dashboard.md)                 | Weekly dashboard and overdue customers (S3-04)                    | in-progress | —            |
